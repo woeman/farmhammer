@@ -13,7 +13,8 @@ import { createPace } from './render/pace.js';
 import { loadModels } from './scene/models.js';
 import { createStage } from './scene/stage.js';
 import { loadSurfaces, makeTextures } from './scene/textures.js';
-import { GRAFTS, wornBy } from './battle/grafts.js';
+import { GRAFTS, temperable, wornBy } from './battle/grafts.js';
+import { temperOf } from './battle/tempers.js';
 import { missionOf } from './campaign/missions.js';
 import { createCampaign } from './ui/campaign.js';
 import { choose } from './ui/choice.js';
@@ -22,6 +23,8 @@ import { createHud, healthWord } from './ui/hud.js';
 import { pickSquad } from './ui/squad.js';
 import { sound } from './ui/sound.js';
 import { createStory } from './ui/story.js';
+import { createTemperScreen } from './ui/tempers.js';
+import { cry, plate } from './ui/feat-plate.js';
 import { createPlay } from './ui/play.js';
 import { WALK, createWalk } from './ui/walk.js';
 
@@ -468,13 +471,14 @@ let spokeAt = -9999;
 async function playBack(events) {
   for (const event of events) {
     machineEvent(event);
+    if (event.type === 'signature') plate(sheet(find(state, event.unit)), cry(find(state, event.unit).kind, fresh), stage.wait);
     const unit = event.unit && find(state, event.unit);
     const noise = {
       move: 'step', push: 'step', heal: 'heal', brace: 'brace', build: 'build', run: 'run', panic: 'panic', down: 'down', dream: 'dream', lantern: 'heal',
-      take: 'heal', lift: 'panic', drop: 'hit', land: 'heavy', roll: 'step', halt: 'brace', pin: 'build', join: 'heal', dawn: 'dream', winch: 'panic', roused: 'panic', call: 'turn', waver: 'panic', dig: 'build', rise: 'step', heap: 'hit', step: 'heal', bare: 'build', sunrise: 'won', curdle: 'heavy',
+      take: 'heal', lift: 'panic', drop: 'hit', land: 'heavy', roll: 'step', halt: 'brace', pin: 'build', join: 'heal', winch: 'panic', roused: 'panic', call: 'turn', waver: 'panic', dig: 'build', rise: 'step', heap: 'hit', step: 'heal', bare: 'build', sunrise: 'won',
       lay: 'build', fuse: 'heal', blast: 'stomp', break: 'furrow', smash: 'heavy', overtime: 'turn', mark: 'tap', hitch: 'chain', store: 'dream', stake: 'build', beam: 'hit', haul: 'chain',
       alarm: 'panic', job: 'build', sluice: 'dream', ease: 'heal', bill: 'panic', whistle: 'turn',
-      wake: 'heal', slip: 'panic', levy: 'chain', doubt: 'panic', doom: 'panic', belt: 'chain', find: 'heal', buckle: 'chain', bridge: 'panic',
+      wake: 'heal', slip: 'panic', levy: 'chain', doubt: 'panic', doom: 'panic', belt: 'chain', find: 'heal', buckle: 'chain', glare: 'dream', bridge: 'panic',
       hand: 'heal', post: 'dream', wind: 'chain', heave: 'chain', clay: 'dream', getup: 'heavy', page: 'tap', glass: 'hit',
     }[event.type];
     if (noise) sound.play(noise);
@@ -508,6 +512,8 @@ async function playBack(events) {
     if (event.type === 'mark') { hud.tag(unit, { marked: true }); hud.float(stage.above(event.unit), 'Marked', { words: true }); }
     if (event.type === 'hitch') { hud.tag(unit, { hitched: true }); hud.float(stage.above(event.unit), 'Chained', { words: true }); }
     if (event.type === 'lay') { const line = fresh(LAYING); if (line) hud.float(stage.above(event.unit), line, { words: true }); }
+    if (event.type === 'pushback') hud.float(stage.above(event.target), 'Shoved back!', { words: true });
+    if (event.type === 'bare' && unit.fumbles && !unit.out) hud.float(stage.above(event.unit), sheet(unit).machine ? 'Something fell off' : sheet(unit).wintered ? 'Where\'s my belt?' : 'My trousers!', { words: true });
     if (event.type === 'fuse') { const line = fresh(FUSE[unit.kind]); if (line) hud.float(stage.above(event.unit), line, { words: true }); }
     if (event.type === 'alarm' && active(state, 'humans').length) hud.float(stage.above(active(state, 'humans')[0].id), state.mission === 'the-count' ? 'The house is awake!' : 'The alarm!', { words: true });
     if (event.type === 'bill') hud.float(stage.above(event.unit), `−${event.amount} for the tractor`, { words: true });
@@ -763,7 +769,7 @@ let lastStart = null; // Who went last time, for trying again.
 let justWon = null; // A mission won for the first time, until the map has shown it.
 /** A battle that was left half done, if this version of the game can still read it. */
 const halfDone = () => { const old = saved.get('battle'); return old?.version === SAVE_VERSION && !old.over ? old : null; };
-const campaign = createCampaign({ saved, sound, calm, screen: hud.screen, onPlay: play, unfinished: () => halfDone()?.mission ?? null,
+const campaign = createCampaign({ saved, askTemper: createTemperScreen({ sound, screen: hud.screen }), sound, calm, screen: hud.screen, onPlay: play, unfinished: () => halfDone()?.mission ?? null,
   onForget: (c) => { if (c.missions.some((m) => m.id === halfDone()?.mission)) saved.set('battle', null); } });
 
 /** Starts a mission from the map. Every mission with `built: true` needs a battle in battle/missions.js. */
@@ -778,8 +784,8 @@ async function play(id, resume) {
   const last = squad ? 'Choose who goes' : 'To battle';
   if (before && !(await (before.beats ? perform(id, { last, ...before }) : tell(id, before, { last })))) return;
   if (!squad) return begin(null, id);
-  const { grafts = [] } = campaign.farm(id) ?? {};
-  const heroes = await pickSquad(squad, sound, (hero) => wornBy(hero, grafts));
+  const { grafts = [], tempers = {} } = campaign.farm(id) ?? {}, tempered = temperable(grafts);
+  const heroes = await pickSquad(squad, sound, (hero) => wornBy(hero, grafts), (hero) => (tempered.includes(hero) ? temperOf(hero, tempers) : null));
   if (game !== now) return;
   if (!heroes) return toMap();
   begin(null, id, startWith(id, heroes));

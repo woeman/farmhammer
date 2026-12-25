@@ -1,9 +1,11 @@
 // The campaign maps: each land in miniature, a seal on each mission, and a card for the chosen one.
 // The name at the top opens the list of campaigns.
 import { CAMPAIGNS, campaignOf } from '../campaign/missions.js';
-import { GRAFTS } from '../battle/grafts.js';
+import { GRAFTS, fitsFrom } from '../battle/grafts.js';
 import { ROSTER } from '../battle/roster.js';
-import { campaignStatus, choosePlan, farmFor, finished, graftsFound, graftsUntold, nextUp, recordWin, restore, startOver, statusOf, tellGrafts } from '../campaign/progress.js';
+import { drawSigil } from '../scene/sigils.js';
+import { temperOf } from '../battle/tempers.js';
+import { askTempers, campaignStatus, choosePlan, chooseTemper, farmFor, finished, graftsFound, graftsUntold, heroesReady, heroesUnasked, nextUp, recordWin, restore, startOver, statusOf, tellGrafts } from '../campaign/progress.js';
 
 const $ = (selector) => document.querySelector(selector);
 const SPREAD = 48; // How far amber light reaches round a mission that is won, in hundredths of the map's width.
@@ -15,8 +17,8 @@ function el(name, props = {}, ...children) {
   return node;
 }
 
-/** `screen(name)` changes screens. `onPlay(id, resume)` starts a battle. `unfinished()` gives the id of a battle that was left half done, or null. `onForget(campaign)` is told when a campaign is started again. */
-export function createCampaign({ saved, sound, calm, screen, onPlay, onForget, unfinished }) {
+/** `screen(name)` changes screens. `onPlay(id, resume)` starts a battle. `unfinished()` gives the id of a battle that was left half done, or null. `onForget(campaign)` is told when a campaign is started again. `askTemper(hero, now)` shows the temper screen and resolves with a temper's id, null for none, or undefined if nothing was changed. */
+export function createCampaign({ saved, sound, calm, screen, onPlay, onForget, unfinished, askTemper }) {
   let progress = restore(saved.get('campaign'));
   let chosen = null, spreading = 0;
   let campaign = null, missions = [];
@@ -84,27 +86,52 @@ export function createCampaign({ saved, sound, calm, screen, onPlay, onForget, u
   /* ---------- The grafts the squad has found ---------- */
 
   /** Lists every graft by who wears it. `untold` are the ones to point out. */
-  function showGrafts(untold = []) {
-    const found = graftsFound(progress), heroes = [...new Set(found.map((id) => GRAFTS[id].hero))];
-    $('#grafts-text').textContent = untold.length ? `The battles you have won left ${untold.length === 1 ? 'a graft' : `${untold.length} grafts`} behind. The squad wears ${untold.length === 1 ? 'it' : 'them'} from now on.`
+  function showGrafts(untold = [], unasked = []) {
+    const found = graftsFound(progress), ready = heroesReady(progress), heroes = [...new Set(found.map((id) => GRAFTS[id].hero))];
+    $('#grafts-text').textContent = !untold.length && unasked.length ? 'Every hero who wears a graft can now take a temper: one of two ways for their signature to go. Change it whenever you like between battles.'
+      : untold.length ? `The battles you have won left ${untold.length === 1 ? 'a graft' : `${untold.length} grafts`} behind. The squad wears ${untold.length === 1 ? 'it' : 'them'} from now on.`
       : found.length ? 'Won in battle, and worn in every battle after it.' : 'None yet. The first ones fall in Falling Iron, and winning a battle after that brings another.';
     $('#graft-list').replaceChildren(...heroes.map((hero) => el('section', {}, el('h3', { textContent: ROSTER[hero].name }), el('ul', {}, ...found.filter((id) => GRAFTS[id].hero === hero).map((id) => {
       const { name, slot, text } = GRAFTS[id];
       return el('li', {}, el('b', { textContent: name }), el('i', { textContent: untold.includes(id) ? `New, ${slot}` : slot }), el('span', { textContent: text }));
-    })))));
+    })), ready.includes(hero) && temperRow(hero))));
     $('#grafts').showModal();
     $('#grafts').scrollTop = 0;
   }
+  /** A hero's temper, or that they haven't got one, with a way to change it. */
+  function temperRow(hero) {
+    const temper = temperOf(hero, progress.tempers), sign = el('canvas', { width: 116, height: 116 }), change = el('button', { textContent: temper ? 'Change' : 'Choose' });
+    drawSigil(sign.getContext('2d'), hero, 58, 58, 57);
+    sign.setAttribute('aria-hidden', 'true');
+    change.setAttribute('aria-label', `${temper ? 'Change' : 'Choose'} ${ROSTER[hero].name}'s temper`);
+    change.addEventListener('click', () => { const { scrollTop } = $('#grafts'); sound.wake(); sound.play('tap'); $('#grafts').close(); pickTemper(hero, () => { showGrafts(); $('#grafts').scrollTop = scrollTop; }); });
+    return el('div', { className: temper ? 'temper' : 'temper none' }, sign, el('p', {}, el('b', { textContent: temper ? `Temper: ${temper.name}` : 'No temper yet' }), temper ? temper.text : `Two ways for ${ROSTER[hero].signature.name} to go.`), change);
+  }
+
+  /** Asks about one hero's temper, then comes back to the map. */
+  async function pickTemper(hero, then = () => {}) {
+    progress = askTempers(progress, [hero]);
+    save();
+    const id = await askTemper(hero, progress.tempers[hero] ?? null, fitsFrom(graftsFound(progress))[hero]);
+    if (id !== undefined) { progress = chooseTemper(progress, hero, id); save(); }
+    screen('map');
+    if (chosen) show(chosen, false);
+    then();
+  }
+
   $('#open-grafts').addEventListener('click', () => { sound.wake(); sound.play('tap'); showGrafts(); });
   $('#grafts-close').addEventListener('click', () => $('#grafts').close());
 
   /** Tells a player who won battles before there were grafts what those wins brought. */
-  function tellUntold() {
-    const untold = graftsUntold(progress);
-    if (!untold.length) return;
+  function tellUntold(fresh) {
+    const untold = graftsUntold(progress), unasked = heroesUnasked(progress);
+    // One hero who has just earned a temper is asked at once. A whole squad of them can be seen to from the list.
+    if (!untold.length && unasked.length === 1) return void pickTemper(unasked[0], () => { if (fresh) spread(fresh); });
+    if (!untold.length && !unasked.length) return;
+    progress = askTempers(progress, unasked);
     progress = tellGrafts(progress, untold);
     save();
-    showGrafts(untold);
+    showGrafts(untold, unasked);
   }
 
   /** Lights the land round every mission that is won. `growing` is one whose light is still spreading. */
@@ -209,7 +236,7 @@ export function createCampaign({ saved, sound, calm, screen, onPlay, onForget, u
       screen('map');
       const half = unfinished();
       turnTo(campaignOf(fresh ?? half) ?? CAMPAIGNS.find((c) => c.id === progress.at), fresh);
-      tellUntold();
+      tellUntold(fresh);
     },
     /** Records a win, and says whether it was the first one here. */
     win(id, result) {
