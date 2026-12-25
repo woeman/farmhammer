@@ -31,18 +31,31 @@ She throws nothing and shouts at nobody. She reads out what each hero is costing
 
 ## Scene 1: before the battle
 
-*Quill hasn't slept. She is up the mill with a pot of glue and a great deal of rope. Tallow is holding the ladder.*
+An acted scene, in `src/missions/intros-2.js`. Quill has glued herself to the glue. Slate walks in from the side while Quill is still talking.
 
-- **Tallow:** Come down and eat something.
-- **Quill:** It'll turn. It'll turn crooked, but it'll turn. I only need the morning.
-- **Slate:** *(at the edge of the hill)* Then I am sorry to interrupt.
+*Morning, and thin sun. The mill is still standing. Mostly.*
 
-*She is alone at the front, in a clean grey coat, with a folder. A tractor idles behind her like a taxi.*
-
-- **Slate:** Eight tractors. Two hundred and nine hats. One tea urn. I've brought the bill.
-- **Slate:** Or I can take the mill, and we'll call it settled. I'm told it's cracked. I'm not fussy.
-- **Quill:** Told by whom?
-- **Slate:** Oh, one hears things. Shall we?
+- **Tallow:** *(quietly)* Come away and eat something.
+- **Quill:** I can't. I'm holding the glue.
+- **Tallow:** Well, put it down.
+- **Quill:** *(quietly)* I can't.
+- **Nettle:** On purpose?
+- **Quill:** *(quietly)* Not at first.
+- **Quill:** It'll turn. It'll turn crooked, but it'll turn. I only need the morning–
+- **Director Slate:** Then I am sorry to interrupt.
+- **Director Slate:** Eight tractors. Two hundred and nine hats. One tea urn. I've brought the bill.
+- **Nettle:** You attacked us!
+- **Director Slate:** Yes. That's page two.
+- **Nettle:** What do I cost?
+- **Director Slate:** Nettle, goat. Eleven hats, one fence, and a trombone.
+- **Tallow:** A trombone?
+- **Nettle:** *(quietly)* It was looking at me.
+- **Director Slate:** Or I can take the mill, and we'll call it settled. I'm told it's cracked. I'm not fussy.
+- **Quill:** *(quietly)* It cracked at four this morning. Told by whom?
+- **Director Slate:** Oh, one hears things. Shall we?
+- **Tallow:** She doesn't scare. But she can count. So let's cost her more than it's worth.
+- **Nettle:** I'll get my trombone.
+- **Quill:** Could somebody please unstick me first?
 
 ## In the battle
 

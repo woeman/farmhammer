@@ -34,13 +34,30 @@
 
 ## Scene 1: before the battle
 
-*Six long beams on the wagon that once carried animals to market. The word MARKET has been painted over. It now says MILL.*
+An acted scene, in `src/missions/intros-2.js`. Thimble and the wagon are in the picture behind the squad. Thimble never turns round.
+
+*The timber road, in the rain. Six beams for a mill.*
 
 - **Thimble:** I want it known that I hate this wagon.
-- **Thimble:** I also want it known that I asked to pull it. It's going somewhere good now.
-- **Pockets:** I put the wheels back on. All eight pins. I counted them in, which hurt.
-- **Quill:** Six beams. I need two. I would very much like six.
-- **Nettle:** What's that thumping?
+- **Boxer:** You asked to pull it.
+- **Thimble:** I want that known as well.
+- **Thimble:** *(quietly)* It took my mother to market. Today it's taking a windmill home. I wanted to be the one.
+- **Nettle:** *(whispering)* It still says MARKET on the side.
+- **Quill:** I painted over that. It says MILL.
+- **Nettle:** It says MILLKET.
+- **Quill:** It was raining.
+- **Pockets:** Well, I put the wheels back on. All eight pins. I gave them all back. It hurt.
+- **Boxer:** That was good of you.
+- **Pockets:** *(quietly)* It was. Only, I've still got one.
+- **Thimble:** *(shouting)* You've got one WHAT?
+- **Quill:** Which wheel. Pockets. Which wheel.
+- **Pockets:** It might be a spare! Things have spares! I've got four spare spoons!
+- **Nettle:** *(whispering)* Shh! What's that thumping?
+- **Pockets:** *(whispering)* That's not the wheel. I'd just like that noted.
+- **Quill:** It's steam. They've brought an engine up our road.
+- **Quill:** I need two beams. I would very much like six.
+- **Boxer:** Then we'll walk beside her. All the way.
+- **Thimble:** Clear me a road, and don't let them touch my wood. I can't believe I said that.
 
 ## In the battle
 
