@@ -201,6 +201,8 @@ export function graftsBefore(mission) {
   return order.slice(0, order.indexOf(mission)).filter((id) => GRAFTS[id]);
 }
 
+const campaignOf = (mission) => CAMPAIGNS.find((c) => c.missions.some((m) => m.id === mission));
+
 /** The animals' next orders: a list of actions for one hero or one lever, or the end of the turn. */
 export function decide(state, random, { care = 0.3, slip = 3, signatures = true, ring = 5 } = {}) {
   if (canRing(state) && state.round >= ring) return [{ type: 'ring' }];
@@ -249,9 +251,9 @@ export function squadsFor(id) {
 }
 /**
  * The squads that lose every one of twelve careful battles, ringing in rounds 3 to 5 where they can. There should be none.
- * They wear the grafts a player always has by then, as every earlier mission must be won first.
+ * They wear only the grafts of their own campaign, because a player may skip ahead to it without the others.
  */
-export const hopeless = (id) => squadsFor(id).filter((heroes) => ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].some((seed) => playBattle(seed, { mission: id, heroes, farm: { plan: 'share', grafts: graftsBefore(id) }, care: 0.6, slip: 2, ring: 3 + (seed % 3) }).result === 'won'));
+export const hopeless = (id) => squadsFor(id).filter((heroes) => ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].some((seed) => playBattle(seed, { mission: id, heroes, farm: { plan: 'share', grafts: graftsBefore(id).filter((from) => campaignOf(from) === campaignOf(id)) }, care: 0.6, slip: 2, ring: 3 + (seed % 3) }).result === 'won'));
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const battles = Number(process.argv[2] ?? 100), mission = process.argv[3] ?? 'tool-yard', heroes = process.argv[4] ? process.argv[4].split(',') : null, farm = { plan: process.argv[5] || 'share', grafts: process.argv[7] === 'none' ? [] : graftsBefore(mission) }, ring = Number(process.argv[6] ?? 5);
