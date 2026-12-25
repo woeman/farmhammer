@@ -34,21 +34,31 @@
 
 ## Scene 1: before the battle
 
-*The threshing barn. Marrow is walking her treadwheel, although nothing is attached to it. Nobody has told her to stop, and nobody has quite dared to.*
+An acted scene, in `src/missions/intros-1.js`. Marrow walks her treadwheel and does not turn her head. Everybody else keeps a careful distance. When she stamps, the bell rings underground and nobody moves.
+
+*The threshing barn. Marrow is still walking.*
 
 - **Boxer:** You can get down now, Marrow. We've taken the farm. Most of it.
 - **Marrow:** I heard.
-- **Tallow:** Then why are you still walking?
-- **Marrow:** Listening. Eleven years I've gone round this floor. Every step sounds like wood.
-- **Marrow:** Except that one.
-
-*She stops. Boxer knocks on the floor with one iron knuckle. Far below, something rings.*
-
-- **Quill:** That is a bell. That is a bell and approximately four hundred tons of something else.
-- **Boxer:** It's harness.
-- **Nettle:** How can you tell?
-- **Boxer:** I don't know. My shoulders can.
-- **Pockets:** Sorry to spoil it, but there's a gap in that wall with an ear in it. HAD an ear in it.
+- **Nettle:** *(whispering)* Is she all right?
+- **Pockets:** *(whispering)* You ask her.
+- **Nettle:** *(whispering)* I once charged a train. I'm not asking her.
+- **Tallow:** Marrow, love? Why are you still going round?
+- **Marrow:** Listening.
+- **Quill:** *(whispering)* To what?
+- **Marrow:** You. Breathing. It's very loud.
+- **Marrow:** Eleven years I've gone round this floor. Every step sounds like wood.
+- **Marrow:** *(quietly)* Except that one.
+- **Quill:** That is a bell. That is a bell, and approximately four hundred tons of something else.
+- **Nettle:** *(shouting)* You've known for ELEVEN YEARS?
+- **Marrow:** Nobody asked.
+- **Boxer:** *(quietly)* It's harness.
+- **Tallow:** *(quietly)* How can you tell?
+- **Boxer:** *(quietly)* I don't know. My shoulders can.
+- **Pockets:** Sorry to spoil it. There's a hole in that wall with an ear in it.
+- **Pockets:** Had an ear in it.
+- **Tallow:** Then they're all coming. Dig, and don't let them fill it in!
+- **Marrow:** Start without me. I haven't finished my walk.
 
 ## In the battle
 

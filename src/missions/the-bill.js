@@ -3,6 +3,7 @@
 import { cellAt } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { sheet } from '../battle/units.js';
+import { BILL_INTRO } from './intros-2.js';
 
 const terrain = readPlan(`
   ~ . . . . . ~
@@ -61,17 +62,7 @@ export const THE_BILL = {
       ['Second shift.', 'The first time she falls below 10 Nerve, two more men come from the sides.'],
     ],
     cast: ['quill', 'tallow', 'slate'], castAfter: ['quill', 'tallow', 'gilt', 'hasp'],
-    before: [
-      'Morning, and thin sun. Quill hasn\'t slept. She is up the mill with a pot of glue and a great deal of rope. Tallow is holding the ladder.',
-      ['Tallow', 'Come down and eat something.'],
-      ['Quill', 'It\'ll turn. It\'ll turn crooked, but it\'ll turn. I only need the morning.'],
-      ['Director Slate', 'Then I am sorry to interrupt.'],
-      'She is alone at the front, in a clean grey coat, with a folder. A tractor idles behind her like a taxi.',
-      ['Director Slate', 'Eight tractors. Two hundred and nine hats. One tea urn. I\'ve brought the bill.'],
-      ['Director Slate', 'Or I can take the mill, and we\'ll call it settled. I\'m told it\'s cracked. I\'m not fussy.'],
-      ['Quill', 'Told by whom?'],
-      ['Director Slate', 'Oh, one hears things. Shall we?'],
-    ],
+    before: BILL_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Director Slate', 'Do take your time. I\'m charging by the hour.'] },
       { on: (e, s, u) => e.type === 'strike' && u?.kind === 'slate', say: ['Director Slate', 'That\'s coming off your side of the page.'] },

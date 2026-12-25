@@ -3,6 +3,7 @@
 import { around, cellAt, distance } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { active, find, sheet, sideOf } from '../battle/units.js';
+import { THRESHING_INTRO } from './intros-1.js';
 
 const terrain = readPlan(`
   # # . . . # #
@@ -79,20 +80,7 @@ export const THRESHING_FLOOR = {
     cast: ['boxer', 'tallow', 'quill', 'nettle', 'pockets', 'marrow'],
     stand: [[3, 6], [2, 7], [4, 7], [3, 8], [4, 8], [2, 3]],
     castAfter: ['boxer', 'tallow', 'quill', 'nettle', 'gilt', 'marrow', 'clarion'], standAfter: [[3, 6], [2, 7], [4, 7], [3, 8], [4, 8], [2, 5], [4, 5]],
-    before: [
-      'The threshing barn. Marrow is walking her treadwheel, although nothing is attached to it. Nobody has told her to stop, and nobody has quite dared to.',
-      ['Boxer', 'You can get down now, Marrow. We\'ve taken the farm. Most of it.'],
-      ['Marrow', 'I heard.'],
-      ['Tallow', 'Then why are you still walking?'],
-      ['Marrow', 'Listening. Eleven years I\'ve gone round this floor. Every step sounds like wood.'],
-      ['Marrow', 'Except that one.'],
-      'She stops. Boxer knocks on the floor with one iron knuckle. Far below, something rings.',
-      ['Quill', 'That is a bell. That is a bell and approximately four hundred tons of something else.'],
-      ['Boxer', 'It\'s harness.'],
-      ['Nettle', 'How can you tell?'],
-      ['Boxer', 'I don\'t know. My shoulders can.'],
-      ['Pockets', 'Sorry to spoil it, but there\'s a gap in that wall with an ear in it. HAD an ear in it.'],
-    ],
+    before: THRESHING_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Hired Hand', 'Both doors! Squire wants that hole filled in!'] },
       { on: (e) => e.type === 'join', say: ['Marrow', 'I\'ve been patient. That\'s finished now.'] },

@@ -3,6 +3,7 @@
 import { ROWS, cellAt, distance } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { active, find, sideOf, unitAt } from '../battle/units.js';
+import { MARKET_WAGON_INTRO } from './intros-1.js';
 
 const terrain = readPlan(`
   # # . . . # #
@@ -80,15 +81,7 @@ export const MARKET_WAGON = {
     ],
     cast: ['boxer', 'tallow', 'nettle', 'quill'],
     castAfter: ['boxer', 'tallow', 'pockets', 'gilt'],
-    before: [
-      'Behind the hedge, at sunrise. Boxer has run all night, and the others have run to keep up with him.',
-      ['Tallow', 'Seven of ours in that wagon. The hens from the end stall. Both calves. Old Bramble.'],
-      ['Nettle', 'What does Thrale get for them?'],
-      ['Quill', 'Going by last year\'s prices, slightly less than he owes for the wagon.'],
-      ['Boxer', 'I\'ll stand in the road.'],
-      ['Nettle', 'That\'s the plan? Stand in the road?'],
-      ['Boxer', 'It\'s a narrow road.'],
-    ],
+    before: MARKET_WAGON_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Hired Hand', 'Keep her rolling! We get paid at the bottom!'] },
       { on: (e) => e.type === 'halt', say: ['Thimble', 'Oh, thank goodness. Don\'t move. I\'m not going to move either.'] },

@@ -77,7 +77,7 @@ const caught = (state) => active(state, 'fold').filter((u) => hooks(state).blast
 
 /** How well each mission's own goal is going, for a player who has read it. */
 const GOALS = {
-  'long-barn': ({ goal, units }) => goal.step * 40 - (goal.step === 0 ? distance(units[0].cell, 45) : goal.step === 4 ? distance(units[0].cell, 3) : 0) * 3,
+  'long-barn': ({ goal, units }) => goal.step * 120 - (goal.step === 0 ? distance(units[0].cell, 45) : goal.step === 8 ? distance(units[0].cell, 3) : 0) * 3,
   'falling-iron'(state) {
     const heroes = active(state, 'fold'), near = (cell) => Math.min(...heroes.map((h) => distance(h.cell, cell)));
     return state.goal.grafts.reduce((sum, g) => sum + (g.is === 'ours' ? 40 : g.is === 'held' ? -25 : g.is === 'down' ? -near(g.cell) * 4 : g.round === state.round + 1 ? -near(g.cell) * 2 : 0), 0);
