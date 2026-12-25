@@ -12,7 +12,7 @@ import { DOUBTING, DOWN, FUSE, LAYING, LEVIED, PANICKING, PANICKING_AS, RUNNING,
 import { createPace } from './render/pace.js';
 import { loadModels } from './scene/models.js';
 import { createStage } from './scene/stage.js';
-import { makeTextures } from './scene/textures.js';
+import { loadSurfaces, makeTextures } from './scene/textures.js';
 import { GRAFTS, wornBy } from './battle/grafts.js';
 import { missionOf } from './campaign/missions.js';
 import { createCampaign } from './ui/campaign.js';
@@ -956,9 +956,9 @@ function loop(ms) {
 
 async function start() {
   const bar = $('#progress');
-  const models = await loadModels((done) => { bar.value = done; });
+  const [models, surfaces] = await Promise.all([loadModels((done) => { bar.value = done; }), loadSurfaces()]);
   loadFor = models.loadFor;
-  stage = createStage({ canvas, ...models, textures: makeTextures(), calm, hear: sound.play });
+  stage = createStage({ canvas, ...models, textures: { ...makeTextures(), ...surfaces }, calm, hear: sound.play });
   stage.quality = pace.quality;
   measure();
   toTitle();
@@ -982,6 +982,8 @@ globalThis.farmhammer = {
   get state() { return state; },
   get busy() { return busy; },
   begin, play, tap, tick, frame, order,
+  /** How much the last picture took to draw. */
+  get cost() { return stage.cost; },
   get scenery() { return stage.scenery; },
   get stage() { return stage; },
   put: (next) => { state = next; clear(); busy = false; stage.show(state); measure(); refresh(); },

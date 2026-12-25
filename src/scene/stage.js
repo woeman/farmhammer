@@ -1132,7 +1132,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     if (shake > 0.01) { spec.x += Math.sin(time * 90) * 0.09 * shake; spec.z += Math.cos(time * 77) * 0.07 * shake; shake *= Math.exp(-dt / 70); }
     spec = cam.apply(spec, real, box.width / box.height);
     aim(spec);
-    scene.fog.density = Math.min(0.017, 0.33 / spec.distance); // The board camera is far away, but the air should look the same.
+    scene.fog.density = Math.min(0.017, 0.33 / spec.distance) * look.finish.haze; // The board camera is far away, but the air should look the same.
     camera.setViewOffset(box.width, box.height, spec.ox, spec.oy, box.width, box.height);
   }
 
@@ -1164,6 +1164,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     },
     /** Where a point in the scene is on the screen. */
     screen: (x, y, z) => toScreen(new Vector3(x, y, z)),
+    get cost() { return look.cost; },
     sit: (id, ms) => actors.get(id).sit(ms),
     put: (id, x, y, z) => actors.get(id).root.position.set(x, y, z),
     turnToPlayer: (id) => actors.get(id).face(0.1),
