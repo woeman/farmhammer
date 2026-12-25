@@ -2,6 +2,7 @@
 // The Company is measuring the farm. Pull its stakes out before the sun shows it all six flags.
 import { cellAt, distance } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
+import { STAKES_PROLOGUE, STAKES_INTRO } from './intros-2.js';
 
 const terrain = readPlan(`
   . . . . . . .
@@ -60,20 +61,8 @@ export const STAKES = {
       ['The light is low.', 'You start with no Light and can only hold 4, so Major\'s Dream is out of reach.'],
     ],
     cast: ['quill', 'tallow', 'nettle', 'surveyor'], castAfter: ['boxer', 'quill', 'nettle', 'gilt'],
-    prologue: { place: 'barn-awake', cast: ['boxer', 'tallow', 'quill'], stand: [[3, 6], [2, 7], [4, 7]], scene: [
-      'The long barn, late. Half the lamps are out. Quill\'s graft arm ticks and stops. She taps it, and it starts again.',
-      ['Quill', 'That\'s the fourth time tonight. Everyone\'s is doing it. We are running down.'],
-      ['Tallow', 'We\'ve been saving. We\'ve been sitting in the dark, saving.'],
-      ['Quill', 'Saving doesn\'t make any more of it. I have checked.'],
-      ['Boxer', 'The lantern was brighter up the hill. When I walked it round.'],
-      ['Quill', 'Brighter by how much?'],
-      ['Boxer', 'I could see my feet.'],
-      'Quill is already putting her boots on.',
-    ] },
-    before: [
-      'On the hilltop the skull burns twice as bright. There are also some men there.',
-      ['Surveyor', 'Oh! Good morning. Would you mind awfully not standing on the line?'],
-    ],
+    prologue: STAKES_PROLOGUE,
+    before: STAKES_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Surveyor', 'We\'ve a permit! It\'s a very good one! It has a ribbon!'] },
       { on: (e) => e.type === 'start', say: ['Nettle', 'I\'ll have the ribbon first.'] },

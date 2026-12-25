@@ -4,6 +4,7 @@ import { COLS, ROWS, cellAt, colRow, distance } from '../battle/hex.js';
 import { besideMachine } from '../battle/machine.js';
 import { readPlan } from '../battle/plan.js';
 import { active, unitAt } from '../battle/units.js';
+import { SMOKE_INTRO } from './intros-2.js';
 
 const terrain = readPlan(`
   . . . . . . .
@@ -71,15 +72,7 @@ export const BLACK_SMOKE = {
       ['Tractors ram.', 'One that ends up beside the machine takes 2 off Boxer\'s Grit. Stand makes it 1.'],
     ],
     cast: ['boxer', 'tallow', 'nettle', 'quill', 'gilt', 'clarion'], castAfter: ['boxer', 'tallow', 'pockets', 'gilt'],
-    before: [
-      'Dawn, in hard frost. Every animal is on the wall, looking the same way. Four straight lines of black smoke, and a sound like slow drums.',
-      ['Clarion', 'They\'re in STEP. I didn\'t know you could teach a kettle to march.'],
-      ['Quill', 'Each one is the weight of the barn. They\'ll go through the mill and not notice.'],
-      ['Augusta Gilt', 'Then this is what the bell is for. I\'d hoped we\'d have longer.'],
-      ['Tallow', 'Boxer. You don\'t have to.'],
-      ['Boxer', 'It\'s all right. I\'ve been down to see it. It knows my name now.'],
-      ['Nettle', 'That is not as comforting as you think it is.'],
-    ],
+    before: SMOKE_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Director Slate', 'Good morning! Please move to one side. Thank you!'] },
       { on: (e) => e.type === 'start', say: ['Marrow', 'No.'] },

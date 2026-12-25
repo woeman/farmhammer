@@ -3,6 +3,7 @@
 import { cellAt, distance } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { active, sideOf, unitAt } from '../battle/units.js';
+import { TIMBER_INTRO } from './intros-2.js';
 
 const terrain = readPlan(`
   # . . . . . #
@@ -87,14 +88,7 @@ export const TIMBER_ROAD = {
       ['Chainmen', 'hitch whoever they hit, who then has 2 less Stride. The steam tractor can\'t be scared or pushed.'],
     ],
     cast: ['boxer', 'nettle', 'pockets', 'quill'],
-    before: [
-      'Six long beams on the wagon that once carried animals to market. The word MARKET has been painted over. It now says MILL.',
-      ['Thimble', 'I want it known that I hate this wagon.'],
-      ['Thimble', 'I also want it known that I asked to pull it. It\'s going somewhere good now.'],
-      ['Pockets', 'I put the wheels back on. All eight pins. I counted them in, which hurt.'],
-      ['Quill', 'Six beams. I need two. I would very much like six.'],
-      ['Nettle', 'What\'s that thumping?'],
-    ],
+    before: TIMBER_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Chainman', 'Road\'s closed for improvement!'] },
       { on: (e) => e.type === 'start', say: ['Nettle', 'So\'s your face.'] },

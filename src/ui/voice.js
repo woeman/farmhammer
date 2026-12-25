@@ -13,6 +13,9 @@ const VOICES = {
   thrale: { pitch: 205, wave: 'square', mouth: [600, 1500], bleat: [9, 0.2], long: 0.12, level: 0.8 },
   hasp: { pitch: 440, wave: 'triangle', mouth: [1100, 2400], long: 0.08 },
   foreman: { pitch: 118, wave: 'square', mouth: [440, 1050], long: 0.12, level: 0.75 },
+  thimble: { pitch: 150, wave: 'sawtooth', mouth: [480, 1200], long: 0.12 },
+  slate: { pitch: 238, wave: 'triangle', mouth: [700, 1900], long: 0.1 },
+  surveyor: { pitch: 205, wave: 'triangle', mouth: [640, 1700], long: 0.09 },
   hand: { pitch: 162, wave: 'square', mouth: [560, 1250], long: 0.1, level: 0.7 },
 };
 const WAYS = { shout: [1.3, 1.9, 1.35], whisper: [1.12, 0.4, 0.8], soft: [0.94, 0.65, 1.15], say: [1, 1, 1] }; // Pitch, loudness, length.
