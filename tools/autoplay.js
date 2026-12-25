@@ -1,6 +1,7 @@
 // Plays the battle by itself, many times, to check the balance:
-//   node tools/autoplay.js [battles] [mission] [heroes,with,commas] [share|store] [round to ring in] [earned|none]
+//   node tools/autoplay.js [battles] [mission] [heroes,with,commas] [share|store] [round to ring in] [earned|none] [first|second|none|boxer=push,nettle=back]
 // The squad wears the grafts that earlier missions give, as a real player's would, unless you say `none`.
+// The last choice is the heroes' tempers: everybody's first one, everybody's second, nobody's, or a list. Nobody's is the default.
 import { pathToFileURL } from 'node:url';
 import { DIRECTIONS, around, distance } from '../src/battle/hex.js';
 import { LEVERS, STRAIN_CHOKE, STRAIN_SAFE, canPull, canRing, driveLine, driver, stillHere } from '../src/battle/machine.js';
@@ -10,6 +11,7 @@ import { isNight } from '../src/battle/night.js';
 import { act, active, approachMachine, canAttack, canDream, canOpenStore, createBattle, find, hooks, inBlast, jobsFor, movesFor, sheet, signatureCells, terrainAt } from '../src/battle/rules.js';
 import { CAMPAIGNS } from '../src/campaign/missions.js';
 import { GRAFTS } from '../src/battle/grafts.js';
+import { TEMPERS } from '../src/battle/tempers.js';
 import { JOBS, LAMPLIGHT } from '../src/missions/company-camp.js';
 import { FINDS } from '../src/missions/count.js';
 import { next } from '../src/missions/low-road.js';
@@ -169,7 +171,7 @@ function options(state, unit, signatures) {
     const me = find(there, unit.id);
     const then = [{ type: 'wait', unit: unit.id }];
     for (const foe of active(there, 'humans')) if (canAttack(there, me, foe)) then.push({ type: 'attack', unit: unit.id, target: foe.id });
-    if (signatures) for (const c of signatureCells(there, me)) if (sheet(me).signature.id !== 'barricade') then.push({ type: 'signature', unit: unit.id, cell: c });
+    if (signatures) for (const c of signatureCells(there, me)) if ((sheet(me).signature.id !== 'barricade' || sheet(me).rivets)) then.push({ type: 'signature', unit: unit.id, cell: c });
     for (const job of jobsFor(there, me)) if (!job.off) then.push({ type: 'use', unit: unit.id, job: job.id });
     for (const last of then) out.push({ actions: [...first, last], state: act(there, last).state });
   }
@@ -207,6 +209,9 @@ export function graftsBefore(mission) {
   const order = CAMPAIGNS.flatMap((c) => c.missions.map((m) => m.id));
   return order.slice(0, order.indexOf(mission)).filter((id) => GRAFTS[id]);
 }
+
+/** Tempers by hero, from `first`, `second` or a list such as `boxer=push,nettle=back`. */
+export const tempersFrom = (say = 'none') => (say === 'none' ? {} : Object.fromEntries(['first', 'second'].includes(say) ? Object.entries(TEMPERS).map(([hero, two]) => [hero, Object.keys(two)[say === 'first' ? 0 : 1]]) : say.split(',').map((pair) => pair.split('='))));
 
 const campaignOf = (mission) => CAMPAIGNS.find((c) => c.missions.some((m) => m.id === mission));
 
@@ -263,7 +268,7 @@ export function squadsFor(id) {
 export const hopeless = (id) => squadsFor(id).filter((heroes) => ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].some((seed) => playBattle(seed, { mission: id, heroes, farm: { plan: 'share', grafts: graftsBefore(id).filter((from) => campaignOf(from) === campaignOf(id)) }, care: 0.6, slip: 2, ring: 3 + (seed % 3) }).result === 'won'));
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const battles = Number(process.argv[2] ?? 100), mission = process.argv[3] ?? 'tool-yard', heroes = process.argv[4] ? process.argv[4].split(',') : null, farm = { plan: process.argv[5] || 'share', grafts: process.argv[7] === 'none' ? [] : graftsBefore(mission) }, ring = Number(process.argv[6] ?? 5);
+  const battles = Number(process.argv[2] ?? 100), mission = process.argv[3] ?? 'tool-yard', heroes = process.argv[4] ? process.argv[4].split(',') : null, farm = { plan: process.argv[5] || 'share', grafts: process.argv[7] === 'none' ? [] : graftsBefore(mission), tempers: tempersFrom(process.argv[8]) }, ring = Number(process.argv[6] ?? 5);
   if (!MISSIONS[mission]) throw new Error(`Choose a mission: ${Object.keys(MISSIONS).join(', ')}`);
   const players = {
     'careful, uses signatures': { care: 0.6, slip: 2 },

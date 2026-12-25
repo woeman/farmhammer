@@ -2,6 +2,7 @@
 import { LEVERS, STRAIN_CHOKE, STRAIN_SAFE, driver } from '../battle/machine.js';
 import { active, guardOf, hooks, sheet, showsLight, sideOf, strideOf } from '../battle/rules.js';
 import { wornBy } from '../battle/grafts.js';
+import { temperOf } from '../battle/tempers.js';
 import { ROSTER } from '../battle/roster.js';
 import { sound } from './sound.js';
 
@@ -51,7 +52,7 @@ export function createHud() {
       loss.style.width = `${(100 * Math.abs(hp - after)) / most}%`;
       label.textContent = note;
       if (named(unit)) node.dataset.name = sheet(unit).name.split(' ').at(-1); else delete node.dataset.name;
-      badge.textContent = [marked && 'Marked', hitched && (hitched === 'slow' ? 'Slowed' : 'Chained'), doubt && 'Doubting'].filter(Boolean).join(' ');
+      badge.textContent = [marked && 'Marked', hitched && (hitched === 'slow' ? 'Slowed' : 'Chained'), doubt && 'Doubting', unit.stuck && 'Stuck', unit.fumbles && 'One-handed'].filter(Boolean).join(' ');
       node.classList.toggle('braced', unit.braced);
     },
     hideTag(id) { const tag = tags.get(id); if (tag) tag.node.hidden = true; },
@@ -162,12 +163,13 @@ export function createHud() {
     unit(unit, extra = '', state = null) {
       const s = sheet(unit), stat = (label, value) => el('span', {}, `${label} `, el('b', {}, String(value)));
       const about = s.trait ? el('p', { className: 'sum' }, el('b', {}, `${s.trait[0]}: `), s.trait[1]) : null;
-      const grafts = extra ? [] : wornBy(unit.kind, state?.farm?.grafts);
+      const grafts = extra ? [] : wornBy(unit.kind, state?.farm?.grafts), temper = !extra && s.temper && temperOf(unit.kind, { [unit.kind]: s.temper });
       $('#card').replaceChildren(
         el('div', { className: 'head' }, el('h2', {}, s.name), el('span', { className: 'role' }, s.role)),
         el('div', { className: 'stats' }, stat(healthWord(unit), unit.hp), stat('Power', s.power), stat('Guard', guardOf(unit)), stat('Stride', state ? strideOf(state, unit) : s.stride), stat('Reach', s.near ? `${s.near} to ${s.reach}` : s.reach)),
         extra ? el('p', { className: 'sum' }, extra) : about,
         ...(grafts.length ? [el('p', { className: 'sum' }, el('b', {}, 'Wears: '), grafts.map((g) => g.name).join(', '))] : []),
+        ...(temper ? [el('p', { className: 'sum' }, el('b', {}, 'Temper: '), temper.name)] : []),
       );
     },
     /** A forecast: one strong line, then the reasons. */

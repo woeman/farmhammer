@@ -1,5 +1,6 @@
 // The grafts the squad finds. Each comes from the first win of one mission and changes one hero's sheet.
 import { ROSTER } from './roster.js';
+import { temper } from './tempers.js';
 
 const { nettle, tallow, marrow, pockets, quill } = ROSTER;
 /**
@@ -31,8 +32,8 @@ export const GRAFTS = {
   'the-last-furrow': { name: 'Listening Post', hero: 'marrow', slot: 'sense', text: 'Marrow can hit someone right next to her.', fit: { near: 1, trait: ['Lob', 'Walls do not stop her shots, and she can hit someone right next to her.'] } },
 };
 
-/** What each hero wears: hero -> fit. `worn` is a mission's own changes, such as Boxer starting tired. */
-export function fitsFrom(won = [], worn = {}) {
+/** What each hero wears: hero -> fit. `worn` is a mission's own changes, such as Boxer starting tired. `tempers` is hero -> the temper chosen for them. */
+export function fitsFrom(won = [], worn = {}, tempers = {}) {
   const fits = structuredClone(worn);
   const found = won.map((id) => GRAFTS[id]).filter(Boolean);
   const lay = (hero, fit) => {
@@ -42,8 +43,11 @@ export function fitsFrom(won = [], worn = {}) {
   for (const { hero, fit } of found) lay(hero, fit);
   // Words last, so that it doesn't matter which graft was found first.
   for (const { hero, swap } of found) if (swap) lay(hero, { signature: { text: (fits[hero].signature ?? ROSTER[hero].signature).text.replace(...swap) } });
-  return fits;
+  return temper(fits, tempers, temperable(won));
 }
+
+/** The heroes who can have a temper, out of the missions won: everyone who wears a graft, in the order they got their first. */
+export const temperable = (won = []) => [...new Set(won.map((id) => GRAFTS[id]?.hero).filter(Boolean))];
 
 /** The grafts a hero wears, out of the missions won: [{ name, slot, text, ... }]. */
 export const wornBy = (hero, won = []) => won.map((id) => GRAFTS[id]).filter((graft) => graft?.hero === hero);
