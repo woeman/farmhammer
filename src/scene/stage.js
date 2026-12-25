@@ -1179,6 +1179,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     put: (id, x, y, z) => actors.get(id).root.position.set(x, y, z),
     turnToPlayer: (id) => actors.get(id).face(0.1),
     /** For The Walk: whom the camera follows, someone going by [x, y, z] points, something to put round a neck, and the place itself. */
+    /** For scenes about the machine: the actor itself, for wear(), pieces and kindle(). */
+    actor: (id) => actors.get(id),
     stroll: (id) => { strolls = id; actors.get(id).arm.visible = false; },
     walk: (id, points, options) => actors.get(id).walk(points, options),
     wear: (id, thing) => { const actor = actors.get(id); actor.lean.add(thing); thing.visible = true; actor.bounce(0.1); },
