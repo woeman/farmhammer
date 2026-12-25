@@ -46,14 +46,14 @@ export class Plough {
     holder.updateMatrixWorld(true);
     const into = new Matrix4().copy(this.body.matrixWorld).invert().multiply(holder.matrixWorld);
     const shapes = {}, unit = 1 / new Vector3().setFromMatrixScale(this.body.matrixWorld).x;
-    this.shape = (near) => shapes[near] ??= lightShadow(ploughShape(near).clone().applyMatrix4(into), 0.2 * unit);
+    this.shape = (near) => shapes[near] ??= lightShadow(ploughShape(near).clone().applyMatrix4(into), 0.3 * unit);
     // From across the field, both it and what it carries are simpler.
     const whole = this.body.geometry, plain = new BufferGeometry(), index = indexOf(whole, true);
     for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) { // The file squeezes its numbers, and has each point once.
       const from = whole.attributes[name];
       plain.setAttribute(name, new Float32BufferAttribute(Float32Array.from({ length: index.length * size }, (_, i) => from.getComponent(index[Math.floor(i / size)], i % size)), size));
     }
-    const simple = lightShadow(pared(plain, 0.08 * unit), 0.2 * unit);
+    const simple = lightShadow(pared(plain, 0.09 * unit), 0.3 * unit);
     this.hull = (near) => (near ? whole : simple);
     this.body.geometry = simple;
     this.iron = new Mesh(this.shape(false), relicOf(kit, this.lit, this.fire));
