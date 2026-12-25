@@ -31,7 +31,7 @@ const SURFACES = {
 /** Materials the game makes itself. Anything else on a figure came with its model. */
 const STUFF = new Set(['soft', 'wood', 'iron', 'brass', 'glow']);
 /** How much each figure is lifted out of the night. The dark ones need more. */
-const BRIGHT = { tallow: 1.35, nettle: 2.1, quill: 1.7, pockets: 2.3, clarion: 2.4, tractor: 2.3, clerk: 2.4, slate: 1.8, surveyor: 1.9 };
+const BRIGHT = { tallow: 1.35, nettle: 2.1, quill: 1.7, pockets: 2.3, clarion: 2.4, marrow: 1.9, tractor: 2.3, clerk: 2.4, slate: 1.8, surveyor: 1.9 };
 const brighter = (base, shade, power) => { const material = base.clone(); material.color.set(shade).multiplyScalar(power); return material; };
 
 export function buildLitScene({ getModel, getFigure, getPiece, textures, settings }) {

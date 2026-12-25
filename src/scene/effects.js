@@ -60,6 +60,13 @@ export function createEffects(scene, sprite, tween) {
       return tween(ms, (t) => { mesh.scale.setScalar(0.2 + reach * (1 - (1 - t) ** 2)); mesh.material.opacity = 1 - t; })
         .then(() => { passing.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); });
     },
+    /** Something heavy goes up and comes down. */
+    lob(from, to, color, ms = 480) {
+      const mesh = new Mesh(new SphereGeometry(0.2, 10, 8), new MeshBasicMaterial({ color: new Color(color).multiplyScalar(2.4) }));
+      const high = 1.6 + from.distanceTo(to) * 0.3;
+      passing.add(mesh);
+      return tween(ms, (t) => { mesh.position.lerpVectors(from, to, t); mesh.position.y += Math.sin(Math.PI * t) * high; }).then(() => { passing.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); });
+    },
     /** Something small flies from one place to another. */
     bolt(from, to, color, ms = 150) {
       const mesh = new Mesh(new SphereGeometry(0.09, 8, 6), new MeshBasicMaterial({ color: new Color(color).multiplyScalar(5) }));
