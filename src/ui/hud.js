@@ -1,4 +1,5 @@
 // The flat parts of the screen: tags over heads, the Light, the order card and its buttons.
+import { sound } from './sound.js';
 import { LIGHT_MAX, active, sheet, sideOf } from '../battle/rules.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -30,7 +31,7 @@ export function createHud() {
   }
 
   return {
-    screen(name) { document.body.dataset.screen = name; },
+    screen(name) { document.body.dataset.screen = name; sound.screen(name); },
 
     /** Sets the number and bar on one unit's tag. `after` shows what a hit would leave. */
     tag(unit, { hp = unit.hp, after = hp, note = '', out = unit.out } = {}) {

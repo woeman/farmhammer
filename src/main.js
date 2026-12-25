@@ -371,8 +371,6 @@ $('#again').addEventListener('click', () => begin());
 $('#open-menu').addEventListener('click', () => $('#menu').showModal());
 $('#close-menu').addEventListener('click', () => $('#menu').close());
 $('#restart').addEventListener('click', () => { $('#menu').close(); begin(); });
-const showMute = () => { $('#mute').textContent = sound.on ? 'Sound: on' : 'Sound: off'; };
-$('#mute').addEventListener('click', () => { sound.on = !sound.on; sound.wake(); saved.set('sound', sound.on); showMute(); });
 
 /* ---------- Drawing ---------- */
 
@@ -419,8 +417,6 @@ async function start() {
   const resume = old?.version === SAVE_VERSION && !old.over;
   $('#resume').hidden = !resume;
   if (resume) { $('#start').textContent = 'Start again'; $('#start').classList.remove('main'); }
-  sound.on = saved.get('sound') ?? true;
-  showMute();
   state = createBattle(LINE_UP);
   stage.show(state);
   stage.pose(state);

@@ -1,5 +1,5 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-const CACHE = 'farmhammer-v3';
+const CACHE = 'farmhammer-v4';
 const SHELL = [
   './',
   'src/battle/ai.js',
@@ -21,7 +21,9 @@ const SHELL = [
   'src/scene/textures.js',
   'src/scene/yard.js',
   'src/style.css',
+  'src/ui/audio-list.js',
   'src/ui/hud.js',
+  'src/ui/sound.css',
   'src/ui/sound.js',
   'vendor/three.js',
   'assets/fonts/grenze-400.woff2',
@@ -31,6 +33,13 @@ const SHELL = [
   'assets/models/shed.glb',
   'assets/models/skull.glb',
   'assets/models/figures.glb',
+  'assets/audio/effects.mp3',
+  'assets/audio/title.mp3',
+  'assets/audio/battle.mp3',
+  'assets/audio/arrival.mp3',
+  'assets/audio/thunderplough.mp3',
+  'assets/audio/victory.mp3',
+  'assets/audio/defeat.mp3',
   'manifest.webmanifest',
   'assets/icons/iron-180.png',
   'assets/icons/iron-192.png',

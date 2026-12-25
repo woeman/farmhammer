@@ -1,72 +1,173 @@
-// Every sound is made on the spot, so there is nothing to download.
-let ctx = null, out = null, on = true;
+// Plays the music and sound effects made by tools/make-audio.mjs.
+//
+//   sound.music('battle')      changes the music: title, battle, thunderplough, victory, defeat, or null for silence.
+//   sound.play('hit')          plays one effect. The names are in audio-list.js.
+//   sound.screen('title')      picks the music that goes with a screen. hud.screen() calls it.
+//
+// Browsers only allow sound after a tap. Music asked for before that starts with the first tap anywhere.
+// Any button with data-sound="all" or data-sound="music" becomes a switch, and the choice is remembered.
+import { AUDIO } from './audio-list.js';
+
+const SCREEN_MUSIC = { title: 'title', map: 'title', battle: 'battle' };
+const ENDINGS = { won: 'victory', lost: 'defeat' };
+const LEADS = { thunderplough: 'arrival' };        // Played once, before the loop.
+const HUSH = { dream: 2.5, toll: 2.5 };            // The music steps back this many seconds for these.
+const VARIED = ['step', 'hit', 'shot', 'stomp'];   // Heard often, so never quite the same twice.
+const MUSIC_LEVEL = 1, EFFECTS_LEVEL = 0.8, FADE = 1.2;
+
+let ctx = null, musicBus = null, effectsBus = null, effects = null;
+let wanted = null, leadIn = true, current = null, loading = null, turn = 0;
+
+const store = {
+  get: (key) => { try { return JSON.parse(localStorage.getItem(`farmhammer-${key}`)) ?? true; } catch { return true; } },
+  set: (key, value) => { try { localStorage.setItem(`farmhammer-${key}`, JSON.stringify(value)); } catch { /* Private windows may refuse. */ } },
+};
+let on = store.get('sound'), musicOn = store.get('music');
+
+const files = new Map();
+function file(name) {
+  if (!files.has(name)) {
+    const loading = fetch(`assets/audio/${name}.mp3`).then((answer) => { if (!answer.ok) throw new Error(`${name}: ${answer.status}`); return answer.arrayBuffer(); });
+    loading.catch(() => files.delete(name));   // Try again next time.
+    files.set(name, loading);
+  }
+  return files.get(name);
+}
+// Decoding empties the buffer it is given, so hand it a copy.
+const decode = async (name) => ctx.decodeAudioData((await file(name)).slice(0));
+
+function fade(track, seconds) {
+  const now = ctx.currentTime;
+  track.gain.gain.cancelScheduledValues(now);
+  track.gain.gain.setTargetAtTime(0, now, seconds / 4);
+  for (const source of track.sources) source.stop(now + seconds);
+}
+function strike(buffer, gain, at, loop) {
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  if (loop) { source.loop = true; [source.loopStart, source.loopEnd] = loop; }
+  source.connect(gain);
+  source.start(at, loop ? loop[0] : 0);
+  return source;
+}
+
+/** Starts the wanted music, if it can be heard and isn't playing yet. */
+async function begin() {
+  if (!wanted || current || loading === wanted || !on || ctx?.state !== 'running') return;
+  const name = wanted, { loop } = AUDIO.tracks[name];
+  if (loop && !musicOn) return;
+  const mine = ++turn;
+  loading = name;
+  const lead = leadIn && LEADS[name];
+  try {
+    const [main, first] = await Promise.all([decode(name), lead && decode(lead)]);
+    if (mine !== turn || name !== wanted || !on || (loop && !musicOn)) return;
+    const gain = ctx.createGain(), now = ctx.currentTime + 0.03;
+    // The endings are part of the battle's own sounds, so they play even with the music off.
+    gain.connect(loop ? musicBus : effectsBus);
+    const sources = [];
+    if (first) sources.push(strike(first, gain, now));
+    sources.push(strike(main, gain, first ? now + AUDIO.tracks[lead].length : now, loop));
+    current = { gain, sources };
+    leadIn = false;                             // Coming back from silence, skip the arrival.
+    if (!loop) sources[0].onended = () => { if (wanted === name) { wanted = null; current = null; } };
+  } catch (error) { console.warn('Music could not start.', error); }
+  finally { if (mine === turn) loading = null; }
+}
+function silence(seconds = FADE) {
+  turn++;
+  loading = null;
+  if (current) fade(current, seconds);
+  current = null;
+}
+
+/** Sound runs only while it is switched on and the game is in view. */
+function settle() {
+  if (!ctx) return;
+  if (on && !document.hidden) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); else begin(); }
+  else if (ctx.state === 'running') ctx.suspend().catch(() => {});
+}
+
+function showSwitches() {
+  for (const button of document.querySelectorAll('[data-sound]')) {
+    const all = button.dataset.sound === 'all', lit = all ? on : musicOn, label = `${all ? 'Sound' : 'Music'}: ${lit ? 'on' : 'off'}`;
+    if (button.querySelector('svg')) button.setAttribute('aria-label', label);
+    else button.textContent = label;
+    button.dataset.lit = lit;
+  }
+}
 
 export const sound = {
   get on() { return on; },
-  set on(value) { on = value; if (out) out.gain.value = on ? 0.5 : 0; },
-  /** Browsers only allow sound after a tap, so call this from one. */
+  set on(value) { on = value; store.set('sound', on); showSwitches(); settle(); },
+  get musicOn() { return musicOn; },
+  set musicOn(value) {
+    musicOn = value;
+    store.set('music', musicOn);
+    showSwitches();
+    if (musicOn) begin(); else if (wanted && AUDIO.tracks[wanted].loop) silence(0.4);
+  },
+
+  /** Call from a tap. Taps anywhere on the page already do. */
   wake() {
     if (!ctx) {
       const Context = globalThis.AudioContext ?? globalThis.webkitAudioContext;
       if (!Context) return;
       ctx = new Context();
-      out = ctx.createGain();
-      out.gain.value = on ? 0.5 : 0;
-      out.connect(ctx.destination);
+      const limit = ctx.createDynamicsCompressor();
+      limit.threshold.value = -8; limit.ratio.value = 12; limit.attack.value = 0.002; limit.release.value = 0.15;
+      limit.connect(ctx.destination);
+      [musicBus, effectsBus] = [MUSIC_LEVEL, EFFECTS_LEVEL].map((level) => { const bus = ctx.createGain(); bus.gain.value = level; bus.connect(limit); return bus; });
+      ctx.addEventListener('statechange', begin);
     }
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    if (!effects) {
+      effects = decode('effects');
+      effects.then((buffer) => { effects.ready = buffer; }, () => { effects = null; });
+    }
+    settle();
   },
-  play(name) { if (ctx && on && ctx.state === 'running') SOUNDS[name]?.(ctx.currentTime); },
+
+  play(name) {
+    if (ENDINGS[name]) return sound.music(ENDINGS[name]);
+    const cut = AUDIO.effects[name];
+    if (!cut || !effects?.ready || !on || ctx.state !== 'running') return;
+    const source = ctx.createBufferSource();
+    source.buffer = effects.ready;
+    if (VARIED.includes(name)) source.playbackRate.value = 0.94 + Math.random() * 0.12;
+    source.connect(effectsBus);
+    source.start(0, ...cut);
+    if (HUSH[name]) {
+      const now = ctx.currentTime;
+      musicBus.gain.cancelScheduledValues(now);
+      musicBus.gain.setTargetAtTime(MUSIC_LEVEL * 0.4, now, 0.08);
+      musicBus.gain.setTargetAtTime(MUSIC_LEVEL, now + HUSH[name], 0.6);
+    }
+  },
+
+  /** `arrive: false` goes straight to the war machine's loop, for a battle picked up half way. */
+  music(name, { arrive = true } = {}) {
+    if (name === wanted) return;
+    if (name && !AUDIO.tracks[name]) { console.warn(`No music called ${name}`); return; }
+    silence(name && !AUDIO.tracks[name].loop ? 0.5 : FADE);
+    wanted = name;
+    leadIn = arrive;
+    if (on && name && (musicOn || !AUDIO.tracks[name].loop)) file(name).catch(() => {});
+    if (name === 'battle' && on) for (const ending of Object.values(ENDINGS)) file(ending).catch(() => {});
+    begin();
+  },
+
+  /** The end screen keeps whatever ending is playing. */
+  screen(name) { if (SCREEN_MUSIC[name]) sound.music(SCREEN_MUSIC[name]); },
 };
 
-function tone(at, from, to, length, loud, type = 'sine') {
-  const osc = ctx.createOscillator(), gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(from, at);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(20, to), at + length);
-  gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(loud, at + 0.008);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  osc.connect(gain).connect(out);
-  osc.start(at);
-  osc.stop(at + length + 0.02);
+if (globalThis.document) {
+  showSwitches();
+  document.addEventListener('click', (event) => {
+    const which = event.target.closest?.('[data-sound]')?.dataset.sound;
+    if (which === 'all') sound.on = !on;
+    else if (which === 'music') sound.musicOn = !musicOn;
+  });
+  // iPhones count the end of a touch as a tap, not the start. A phone call can also stop the sound, so keep listening.
+  for (const type of ['pointerup', 'click', 'keydown']) document.addEventListener(type, () => sound.wake(), { capture: true, passive: true });
+  document.addEventListener('visibilitychange', settle);
 }
-
-let hiss = null;
-function noise(at, length, loud, low, sharp = 1) {
-  if (!hiss) {
-    hiss = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
-    const data = hiss.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  }
-  const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-  source.buffer = hiss;
-  filter.type = 'bandpass';
-  filter.frequency.value = low;
-  filter.Q.value = sharp;
-  gain.gain.setValueAtTime(loud, at);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  source.connect(filter).connect(gain).connect(out);
-  source.start(at, Math.random() * 0.5);
-  source.stop(at + length + 0.02);
-}
-
-const bell = (t, pitch, loud, length) => [1, 2.01, 2.76, 5.4].forEach((k, i) => tone(t, pitch * k, pitch * k * 0.998, length / (1 + i * 0.7), loud / (1 + i * 1.4)));
-
-const SOUNDS = {
-  tap: (t) => tone(t, 520, 390, 0.06, 0.12, 'triangle'),
-  step: (t) => { noise(t, 0.09, 0.35, 260); noise(t + 0.17, 0.09, 0.28, 220); },
-  hit: (t) => { tone(t, 150, 46, 0.22, 0.9); noise(t, 0.14, 0.7, 900); },
-  heavy: (t) => { tone(t, 120, 32, 0.42, 1); noise(t, 0.28, 0.9, 500); bell(t, 196, 0.12, 0.8); },
-  shot: (t) => { noise(t, 0.2, 1, 1500, 0.5); tone(t, 240, 60, 0.14, 0.6, 'square'); },
-  run: (t) => { tone(t, 420, 880, 0.16, 0.2, 'sawtooth'); tone(t + 0.15, 860, 500, 0.22, 0.16, 'sawtooth'); },
-  panic: (t) => { tone(t, 300, 170, 0.32, 0.22, 'triangle'); },
-  heal: (t) => [523, 659, 784].forEach((f, i) => tone(t + i * 0.08, f, f, 0.4, 0.18)),
-  brace: (t) => { bell(t, 130, 0.35, 0.9); noise(t, 0.1, 0.4, 400); },
-  build: (t) => [0, 0.11, 0.2].forEach((d) => { noise(t + 0.12 + d, 0.06, 0.8, 1900, 3); tone(t + 0.12 + d, 210, 120, 0.07, 0.4, 'square'); }),
-  down: (t) => { tone(t, 220, 60, 0.6, 0.5, 'triangle'); noise(t + 0.35, 0.2, 0.5, 200); },
-  dream: (t) => { bell(t, 98, 0.6, 3); [196, 247, 294, 392].forEach((f, i) => tone(t + 0.3 + i * 0.12, f, f * 1.01, 1.9, 0.14)); },
-  turn: (t) => bell(t, 262, 0.22, 1.1),
-  won: (t) => [262, 330, 392, 523].forEach((f, i) => bell(t + i * 0.17, f, 0.32, 1.7)),
-  lost: (t) => [262, 220, 175].forEach((f, i) => bell(t + i * 0.3, f, 0.3, 1.6)),
-};

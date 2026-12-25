@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="assets/icons/iron-180.png">
 <link rel="icon" type="image/png" href="assets/icons/iron-192.png">
 <link rel="stylesheet" href="src/style.css">
+<link rel="stylesheet" href="src/ui/sound.css">
 </head>
 <body data-screen="loading">
 <canvas id="view" aria-label="The Tool Yard, a hex board at night. Tap a hero, then tap where to go or whom to hit."></canvas>
@@ -53,6 +54,8 @@
   <div class="row"><button id="again" class="main">Play again</button></div>
 </section>
 
+<button id="sound-switch" data-sound="all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+
 <dialog id="menu" aria-labelledby="menu-title">
   <h2 id="menu-title">The Tool Yard</h2>
   <ul>
@@ -63,7 +66,8 @@
     <li><b>Hold a finger</b> on anyone to see their details and the hexes they threaten. Pinch to zoom.</li>
   </ul>
   <div class="row">
-    <button id="mute"></button>
+    <button data-sound="all"></button>
+    <button data-sound="music"></button>
     <button id="restart">Start again</button>
     <button id="close-menu" class="main">Back to the yard</button>
   </div>
