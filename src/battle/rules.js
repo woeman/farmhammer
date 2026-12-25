@@ -123,9 +123,9 @@ export function sight(state, from, to, lobs = false) {
 /** Whether a unit could hit something on `to` from `from`. */
 function canHit(state, unit, from, to) {
   const { reach, near = 1, lobs } = sheet(unit), far = distance(from, to);
-  return !sheet(unit).lays && far >= near && far <= reach && sight(state, from, to, lobs).clear;
+  return far >= near && far <= reach && sight(state, from, to, lobs).clear;
 }
-export const canAttack = (state, unit, target, from = unit.cell) => !target.out && sideOf(target) !== sideOf(unit) && canHit(state, unit, from, target.cell);
+export const canAttack = (state, unit, target, from = unit.cell) => !sheet(unit).lays && !target.out && sideOf(target) !== sideOf(unit) && canHit(state, unit, from, target.cell);
 
 /** The exact damage, with each reason for it. */
 export function damage(state, unit, target, { bonus = null } = {}) {
@@ -187,9 +187,6 @@ export function signatureCells(state, unit) {
   return within(unit.cell, 3).filter((cell) => isFree(state, cell) && state.lantern.cell !== cell);
 }
 
-/** Every human that Curdle would catch if it landed on this hex. */
-const curdled = (state, cell) => active(state, 'humans').filter((u) => distance(u.cell, cell) <= 1);
-
 /** The jobs this hero could do from where they stand, besides fighting: [{ id, name, small, off }]. A mission's own may be one, a list or null. */
 export function jobsFor(state, unit) {
   if (unit.acted || unit.out || sideOf(unit) !== 'fold') return [];
@@ -203,6 +200,9 @@ export const canOpenStore = (state) => state.turn === 'fold' && !state.over && s
 
 /** Where a blaster could set a charge down from `from`. */
 export const layCells = (state, unit, from = unit.cell) => (sheet(unit).lays ? chargeCells(state, from, (c) => standable(state, c), unit.id) : []);
+
+/** Every human that Curdle would catch if it landed on this hex. */
+const curdled = (state, cell) => active(state, 'humans').filter((u) => distance(u.cell, cell) <= 1);
 
 export const canDream = (state) => state.turn === 'fold' && !state.over && !state.dreamed && state.light >= DREAM_COST && Boolean(state.lantern.carrier);
 
@@ -346,7 +346,7 @@ export function act(before, action) {
     state.round++;
     for (const u of state.units) {
       u.braced = u.moved = u.acted = false;
-      delete u.marked; delete u.slow; delete u.struck;
+      delete u.marked; delete u.struck; delete u.slow;
     }
     say('turn', { side: 'fold', round: state.round });
     if (state.lantern.carrier) gainLight(1 + (state.lantern.carrier === 'tallow' ? 1 : 0));
