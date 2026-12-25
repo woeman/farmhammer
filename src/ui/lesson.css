@@ -1,0 +1,10 @@
+/* The lessons in the first battle: a word explained, and a sign to what to tap. Colours come from the gothic look. */
+.lesson h2 { font: 700 28px/1 "Grenze Gotisch", Georgia, serif; color: #ffb04a; }
+.lesson p { margin-top: 3px; font-size: 17px; line-height: 1.18; color: #e9dcc0; }
+#light.look { padding: 4px 8px; margin: -4px -8px; box-shadow: 0 0 0 2px #a87a35, 0 0 18px 4px #ff7a1e99; background: #08090ecc; }
+.sign[data-tap] { z-index: 3; }
+.sign[data-tap] b { padding: 7px 12px 8px 21px; font-size: 18px; background: #e9dcc0; color: #14161c; border-radius: 0; clip-path: polygon(12px 0, 100% 0, 100% 100%, 12px 100%, 0 50%); transform: translate(20px, -50%); animation: nudge-right 0.8s ease-in-out infinite alternate; }
+.sign[data-tap=left] b { padding: 7px 21px 8px 12px; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%); transform: translate(calc(-100% - 20px), -50%); animation-name: nudge-left; }
+@keyframes nudge-right { to { transform: translate(27px, -50%); } }
+@keyframes nudge-left { to { transform: translate(calc(-100% - 27px), -50%); } }
+@media (prefers-reduced-motion: reduce) { .sign[data-tap] b { animation: none; } }
