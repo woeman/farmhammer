@@ -7,6 +7,7 @@ import { MISSIONS } from '../src/battle/missions.js';
 import { STAGES } from '../src/battle/forms.js';
 import { ROSTER } from '../src/battle/roster.js';
 import { act, active, canDream, createBattle, find, hooks, jobFor, showsLight } from '../src/battle/rules.js';
+import { CHANGES } from '../src/missions/changes.js';
 import { CAMPAIGNS } from '../src/campaign/missions.js';
 import { playBattle } from '../tools/autoplay.js';
 
@@ -59,7 +60,7 @@ test('everything an acted scene asks for exists, and its lines fit in a balloon'
   const names = (source, list) => new Set([...source.match(new RegExp(`${list} = \\{([\\s\\S]*?)\\n\\};`))[1].matchAll(/^  (\w+): [[{]/gm)].map((m) => m[1]));
   const source = readFileSync(new URL('../src/scene/acting.js', import.meta.url), 'utf8'), poses = names(source, 'POSES'), deeds = names(source, 'DEEDS');
   let acted = 0;
-  for (const [id, scene] of built.flatMap(([id, { words, before }]) => [[id, words?.before ?? before], [`${id}, prologue`, words?.prologue]])) {
+  for (const [id, scene] of built.flatMap(([id, { words, before }]) => [[id, words?.before ?? before], [`${id}, prologue`, words?.prologue], [`${id}, change`, CHANGES[id]]])) {
     if (!scene?.beats) continue;
     acted++;
     const count = {}, here = new Set(scene.cast.map(([kind]) => { count[kind] = (count[kind] ?? 0) + 1; return ROSTER[kind].side === 'fold' ? kind : `${kind}${count[kind]}`; }));

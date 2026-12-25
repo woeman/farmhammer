@@ -76,6 +76,7 @@ const SHELL = [
   'src/ui/voice-list.js',
   'src/ui/taunter.js',
   'src/missions/taunts.js',
+  'src/missions/changes.js',
   'src/scene/gestures.js',
   'src/ui/hud.js',
   'src/ui/lesson.css',
