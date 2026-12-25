@@ -160,7 +160,7 @@ function forecast(actions, hero) {
     hud.forecast(`${name} hits for ${strike.amount}.`, left.out ? `${sheet(target).name} runs!` : `${sheet(target).name} keeps ${left.hp} ${healthWord(target)}.`, sums, spread && `${spread}.`, !after.over && riskText(after, find(after, hero.id)));
     hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: last.type === 'signature' ? sheet(hero).signature.name : 'Hit', small: 'or tap the target again', main: true, onClick: confirm }]);
   } else if (last.type === 'dream') {
-    hud.forecast('Major\'s Dream.', running.length ? `${running.length} will run.` : '', 'Every ally recovers 3 Grit and every human loses 2 Nerve. Once a battle.');
+    hud.forecast('Major\'s Dream.', running.length ? `${running.length} will run.` : '', 'Every ally recovers 3 Grit and every human loses 1 Nerve. Once a battle.');
     hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: 'Wake the skull', small: `${DREAM_COST} Light`, main: true, onClick: confirm }]);
   } else {
     const { signature } = sheet(hero);
