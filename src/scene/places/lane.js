@@ -37,6 +37,7 @@ export function buildLane(kit) {
     }
     hedge(pile, between, s * 9.4, -9.5, s * 9.4, 9.5, { high: 2.5, thick: 0.75 });
   }
+  pile.put('tree', -9.6, 0.4, -8.6, 1, 0.9); pile.put('tree', 9.8, 0.4, 3, 3.4, 0.8); pile.put('barn', 17, -0.1, -28, -0.6);
   // The painted sign to market.
   pile.add('wood', new CylinderGeometry(0.09, 0.11, 2.7, 6), '#6a4c2a', { at: [6.7, 1.35, 6.9] });
   pile.add('wood', new BoxGeometry(1.7, 0.5, 0.1), '#d8c9a4', { at: [6.2, 2.35, 7], turn: [0, 0.1, 0.05] });

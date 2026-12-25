@@ -1,0 +1,341 @@
+// Turns the free community models into the figures on the board: trims them, gives them a simple
+// skeleton so they can walk and strike, frees what they carry, and adds grafts from our own shapes.
+//
+// Not needed to run the game. To use it:
+//   npm install --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp
+//   node tools/build-cast.mjs [names...]
+// Sizes below are in the community models' own units: standing on y = 0, facing +Z, about 1.9 tall.
+import { stat } from 'node:fs/promises';
+import { Document, NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
+import { dedup, prune, quantize } from '@gltf-transform/functions';
+import { MeshoptSimplifier } from 'meshoptimizer';
+import sharp from 'sharp';
+import { Color, CylinderGeometry, Quaternion, SphereGeometry, Vector3 } from '../vendor/three.js';
+
+const IN = 'assets/models/community', OURS = 'assets/models/standins', OUT = 'assets/models/cast';
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** How far a point is from a line between two points. */
+function gap(p, a, b) {
+  const d = b.map((v, i) => v - a[i]), t = Math.min(1, Math.max(0, d.reduce((s, v, i) => s + v * (p[i] - a[i]), 0) / d.reduce((s, v) => s + v * v, 0)));
+  return Math.hypot(...p.map((v, i) => v - a[i] - d[i] * t));
+}
+const mix = (a, b, t) => a + (b - a) * t;
+
+/**
+ * from:   the community model
+ * tris:   how many triangles to keep
+ * tall:   its height in the game
+ * hips, waist, neck: heights where the legs, body and head bend
+ * arm:    the arm that strikes, from shoulder to hand, and how thick it is, seen from the front
+ *         `front` leaves alone whatever hangs behind that depth
+ * stiff:  points the legs must not pull, such as a cloak or a shield
+ * rigid:  points that move with the body alone
+ * tool:   what they carry and can let go of: `is` picks its points, and `at` is where the hand holds it
+ * gear:   shapes of our own: [part of a stand-in, bone, place, turn, size]
+ * cut:    points to throw away
+ * shape:  moves or tints a point, given as { p, c }
+ * dye:    changes a texture pixel in place
+ * own:    plain shapes, in the model's units: a rod [from, to, radius, radius] or an egg [size, turn] placed `at`
+ * add:    another model to join on, with its own `cut` and `shape`
+ */
+const IRON = '#3a3d44', BRASS = '#b98a3e', AMBER = '#ffb04a', WOOD = '#7a5a34';
+const HUMAN = { tris: 7000, hips: 0.88, waist: 1.02, neck: 1.6 };
+
+const CAST = {
+  tallow: {
+    from: 'farmhand-woman', tall: 2.12, tris: 7000, hips: 0.9, waist: 1.05, neck: 1.5, middle: 0.03, deep: -0.08, top: 1.86,
+    cut: ([, y]) => y > 1.53,
+    // Her hands become dark, like a ewe's feet, and the blue apron takes the Fold's red.
+    shape({ p: [x, y, z], c }) { if (z > 0.1 && y > 0.84 && y < 1.1 && x < 0.08) c.splice(0, 3, 0.16, 0.13, 0.12); },
+    dye([r, g, b]) { if (b < r + 6 || b < 40) return [r, g, b]; const l = (r + g + b) / 3; return [l * 1.35, l * 0.42, l * 0.34]; },
+    add: [{
+      from: 'sheep', tris: 4500,
+      cut: ([, y, z]) => z < 0.4 || y < 0.86 || (z - 0.4) + (y - 0.86) * 0.5 < 0.12,
+      shape(v) {
+        // Her neck points forward on all fours, so tip it up.
+        const [x, y, z] = v.p, a = -0.5, dy = y - 1.0, dz = z - 0.52, k = 0.92;
+        v.p = [0.04 + x * k, 1.42 + (dy * Math.cos(a) - dz * Math.sin(a)) * k, -0.09 + (dy * Math.sin(a) + dz * Math.cos(a)) * k];
+        v.n = [v.n[0], v.n[1] * Math.cos(a) - v.n[2] * Math.sin(a), v.n[1] * Math.sin(a) + v.n[2] * Math.cos(a)];
+        v.bone = v.p[1] > 1.56 ? 'head' : 'body';
+      },
+    }],
+  },
+  nettle: {
+    from: 'goat-brawler', tall: 2.3, tris: 9000, hips: 0.85, waist: 1.0, neck: 1.5,
+    arm: { from: [0.34, 1.42], to: [0.5, 0.72], thick: 0.15 },
+    gear: [{ file: 'figures', part: 'nettle-arm', bone: 'arm', place: [0.47, 0.98, 0.1], tool: true }],
+  },
+  quill: {
+    from: 'goose-scarf', tall: 2.0, floor: 0.23, tris: 7000, hips: 0.55, waist: 0.75, neck: 1.35, cut: ([, y]) => y < 0.24,
+    arm: { from: [-0.28, 1.2], to: [-0.4, 0.7], thick: 0.13 },
+    gear: [{ file: 'figures', part: 'quill-arm', bone: 'arm', place: [-0.37, 0.84, 0.3], tool: true }],
+  },
+  pockets: {
+    from: 'otter-cloaked', tall: 1.75, tris: 9000, hips: 0.55, waist: 0.75, neck: 1.35,
+    arm: { from: [0.22, 1.15], to: [0.36, 0.7], thick: 0.13, front: 0.05 },
+    stiff: ([x, , z]) => x < -0.3 || x > 0.3 || z < -0.1,
+    // An otter made into a rat: a longer, greyer face, round ears and a thin tail.
+    shape(v) {
+      const [x, y, z] = v.p;
+      if (y > 1.32 && y < 1.68 && z > 0.3) {
+        const far = z - 0.3, t = Math.min(1, far / 0.19);
+        v.p = [mix(x, -0.12, t * 0.45), mix(y, 1.47, t * 0.4), z + far * 0.85];
+      }
+      if (y > 1.36) v.c = z > 0.2 ? [0.6, 0.52, 0.47] : [0.85, 0.78, 0.72];
+      if (x < -0.42 && y < 0.4) { const t = smooth(-0.42, -0.62, x); v.p = [x * (1 + t * 0.15), mix(y, 0.05 + (y - 0.12) * 0.35, t), z]; v.c = [mix(1, 2.2, t), mix(1, 1.4, t), mix(1, 1.3, t)]; }
+    },
+    own: [-1, 1].flatMap((s) => [
+      { bone: 'head', kind: 'soft', color: '#5a4e46', egg: [0.13, 0.14, 0.03], at: [-0.1 + s * 0.2, 1.74, 0.12] },
+      { bone: 'head', kind: 'soft', color: '#b77a6c', egg: [0.1, 0.11, 0.03], at: [-0.1 + s * 0.2, 1.735, 0.135] },
+    ]).concat([{ bone: 'head', kind: 'soft', color: '#b77a6c', egg: [0.035, 0.03, 0.03], at: [-0.12, 1.48, 0.65] }]),
+  },
+  clarion: {
+    from: 'rooster-knight', tall: 2.2, tris: 10000, hips: 0.6, waist: 0.8, neck: 1.4,
+    arm: { from: [-0.32, 1.25], to: [-0.62, 0.4], thick: 0.16, front: -0.1 },
+    rigid: ([x, y, z]) => x > 0.33 && z > 0 && y < 1.2,
+    stiff: ([x, , z]) => Math.abs(x) > 0.36 || z < -0.15 || z > 0.45,
+  },
+  hand: {
+    ...HUMAN, from: 'farmhand-pitchfork', tall: 2.12,
+    arm: { from: [-0.17, 1.42], to: [-0.33, 1.12], thick: 0.13 },
+    tool: { is: (p) => (p[1] > 1.55 ? p[0] < -0.2 : gap(p, [-0.36, 1.6, 0.03], [-0.265, 0, -0.06]) < 0.055), at: [-0.33, 1.12, 0] },
+  },
+  gateman: {
+    ...HUMAN, from: 'farmer-staff', tall: 2.2,
+    tool: { is: ([x, y, z]) => z > 0.2 && y < 1.02 && x > -0.05 && x < 0.18, drop: true },
+    gear: [{ file: 'figures', part: 'gateman-arm', bone: 'body', place: [0.02, 0.72, 0.36], tool: true }],
+  },
+  fowler: { ...HUMAN, from: 'fowler-trapper', tall: 2.15, tris: 8000 },
+  foreman: {
+    ...HUMAN, from: 'foreman-vest', tall: 2.3,
+    arm: { from: [0.2, 1.48], to: [0.31, 0.86], thick: 0.12 },
+    own: [
+      { bone: 'arm', tool: [0.3, 0.88, 0.17], kind: 'wood', color: WOOD, rod: [[0, -0.12, 0], [0, 0.06, 0], 0.03, 0.026] },
+      { bone: 'arm', tool: true, kind: 'brass', color: BRASS, rod: [[0, -0.3, 0], [0, -0.11, 0], 0.11, 0.045] },
+    ],
+  },
+  straw: {
+    from: 'scarecrow', tall: 2.0, tris: 4000, hips: 0.25, waist: 0.4, neck: 0.78,
+    arm: { from: [0.2, 0.71], to: [0.46, 0.68], thick: 0.09 },
+    gear: [{ file: 'rebellion', part: 'straw-arm', bone: 'arm', place: [0.42, 0.72, 0.09], tool: true }],
+  },
+  tallstraw: {
+    from: 'scarecrow', tall: 2.45, top: 0.95, tris: 4000, hips: 0.25, waist: 0.4, neck: 0.78,
+    dye: ([r, g, b]) => [r * 0.62, g * 0.58, b * 0.72],
+    arm: { from: [0.2, 0.71], to: [0.46, 0.68], thick: 0.09 },
+    gear: [{ file: 'rebellion', part: 'tallstraw-arm', bone: 'arm', place: [0.42, 0.72, 0.09], tool: true }],
+    own: [
+      { bone: 'head', kind: 'iron', color: '#1d1b20', rod: [[0, 0.9, 0], [0, 1.12, 0], 0.085, 0.1] },
+      { bone: 'head', kind: 'iron', color: '#1d1b20', rod: [[0, 0.893, 0], [0, 0.907, 0], 0.16, 0.16] },
+      { bone: 'head', kind: 'brass', color: '#7d2a22', rod: [[0, 0.908, 0], [0, 0.94, 0], 0.089, 0.091] },
+    ],
+  },
+};
+
+await MeshoptSimplifier.ready;
+
+/** Reads a model as plain lists of points, with one texture set. */
+async function read(name) {
+  const doc = await io.read(`${IN}/${name}.glb`);
+  const node = doc.getRoot().listNodes().find((n) => n.getMesh()), prim = node.getMesh().listPrimitives()[0], m = node.getWorldMatrix(), material = prim.getMaterial();
+  const get = (key, i) => prim.getAttribute(key).getElement(i, []);
+  const points = Array.from({ length: prim.getAttribute('POSITION').getCount() }, (_, i) => {
+    const [x, y, z] = get('POSITION', i), [nx, ny, nz] = get('NORMAL', i);
+    const turn = (a, b, c, w) => [0, 1, 2].map((k) => m[k] * a + m[k + 4] * b + m[k + 8] * c + m[k + 12] * w);
+    const n = turn(nx, ny, nz, 0), l = Math.hypot(...n) || 1;
+    return { p: turn(x, y, z, 1), n: n.map((v) => v / l), uv: get('TEXCOORD_0', i), c: [1, 1, 1] };
+  });
+  return { points, index: [...prim.getIndices().getArray()], material };
+}
+
+/** Keeps the triangles whose three points all pass. */
+const keep = ({ points, index }, test) => {
+  const ok = points.map(test), out = [];
+  for (let i = 0; i < index.length; i += 3) if (ok[index[i]] && ok[index[i + 1]] && ok[index[i + 2]]) out.push(index[i], index[i + 1], index[i + 2]);
+  return out;
+};
+
+function shrink(points, index, target) {
+  if (index.length / 3 <= target) return index;
+  const at = new Float32Array(points.flatMap((v) => v.p)), extra = new Float32Array(points.flatMap((v) => [...v.uv, ...v.n]));
+  let list = new Uint32Array(index);
+  for (const [error, flags] of [[0.02, []], [0.06, ['Prune', 'Permissive']]]) {
+    if (list.length / 3 < target * 1.1) break;
+    [list] = MeshoptSimplifier.simplifyWithAttributes(list, at, 3, extra, 5, [4, 4, 0.3, 0.3, 0.3], null, target * 3, error, flags);
+  }
+  return [...list];
+}
+
+const BONES = ['hips', 'body', 'head', 'legL', 'legR', 'arm'];
+
+/** How much each bone pulls on a point. */
+function weigh(cast, p) {
+  const [x, y] = p, w = [0, 0, 0, 0, 0, 0];
+  const leg = cast.stiff?.(p) ? 0 : 1 - smooth(cast.hips - 0.22, cast.hips + 0.02, y), left = smooth(-0.07, 0.07, x - (cast.middle ?? 0));
+  const body = smooth(cast.waist - 0.1, cast.waist + 0.15, y), head = smooth(cast.neck - 0.06, cast.neck + 0.08, y);
+  const { arm } = cast;
+  if (cast.rigid?.(p)) return { joints: [1, 0, 0, 0], weights: [1, 0, 0, 0] };
+  const pull = arm && p[2] > (arm.front ?? -9) ? 1 - smooth(arm.thick * 0.75, arm.thick * 1.25, gap([x, y], arm.from, arm.to)) : 0;
+  w[5] = pull;
+  w[3] = leg * left * (1 - pull); w[4] = leg * (1 - left) * (1 - pull);
+  w[2] = head * (1 - pull) * (1 - leg);
+  w[1] = body * (1 - head) * (1 - pull) * (1 - leg);
+  w[0] = Math.max(0, 1 - w.reduce((a, b) => a + b, 0));
+  const top = w.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).slice(0, 4), sum = top.reduce((s, [v]) => s + v, 0);
+  return { joints: top.map(([, i]) => i), weights: top.map(([v]) => v / sum) };
+}
+
+async function build(name) {
+  const cast = CAST[name], doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene(name);
+  doc.createExtension(EXTTextureWebP).setRequired(true);
+  const accessor = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
+  const parts = [];
+  for (const part of [cast, ...(cast.add ?? [])]) {
+    const model = await read(part.from);
+    if (part.cut) model.index = keep(model, (v) => !part.cut(v.p));
+    if (part.shape) model.points.forEach((v) => part.shape(v));
+    parts.push({ ...model, part });
+  }
+  const top = Math.max(...parts.flatMap(({ points, index }) => index.map((i) => points[i].p[1]))), floor = cast.floor ?? 0, size = cast.tall / ((cast.top ?? top) - floor);
+  const [mx, mz] = [cast.middle ?? 0, cast.deep ?? 0];
+  const inGame = ([x, y, z]) => [(x - mx) * size, (y - floor) * size, (z - mz) * size];
+
+  // The skeleton. Every bone rests unturned, so the game only has to think about small turns.
+  const pivots = {
+    hips: [mx, cast.hips, mz], body: [mx, cast.waist, mz], head: [mx, cast.neck, mz], legL: [mx + 0.1, cast.hips, mz], legR: [mx - 0.1, cast.hips, mz],
+    arm: cast.arm ? [cast.arm.from[0], cast.arm.from[1], cast.arm.from[2] ?? mz] : [mx, cast.waist, mz],
+  };
+  const at = Object.fromEntries(BONES.map((b) => [b, inGame(pivots[b])])), bones = {};
+  for (const [bone, parent] of [['hips', null], ['body', 'hips'], ['head', 'body'], ['legL', 'hips'], ['legR', 'hips'], ['arm', 'body']]) {
+    bones[bone] = doc.createNode(bone).setTranslation(at[bone].map((v, i) => v - (parent ? at[parent][i] : 0)));
+    (parent ? bones[parent] : scene).addChild(bones[bone]);
+  }
+  const skin = doc.createSkin().setSkeleton(bones.hips).setInverseBindMatrices(accessor('MAT4', new Float32Array(BONES.flatMap((b) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...at[b].map((v) => -v), 1]))));
+  BONES.forEach((b) => skin.addJoint(bones[b]));
+
+  const body = doc.createMesh('body');
+  const primitive = (points, index, material, origin = null) => {
+    const used = [...new Set(index)], move = new Map(used.map((v, i) => [v, i])), list = used.map((i) => points[i]);
+    const prim = doc.createPrimitive().setMaterial(material).setIndices(accessor('SCALAR', new Uint16Array(index.map((i) => move.get(i)))))
+      .setAttribute('POSITION', accessor('VEC3', new Float32Array(list.flatMap((v) => inGame(v.p).map((n, i) => n - (origin?.[i] ?? 0))))))
+      .setAttribute('NORMAL', accessor('VEC3', new Float32Array(list.flatMap((v) => v.n))))
+      .setAttribute('TEXCOORD_0', accessor('VEC2', new Float32Array(list.flatMap((v) => v.uv))));
+    if (points.some((v) => v.c.some((k) => k !== 1))) prim.setAttribute('COLOR_0', accessor('VEC3', new Float32Array(list.flatMap((v) => v.c))));
+    if (!origin) {
+      const pulls = list.map((v) => (v.bone ? { joints: [BONES.indexOf(v.bone), 0, 0, 0], weights: [1, 0, 0, 0] } : weigh(cast, v.p)));
+      prim.setAttribute('JOINTS_0', accessor('VEC4', new Uint8Array(pulls.flatMap((w) => w.joints)))).setAttribute('WEIGHTS_0', accessor('VEC4', new Float32Array(pulls.flatMap((w) => w.weights))));
+    }
+    return prim;
+  };
+  const hold = (mesh, bone, place) => {
+    const node = doc.createNode('tool').setMesh(mesh).setTranslation(place.map((v, i) => v - at[bone][i]));
+    bones[bone].addChild(node);
+    return node;
+  };
+
+  for (const { points, index, material: source, part } of parts) {
+    const material = doc.createMaterial(part.from).setRoughnessFactor(source.getRoughnessFactor()).setMetallicFactor(source.getMetallicFactor());
+    for (const [slot, detail] of [['BaseColor', false], ['Normal', true], ['MetallicRoughness', true], ['Emissive', true]]) {
+      const texture = source[`get${slot}Texture`]();
+      if (!texture) continue;
+      let image = Buffer.from(texture.getImage());
+      const wide = detail ? (cast.detail ?? 256) : (cast.color ?? 640);
+      if (!detail && part.dye) {
+        const { data, info } = await sharp(image).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+        for (let i = 0; i < data.length; i += 3) { const c = part.dye([data[i], data[i + 1], data[i + 2]]); data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; }
+        image = await sharp(data, { raw: { width: info.width, height: info.height, channels: 3 } }).png().toBuffer();
+      }
+      image = await sharp(image).resize(wide, wide, { fit: 'fill' }).webp({ quality: detail ? 72 : 80 }).toBuffer();
+      material[`set${slot}Texture`](doc.createTexture(slot).setImage(new Uint8Array(image)).setMimeType('image/webp'));
+      if (slot === 'Emissive') material.setEmissiveFactor(source.getEmissiveFactor());
+    }
+    let rest = index;
+    if (part.tool) {
+      const mine = keep({ points, index }, (v) => part.tool.is(v.p)), set = new Set();
+      for (let i = 0; i < mine.length; i += 3) set.add(mine.slice(i, i + 3).join());
+      rest = [];
+      for (let i = 0; i < index.length; i += 3) if (!set.has(index.slice(i, i + 3).join())) rest.push(index[i], index[i + 1], index[i + 2]);
+      if (!part.tool.drop) {
+        const place = inGame(part.tool.at), mesh = doc.createMesh('tool').addPrimitive(primitive(points, shrink(points, mine, 900), material, place));
+        hold(mesh, cast.arm ? 'arm' : 'body', place);
+      }
+    }
+    body.addPrimitive(primitive(points, shrink(points, rest, part.tris), material));
+  }
+  scene.addChild(doc.createNode('figure').setMesh(body).setSkin(skin));
+
+  // Our own iron, brass and harvestlight, shaped by tools/sculpt-figures.js.
+  const kinds = {}, ownMeshes = {};
+  for (const { file, part, bone, place, turn = [0, 0, 0, 1], scale = 1, tool = false } of cast.gear ?? []) {
+    const other = await io.read(`${OURS}/${file}.glb`), source = other.getRoot().listNodes().find((n) => n.getName() === part), mesh = doc.createMesh(part), grow = source.getWorldScale();
+    for (const p of source.getMesh().listPrimitives()) {
+      const kind = p.getMaterial().getName(), copy = doc.createPrimitive().setMaterial(kinds[kind] ??= doc.createMaterial(kind)).setIndices(accessor('SCALAR', p.getIndices().getArray().slice()));
+      for (const key of p.listSemantics()) {
+        const a = p.getAttribute(key), list = Array.from({ length: a.getCount() }, (_, i) => a.getElement(i, []).map((v, k) => (key === 'POSITION' ? v * grow[k] : v))).flat();
+        copy.setAttribute(key, accessor(a.getType(), new Float32Array(list)));
+      }
+      mesh.addPrimitive(copy);
+    }
+    const node = hold(mesh, bone, inGame(place)).setRotation(turn).setScale([scale, scale, scale]);
+    if (!tool) node.setName('gear');
+  }
+
+  let held = null;
+  for (const { bone, tool, kind, color, rod, egg, at: middle = [0, 0, 0] } of cast.own ?? []) {
+    const g = rod ? new CylinderGeometry(rod[3], rod[2], new Vector3(...rod[0]).distanceTo(new Vector3(...rod[1])), 12) : new SphereGeometry(1, 14, 10);
+    if (rod) {
+      const [a, b] = rod.map((v) => (Array.isArray(v) ? new Vector3(...v) : v));
+      g.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), b.clone().sub(a).normalize())).translate(...a.add(b).multiplyScalar(0.5).toArray());
+    } else g.scale(...egg);
+    g.translate(...middle).scale(size, size, size);
+    if (Array.isArray(tool)) held = inGame(tool);
+    const paint = new Color(color).toArray(), copy = doc.createPrimitive().setMaterial(kinds[kind] ??= doc.createMaterial(kind)).setIndices(accessor('SCALAR', new Uint16Array(g.index.array)));
+    if (!tool) g.translate(...inGame([0, 0, 0]));
+    for (const [key, name, type] of [['POSITION', 'position', 'VEC3'], ['NORMAL', 'normal', 'VEC3'], ['TEXCOORD_0', 'uv', 'VEC2']]) copy.setAttribute(key, accessor(type, new Float32Array(g.attributes[name].array)));
+    copy.setAttribute('COLOR_0', accessor('VEC3', new Float32Array(Array.from({ length: g.attributes.position.count }, () => paint).flat())));
+    const key = `${bone}${tool ? '-tool' : ''}`, mesh = ownMeshes[key] ??= doc.createMesh(key);
+    if (!mesh.listPrimitives().length) hold(mesh, bone, tool ? held : [0, 0, 0]).setName(tool ? 'tool' : 'gear');
+    mesh.addPrimitive(copy);
+  }
+
+  await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ pattern: /^(NORMAL|TEXCOORD|COLOR|WEIGHTS)/, quantizeNormal: 8, quantizeTexcoord: 12, quantizeColor: 8, quantizeWeight: 8 }));
+  const file = `${OUT}/${name}.glb`;
+  await io.write(file, doc);
+  const count = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((s, p) => s + p.getIndices().getCount() / 3, 0);
+  console.log(`${name}: ${count} triangles, ${Math.round((await stat(file)).size / 1024)} KB`);
+}
+
+/** Scenery and livestock that stand still, several to a file: [community model, height, triangles]. */
+const SETS = {
+  props: {
+    hay: ['hay-round', 1.1, 1500], cart: ['wagon-hay', 2.3, 5000], trough: ['trough-metal', 0.85, 2000], drystone: ['wall-stone', 1.1, 2600],
+    fence: ['fence-rail', 1.3, 1200], tree: ['tree-gnarled', 5.2, 4000], crates: ['barrels-crates', 1.5, 3000], rack: ['tool-rack', 2, 4000], plough: ['plough', 1.4, 3000], barn: ['barn-timber', 9, 7000],
+  },
+  livestock: { pony: ['horse', 2.05, 6000], hen: ['hen', 0.62, 1500], sheep: ['sheep', 1.15, 2500], pig: ['pig', 0.95, 2200], goose: ['goose', 0.95, 1500] },
+};
+
+async function buildSet(name) {
+  const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene(name);
+  doc.createExtension(EXTTextureWebP).setRequired(true);
+  const accessor = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
+  for (const [key, [from, tall, tris]] of Object.entries(SETS[name])) {
+    const { points, index, material: source } = await read(from), list = shrink(points, index, tris);
+    const used = [...new Set(list)], move = new Map(used.map((v, i) => [v, i])), size = tall / Math.max(...used.map((i) => points[i].p[1]));
+    const material = doc.createMaterial(key).setRoughnessFactor(source.getRoughnessFactor()).setMetallicFactor(source.getMetallicFactor());
+    for (const [slot, wide] of [['BaseColor', key === 'barn' || key === 'pony' ? 640 : 384], ['Normal', 256], ['MetallicRoughness', 128]]) {
+      const texture = source[`get${slot}Texture`]();
+      if (texture) material[`set${slot}Texture`](doc.createTexture(slot).setImage(new Uint8Array(await sharp(Buffer.from(texture.getImage())).resize(wide, wide, { fit: 'fill' }).webp({ quality: 76 }).toBuffer())).setMimeType('image/webp'));
+    }
+    const prim = doc.createPrimitive().setMaterial(material).setIndices(accessor('SCALAR', new Uint16Array(list.map((i) => move.get(i)))));
+    for (const [semantic, field, type, k] of [['POSITION', 'p', 'VEC3', size], ['NORMAL', 'n', 'VEC3', 1], ['TEXCOORD_0', 'uv', 'VEC2', 1]]) prim.setAttribute(semantic, accessor(type, new Float32Array(used.flatMap((i) => points[i][field].map((v) => v * k)))));
+    scene.addChild(doc.createNode(key).setMesh(doc.createMesh(key).addPrimitive(prim)));
+  }
+  await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ pattern: /^(NORMAL|TEXCOORD)/, quantizeNormal: 8, quantizeTexcoord: 12 }));
+  await io.write(`assets/models/${name}.glb`, doc);
+  console.log(`${name}: ${Math.round((await stat(`assets/models/${name}.glb`)).size / 1024)} KB`);
+}
+
+for (const name of process.argv.length > 2 ? process.argv.slice(2) : [...Object.keys(CAST), ...Object.keys(SETS)]) await (SETS[name] ? buildSet(name) : build(name));

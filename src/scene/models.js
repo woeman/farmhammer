@@ -1,8 +1,15 @@
 import { Box3, Group, GLTFLoader, TextureLoader, cloneSkinned } from '../../vendor/three.js';
 
-const NAMES = ['boxer', 'shed', 'skull', 'figures'];
+const NAMES = ['boxer', 'shed', 'skull', 'props', 'cast/tallow', 'cast/nettle', 'cast/quill', 'cast/hand', 'cast/gateman', 'cast/foreman'];
 /** Models that only some missions use. They are fetched when one of those begins. */
-const EXTRA = { 'the-bell': ['engine'], 'long-barn': ['rebellion'], 'falling-iron': ['rebellion'], 'market-wagon': ['rebellion'], gatehouse: ['rebellion'] };
+const EXTRA = {
+  'long-barn': ['cast/straw', 'cast/tallstraw'],
+  'falling-iron': ['cast/fowler'],
+  'tool-yard': ['cast/fowler'],
+  'market-wagon': ['cast/fowler', 'cast/pockets', 'livestock'],
+  gatehouse: ['cast/fowler', 'cast/pockets', 'cast/clarion'],
+  'the-bell': ['cast/fowler', 'engine'],
+};
 
 /** Loads every model once. `onProgress` gets a number from 0 to 1. */
 export async function loadModels(onProgress) {
@@ -25,11 +32,21 @@ export async function loadModels(onProgress) {
     node.castShadow = node.receiveShadow = true;
     node.material = dress(node.material);
   };
-  /** One of the stand-in figures: { holder, arm }. The arm holds the tool, and may be missing. */
+  /**
+   * Someone from the cast: { holder, bones, tool }. The bones all rest unturned. The tool is what they
+   * let go of when they run, and may be missing. tools/build-cast.mjs makes the files.
+   */
   const getFigure = (name, dress) => {
-    const holder = (scenes.figures.getObjectByName(name) ?? scenes.rebellion?.getObjectByName(name)).clone();
+    const holder = cloneSkinned(scenes[`cast/${name}`]);
     holder.traverse((node) => wear(node, dress));
-    return { holder, arm: holder.getObjectByName(`${name}-arm`) };
+    const bones = Object.fromEntries(['hips', 'body', 'head', 'legL', 'legR', 'arm'].map((bone) => [bone, holder.getObjectByName(bone)]));
+    return { holder, bones, tool: holder.getObjectByName('tool') };
+  };
+  /** One piece from a file that holds several, such as a cart from the props. */
+  const getPiece = (file, name, dress) => {
+    const piece = scenes[file].getObjectByName(name).clone();
+    piece.traverse((node) => wear(node, dress));
+    return piece;
   };
   /** A fresh copy of a model. Shapes and textures are shared between copies. */
   const getModel = (file, dress) => {
@@ -43,5 +60,5 @@ export async function loadModels(onProgress) {
   };
   /** Fetches the models a mission needs beyond the usual ones. */
   const loadFor = (mission) => Promise.all((EXTRA[mission] ?? []).map(fetchModel));
-  return { getModel, getFigure, loadFor };
+  return { getModel, getFigure, getPiece, loadFor };
 }

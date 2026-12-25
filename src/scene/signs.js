@@ -56,9 +56,11 @@ const MAKE = {
       pile.add('wood', new BoxGeometry(0.1, 0.1, 1.95), '#d8c9a4', { at: [s * 0.83, 1.96, -0.1] });
       pile.add('wood', new BoxGeometry(0.07, 0.07, 1.7), '#5f4526', { at: [s * 0.34, 0.95, 1.6] });
     }
-    for (const [x, z, color, r] of [[-0.4, -0.5, '#d8d2c0', 0.24], [0.35, -0.6, '#a8552e', 0.24], [-0.35, 0.2, '#8a6a4a', 0.3], [0.38, 0.15, '#cfc6b2', 0.3], [0, 0.5, '#d8d2c0', 0.22]]) {
-      pile.add('far', new ConeGeometry(r, r * 2.4, 8), color, { at: [x, 1.25, z] });
-      pile.add('far', new CylinderGeometry(r * 0.55, r * 0.6, r, 8), color, { at: [x, 1.25 + r * 1.3, z + 0.08] });
+    for (const [name, x, z, turn] of [['sheep', -0.36, -0.35, 0.25], ['pig', 0.4, -0.45, -0.3], ['hen', 0.35, 0.5, 0.6], ['goose', -0.3, 0.6, 0.1]]) {
+      const animal = kit.piece('livestock', name);
+      animal.position.set(x, 0.86, z);
+      animal.rotation.y = turn;
+      holder.add(animal);
     }
     pile.build(kit, holder);
     const wheels = [];
@@ -73,9 +75,8 @@ const MAKE = {
       holder.add(side);
       wheels.push(turning);
     }
-    const pony = kit.figure('pony').holder;
-    pony.scale.setScalar(1.12);
-    pony.position.set(0, 0, 1.5);
+    const pony = kit.piece('livestock', 'pony');
+    pony.position.set(0, 0, 1.55);
     holder.add(pony);
     Object.assign(holder.userData, { wheels, pony });
     return holder;

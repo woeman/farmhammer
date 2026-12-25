@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { MISSIONS } from '../src/battle/missions.js';
+import { ROSTER } from '../src/battle/roster.js';
 import { AUDIO } from '../src/ui/audio-list.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
@@ -15,9 +17,19 @@ test('every file saved for offline play exists', () => {
 test('every script, and every model the game loads, is saved for offline play', () => {
   const scripts = readdirSync(new URL('src', root), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => `src/${f}`);
   const models = [...read('src/scene/models.js').match(/NAMES = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => `assets/models/${m[1]}.glb`);
-  models.push(...[...read('src/scene/models.js').match(/EXTRA = \{(.*)\}/)[1].matchAll(/\[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((n) => `assets/models/${n[1]}.glb`)));
+  models.push(...[...read('src/scene/models.js').match(/EXTRA = \{([\s\S]*?)\n\};/)[1].matchAll(/\[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((n) => `assets/models/${n[1]}.glb`)));
   assert.ok(models.includes('assets/models/engine.glb'));
   for (const file of [...scripts, ...models]) assert.ok(shell.includes(file), file);
+});
+
+test('everyone who can turn up in a mission has their model loaded for it', () => {
+  const source = read('src/scene/models.js'), names = (list) => [...list.matchAll(/'cast\/([^']+)'/g)].map((m) => m[1]);
+  const always = names(source.match(/NAMES = \[([^\]]*)\]/)[1]);
+  for (const [id, mission] of Object.entries(MISSIONS)) {
+    const extra = source.match(new RegExp(`\\n  '?${id}'?: \\[(.*)\\]`))?.[1] ?? '';
+    const loaded = new Set(['boxer', ...always, ...names(extra)]), text = JSON.stringify(mission);
+    for (const kind of Object.keys(ROSTER)) if (text.includes(`"${kind}"`)) assert.ok(loaded.has(kind), `${kind} in ${id}`);
+  }
 });
 
 test('all the music and effects exist, are saved for offline play, and cover every sound the game asks for', () => {

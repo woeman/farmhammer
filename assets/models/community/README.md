@@ -2,7 +2,7 @@
 
 These models were made by Meshy users and shared on Meshy's community page. Each model's page showed the CC0 1.0 licence on 25 December 2026, and [Meshy's help centre](https://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models) says the same of community models. CC0 needs no credit, but the makers are listed here anyway.
 
-The game does not load these files yet. To use one, add it to `NAMES` in `src/scene/models.js` and to the `SHELL` list in `sw.js`.
+The game loads smaller copies of some of these, made by `tools/build-cast.mjs`. To use another one, add it to `CAST` or `SETS` there, then list the new file in `src/scene/models.js` and `sw.js`.
 
 - Each model stands on y = 0, is centred and faces +Z. Its longest side is about 1.9, so scale it to fit.
 - No model has a skeleton or animation. What a figure holds is part of the figure.

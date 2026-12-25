@@ -28,14 +28,23 @@ const SURFACES = {
   water: { roughness: 0.06, metalness: 0.3 },
 };
 
-export function buildLitScene({ getModel, getFigure, textures, settings }) {
+/** Materials the game makes itself. Anything else on a figure came with its model. */
+const STUFF = new Set(['soft', 'wood', 'iron', 'brass', 'glow']);
+/** How much each figure is lifted out of the night. The dark ones need more. */
+const BRIGHT = { tallow: 1.35, nettle: 2.1, quill: 1.7, pockets: 2.3, clarion: 2.4 };
+const brighter = (base, shade, power) => { const material = base.clone(); material.color.set(shade).multiplyScalar(power); return material; };
+
+export function buildLitScene({ getModel, getFigure, getPiece, textures, settings }) {
   const s = { glow: 5, ...settings };
   const skyColors = { top: { value: new Color() }, middle: { value: new Color() }, low: { value: new Color() } };
   const stars = { value: 1 }, mixer = new Color();
   const scene = new Scene();
   const cache = {};
   const kit = {
-    figure: (name) => getFigure(name, (base) => kit.stuff(base.name)),
+    /** Someone from the cast. `shade` tints their clothes, so that a row of Hired Hands is not one man six times. */
+    figure: (name, shade = '#ffffff') => getFigure(name, (base) => (STUFF.has(base.name) ? kit.stuff(base.name) : cache[`${name} ${base.name} ${shade}`] ??= brighter(base, shade, BRIGHT[name] ?? 2.1))),
+    /** A piece of scenery or an animal from a file that holds several. */
+    piece: (file, name) => getPiece(file, name, (base) => cache[`${file} ${name}`] ??= brighter(base, '#ffffff', file === 'props' ? 1.05 : 1.5)),
     model: (name) => getModel(name, (base) => {
       const material = base.clone();
       material.emissiveIntensity = s.glow;

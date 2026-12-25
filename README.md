@@ -77,7 +77,15 @@ The machine lives in its own files: `src/battle/machine.js` (levers, chains and 
 
 ## Art
 
-The look is realistic 3D at night. Boxer, the shed, the skull and the war machine (`engine.glb`) were generated with Meshy from our own written designs. Everyone else is a stand-in sculpted by `tools/sculpt-figures.js` until they get a detailed model. The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
+The look is realistic 3D at night. Boxer, the shed, the skull and the war machine (`engine.glb`) were generated with Meshy from our own written designs. Everyone else, the livestock and most of the scenery are free community models, listed with their makers in `assets/models/community/README.md`. The game does not load that folder. It loads smaller copies that `tools/build-cast.mjs` makes:
+
+- `assets/models/cast/` has one file for each figure. The script gives each one six bones (hips, body, head, two legs and the arm that strikes), separates what they carry so they can drop it, and adds our own grafts and tools. Tallow is a farm girl's dress with a sheep's head. Pockets is an otter with a longer face, round ears and a thin tail.
+- `assets/models/props.glb` and `livestock.glb` hold several pieces each. Place one in a scene with `pile.put('hay', x, y, z)`.
+- `assets/models/standins/` holds the old hand-sculpted figures. Only the script uses them, for the tools and grafts.
+
+`src/scene/actors.js` sets how far each figure strides and swings. `src/scene/models.js` says which files each mission needs, and a test checks that nobody is missing.
+
+The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
 
 ## Music and sound
 

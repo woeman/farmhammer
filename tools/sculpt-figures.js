@@ -1,5 +1,5 @@
 // Sculpts the stand-in figures for everyone who has no detailed model yet, and writes
-// assets/models/figures.glb. Soft parts (wool, cloth, skin) are blended blobs turned into
+// assets/models/standins/. Soft parts (wool, cloth, skin) are blended blobs turned into
 // one smooth skin; tools and grafts are plain hard shapes. Not needed to run the game:
 //   npm install --no-save three@0.188.0 @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer
 //   node tools/sculpt-figures.js
@@ -394,7 +394,7 @@ async function write(file, figures) {
   }
   await doc.transform(quantize({ quantizeColor: 8 }));
   const data = await new NodeIO().registerExtensions(KHRONOS_EXTENSIONS).writeBinary(doc);
-  await writeFile(`assets/models/${file}.glb`, data);
+  await writeFile(`assets/models/standins/${file}.glb`, data);
   console.log(`${file}: ${Math.round(data.length / 1024)} KB`);
 }
 
