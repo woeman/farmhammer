@@ -1,5 +1,6 @@
 // What the player has won so far, in every campaign. Nothing here touches the page, so it runs in tests.
-import { GRAFTS } from '../battle/grafts.js';
+import { GRAFTS, temperable } from '../battle/grafts.js';
+import { TEMPERS } from '../battle/tempers.js';
 import { CAMPAIGN, CAMPAIGNS, campaignOf } from './missions.js';
 
 const VERSION = 1;
@@ -13,8 +14,10 @@ const bare = () => ({ plan: null, stone: null, beams: null, legs: null });
  * ahead: campaigns opened before the one in front was finished
  * at:    the campaign the map shows
  * shown: missions whose graft the player has been told about
+ * tempers: hero -> the temper chosen for them. See battle/tempers.js
+ * asked: heroes whose temper the player has been asked about, whether or not they chose
  */
-export const fresh = () => ({ version: VERSION, won: {}, farm: bare(), ahead: [], at: CAMPAIGN.id, shown: [] });
+export const fresh = () => ({ version: VERSION, won: {}, farm: bare(), ahead: [], at: CAMPAIGN.id, shown: [], tempers: {}, asked: [] });
 
 /** Turns whatever was saved into progress that is safe to use. */
 export function restore(saved) {
@@ -30,6 +33,8 @@ export function restore(saved) {
     ahead: Array.isArray(saved.ahead) ? saved.ahead.filter(known) : [],
     at: known(saved.at) ? saved.at : CAMPAIGN.id,
     shown: Array.isArray(saved.shown) ? saved.shown.filter((id) => GRAFTS[id]) : [],
+    tempers: Object.fromEntries(Object.entries(saved.tempers ?? {}).filter(([hero, id]) => Object.hasOwn(TEMPERS, hero) && Object.hasOwn(TEMPERS[hero], id))),
+    asked: Array.isArray(saved.asked) ? saved.asked.filter((hero) => Object.hasOwn(TEMPERS, hero)) : [],
   };
 }
 
@@ -77,10 +82,10 @@ export function startOver(progress, campaign) {
 
 /** What the farm brings to a mission, for createBattle: its plan, what was saved, and the grafts found. Campaign 1 comes before the plan, so it only has grafts. */
 export function farmFor(progress, id) {
-  const grafts = graftsFound(progress);
-  if (campaignOf(id) === CAMPAIGN) return { grafts };
+  const grafts = graftsFound(progress), { tempers } = progress;
+  if (campaignOf(id) === CAMPAIGN) return { grafts, tempers };
   const known = Object.fromEntries(Object.entries(progress.farm).filter(([, v]) => v !== null));
-  return { ...known, grafts };
+  return { ...known, grafts, tempers };
 }
 
 /** The missions whose graft the squad has, in the order they come. A win from before there were grafts counts too. */
@@ -88,6 +93,16 @@ export const graftsFound = (progress) => Object.keys(GRAFTS).filter((mission) =>
 /** Grafts the player has but was never told about, because they won before there were any. */
 export const graftsUntold = (progress) => graftsFound(progress).filter((mission) => !progress.shown.includes(mission));
 export const tellGrafts = (progress, missions) => ({ ...progress, shown: [...new Set([...progress.shown, ...missions])] });
+
+/** The heroes who can have a temper now, and those of them the player hasn't been asked about. */
+export const heroesReady = (progress) => temperable(graftsFound(progress));
+export const heroesUnasked = (progress) => heroesReady(progress).filter((hero) => !progress.asked.includes(hero) && !progress.tempers[hero]);
+export const askTempers = (progress, heroes) => ({ ...progress, asked: [...new Set([...progress.asked, ...heroes])] });
+/** Gives a hero a temper, or takes it away with null. It can be changed whenever they aren't in a battle. */
+export function chooseTemper(progress, hero, id) {
+  const { [hero]: _, ...others } = progress.tempers;
+  return { ...progress, tempers: id && TEMPERS[hero]?.[id] ? { ...others, [hero]: id } : others };
+}
 
 /** The mission to point the player at: the first they can play and haven't won, then the first still to come. */
 export function nextUp(progress, missions = CAMPAIGN.missions) {

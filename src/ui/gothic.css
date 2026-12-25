@@ -1,0 +1,27 @@
+/* The gothic look: iron plates, brass lines, and light from inside. The title wears it so far. */
+:root {
+  --soot: #08090e; --iron: #23262e; --edge: #8d93a0; --brass: #a87a35; --blood: #4a0f0c; --bone: #e9dcc0; --ember: #ff6a1e;
+  /* A long plate with pointed ends, and a small step before each point. */
+  --plate: polygon(0 50%, 12px 14%, 22px 14%, 28px 0, calc(100% - 28px) 0, calc(100% - 22px) 14%, calc(100% - 12px) 14%, 100% 50%, calc(100% - 12px) 86%, calc(100% - 22px) 86%, calc(100% - 28px) 100%, 28px 100%, 22px 86%, 12px 86%);
+}
+
+#title { padding: calc(var(--t) + 14px) calc(var(--r) + 14px) calc(var(--b) + 20px) calc(var(--l) + 14px); background: radial-gradient(130% 60% at 50% 56%, #08090e00 55%, #08090eb0), linear-gradient(#08090ee6, #08090e66 24%, #08090e00 42%, #08090e00 74%, #08090ef2 94%); }
+#title h1 { line-height: 0; }
+#title h1 img { width: min(100%, 60vh); height: auto; }
+#title .words p { margin-top: -2px; max-width: none; font-size: 19px; line-height: 1.25; color: var(--bone); text-shadow: 0 0 6px #000, 0 0 14px #000, 0 1px 2px #000; }
+#title .row { gap: 10px 8px; }
+
+#title .row button { position: relative; isolation: isolate; min-height: 58px; padding: 4px 30px 7px; font: 700 23px/1 "Grenze Gotisch", Georgia, serif; background: none; color: var(--bone); border-radius: 30px; }
+#title .row button::before, #title .row button::after { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: var(--plate); }
+#title .row button::before { background: linear-gradient(#c9cedb, #5b606c 22%, var(--brass) 50%, #3a2a18 82%, #7a5526); }
+#title .row button::after { inset: 2px 3px; background: radial-gradient(70% 90% at 50% 115%, #7a2c0c99, #0000), linear-gradient(#2c303a, #14161c 55%, #0c0d12); }
+#title .row .main { font-size: 28px; color: #1d0a04; text-shadow: 0 1px 0 #ffe9b8a0; filter: drop-shadow(0 0 16px #ff7a1e99); }
+#title .row .main::after { inset: 4px 6px; background: radial-gradient(60% 120% at 50% 60%, #fff0c4, #ffbe5c 45%, #e2701c 82%, #8e330b); }
+
+@media (min-aspect-ratio: 6/5) {
+  #title h1 img { width: min(78vw, 150vh); }
+  #title .words p { margin-top: -6px; }
+}
+@media (min-aspect-ratio: 6/5) and (max-height: 480px) {
+  #title .row button { min-height: 50px; }
+}

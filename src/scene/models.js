@@ -2,7 +2,7 @@ import { facesIn, isNight } from '../battle/night.js';
 import { Box3, Group, GLTFLoader, MeshoptDecoder, TextureLoader, cloneSkinned } from '../../vendor/three.js';
 import { FIGURE } from './actors.js';
 
-const NAMES = ['boxer', 'shed', 'skull', 'props', 'chapel', 'cast/tallow', 'cast/nettle', 'cast/quill', 'cast/hand', 'cast/gateman', 'cast/foreman'];
+const NAMES = ['boxer', 'engine', 'shed', 'skull', 'props', 'chapel', 'cast/tallow', 'cast/nettle', 'cast/quill', 'cast/hand', 'cast/gateman', 'cast/foreman'];
 /** Models that only some missions use. All of them use the relics and the herd as well. They are fetched when one of those begins. */
 const EXTRA = {
   'long-barn': ['cast/gilt', 'cast/straw', 'cast/tallstraw'],

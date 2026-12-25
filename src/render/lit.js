@@ -25,6 +25,7 @@ import { buildQuarry } from '../scene/places/quarry.js';
 import { buildRoad } from '../scene/places/road.js';
 import { buildNight } from '../scene/places/night.js';
 import { buildPasture } from '../scene/pasture.js';
+import { buildTitle } from '../scene/places/title.js';
 import { buildYard } from '../scene/places/toolyard.js';
 import { bringToLife } from '../scene/life.js';
 
@@ -37,7 +38,7 @@ import { bringToLife } from '../scene/life.js';
  * `exits` lists several ways out: [{ cell, points }]. It is called once, when the board already has the mission's size. If the ground can change in battle,
  * it also returns lay(terrain, added), rise(t) and reset(): see pasture.js.
  */
-const SCENERY = { 'long-barn': buildBarn, 'falling-iron': buildField, 'tool-yard': buildYard, 'market-wagon': buildLane, gatehouse: buildGate, 'the-bell': buildPasture, 'threshing-floor': buildThreshingFloor, 'the-deed': buildGarden, 'barn-awake': (kit) => buildBarn(kit, { awake: true }),
+const SCENERY = { 'the-title': buildTitle, 'long-barn': buildBarn, 'falling-iron': buildField, 'tool-yard': buildYard, 'market-wagon': buildLane, gatehouse: buildGate, 'the-bell': buildPasture, 'threshing-floor': buildThreshingFloor, 'the-deed': buildGarden, 'barn-awake': (kit) => buildBarn(kit, { awake: true }),
   'stakes-in-the-hill': buildHill, 'chalk-quarry': buildQuarry, 'timber-road': buildRoad, 'the-cap': buildCap,
   'black-smoke': buildFrost, 'company-camp': buildCamp, 'ring-it-yourself': buildLongestNight, 'the-bill': buildMorningAfter, 'gate-road': buildGateRoad, 'gate-road-dawn': (kit) => buildGateRoad(kit, { thawed: true }), 'farmhouse-snow': (kit) => buildGarden(kit, { snow: true }),
   'the-lamp-round': buildLowerYard, 'the-treadwheel': buildMillFloor, 'the-count': buildFarmhouse, 'the-low-road': buildLowRoad,
@@ -63,6 +64,7 @@ const SURFACES = {
   iron: { texture: 'iron', roughness: 0.46, metalness: 0.85, bump: 0.8 },
   brass: { texture: 'iron', roughness: 0.35, metalness: 0.9, bump: 0.4 },
   water: { roughness: 0.06, metalness: 0.3 },
+  flags: { close: 'cobbles', roughness: 0.36 }, // A wet stone floor.
   rock: { close: 'rock', roughness: 0.5 }, // Wet stone, for looking at closely.
 };
 

@@ -1,0 +1,49 @@
+/* The temper screen: a wall of soot-black iron with two windows in it. */
+#temper { --brass: #a87a35; --bone: #e9dcc0; position: absolute; inset: 0; z-index: 3; display: none; flex-direction: column; overflow: auto; padding: calc(var(--t) + 18px) calc(var(--r) + 12px) calc(var(--b) + 14px) calc(var(--l) + 12px); color: var(--bone);
+  background: radial-gradient(ellipse 90% 46% at 50% 42%, color-mix(in srgb, var(--hue) 20%, #0000), #0000), repeating-linear-gradient(90deg, #ffffff07 0 1px, #0000 1px 46px), linear-gradient(#08090e, #15110f 55%, #08090e); }
+[data-screen=temper] #temper { display: flex; }
+#temper > * { width: 100%; max-width: 620px; margin-inline: auto; }
+#temper h2 { font: 700 clamp(33px, 9.6vw, 50px)/1 "Grenze Gotisch", Georgia, serif; text-align: center; text-wrap: balance; text-shadow: 0 0 22px color-mix(in srgb, var(--hue) 55%, #0000); }
+#temper-text { margin: 10px auto 14px; padding: 0 6px; font-size: 17px; line-height: 1.28; text-align: center; text-wrap: balance; color: #cfc3aa; }
+#temper-text b { color: var(--bone); }
+#temper-list { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; align-items: stretch; margin-bottom: 14px; }
+/* A pointed arch: brass outside, iron inside it, and glass in that. */
+#temper .window { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 9px 9px 14px; border-radius: 0; background: #59431f; color: var(--bone); font-size: 17px; font-weight: 400; line-height: 1.24; text-align: center; clip-path: polygon(50% 0, 63% 4.2%, 76% 10.5%, 88% 18.5%, 96% 27%, 100% 37%, 100% 100%, 0 100%, 0 37%, 4% 27%, 12% 18.5%, 24% 10.5%, 37% 4.2%); }
+#temper .window::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: linear-gradient(#23262e, #101218 60%); clip-path: inherit; }
+#temper .window canvas { display: block; width: 100%; aspect-ratio: 8 / 13; filter: brightness(0.42) saturate(0.75); transition: filter 0.35s; clip-path: polygon(50% 1.2%, 64% 4.6%, 78% 11.5%, 90% 21.5%, 97% 32%, 100% 45%, 100% 100%, 0 100%, 0 45%, 3% 32%, 10% 21.5%, 22% 11.5%, 36% 4.6%); }
+#temper .window b { font: 700 27px/1 "Grenze Gotisch", Georgia, serif; text-wrap: balance; }
+#temper .window small { margin: auto 0 0; padding-top: 8px; width: 100%; border-top: 1px solid #a87a3566; font-size: 16px; line-height: 1.2; color: #bdb196; }
+#temper .window[aria-pressed=true] { background: linear-gradient(#fff0c4, #ffb04a 40%, #a87a35); }
+#temper .window[aria-pressed=true]::before { background: radial-gradient(ellipse 80% 40% at 50% 66%, #5a3413, #1a120d 80%); }
+#temper .window[aria-pressed=true] canvas { filter: brightness(1.18) saturate(1.1); }
+#temper .window[aria-pressed=true] b { color: #fff0c4; }
+#temper .row button { background: #23262e; color: var(--bone); border-radius: 0; box-shadow: inset 0 0 0 1px #59431f; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%); }
+#temper .row .main { flex: 1.8; background: radial-gradient(ellipse at 50% 120%, #fff0c4, #ffb04a 55%, #d9822b); color: #1a0d06; }
+#temper .row .main[aria-disabled=true] { background: #23262e; color: #9c927e; }
+
+/* In the list of grafts */
+#graft-list .temper { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #a87a3566; font-size: 17px; line-height: 1.25; }
+#graft-list .temper canvas { flex: none; width: 58px; height: 58px; }
+#graft-list .temper p { flex: 1; }
+#graft-list .temper p b { display: block; }
+#graft-list .temper button { flex: none; min-height: 48px; }
+#graft-list .temper.none canvas { filter: grayscale(0.8) brightness(0.6); }
+
+/* The name of a signature, while it is used */
+#feat { position: absolute; left: 0; right: 0; top: calc(var(--t) + 60px); display: none; padding: 20px 20px 18px; text-align: center; pointer-events: none; opacity: 0; transition: opacity 0.28s; background: linear-gradient(90deg, #08090e00, #08090ee0 22% 78%, #08090e00); }
+#feat::before, #feat::after { content: ""; position: absolute; left: 12%; right: 12%; height: 1px; background: linear-gradient(90deg, #0000, #ffb04a, #0000); }
+#feat::before { top: 8px; } #feat::after { bottom: 8px; }
+[data-screen=battle] #feat { display: block; }
+/* Whoever is talking waits for it. */
+#feat.on ~ #speech { opacity: 0; }
+#feat.on { opacity: 1; transition: opacity 0.08s; }
+#feat b { display: block; font: 700 clamp(42px, 13vw, 66px)/0.95 "Grenze Gotisch", Georgia, serif; color: #fff0c4; text-shadow: 0 0 18px #ff6a1e, 0 0 4px #000; }
+#feat.on b { animation: strike 0.3s cubic-bezier(0.2, 1.4, 0.5, 1); }
+#feat span { display: block; margin-top: 5px; font-size: 19px; line-height: 1.15; color: #e9dcc0; text-wrap: balance; text-shadow: 0 1px 4px #000; }
+@keyframes strike { from { transform: scale(1.7); opacity: 0; filter: blur(4px); } }
+@media (prefers-reduced-motion: reduce) { #feat.on b { animation: none; } }
+@media (min-aspect-ratio: 6/5) {
+  #temper-list { flex: none; }
+  #temper .window canvas { width: auto; height: min(38vh, 300px); }
+  #feat { right: 330px; }
+}

@@ -1,7 +1,8 @@
 // The flat parts of the screen: tags over heads, the Light, the order card and its buttons.
 import { LEVERS, STRAIN_CHOKE, STRAIN_SAFE, driver } from '../battle/machine.js';
-import { active, guardOf, hooks, sheet, sideOf, strideOf } from '../battle/rules.js';
+import { active, guardOf, hooks, sheet, showsLight, sideOf, strideOf } from '../battle/rules.js';
 import { wornBy } from '../battle/grafts.js';
+import { temperOf } from '../battle/tempers.js';
 import { ROSTER } from '../battle/roster.js';
 import { sound } from './sound.js';
 
@@ -51,7 +52,7 @@ export function createHud() {
       loss.style.width = `${(100 * Math.abs(hp - after)) / most}%`;
       label.textContent = note;
       if (named(unit)) node.dataset.name = sheet(unit).name.split(' ').at(-1); else delete node.dataset.name;
-      badge.textContent = [marked && 'Marked', hitched && (hitched === 'slow' ? 'Slowed' : 'Chained'), doubt && 'Doubting'].filter(Boolean).join(' ');
+      badge.textContent = [marked && 'Marked', hitched && (hitched === 'slow' ? 'Slowed' : 'Chained'), doubt && 'Doubting', unit.stuck && 'Stuck', unit.fumbles && 'One-handed'].filter(Boolean).join(' ');
       node.classList.toggle('braced', unit.braced);
     },
     hideTag(id) { const tag = tags.get(id); if (tag) tag.node.hidden = true; },
@@ -88,6 +89,7 @@ export function createHud() {
       $('#goal').textContent = hooks(state).goalText?.(state) ?? '';
       $('#goal').classList.toggle('late', Boolean(hooks(state).urgent?.(state)));
       const pips = Array.from({ length: most }, (_, i) => el('i', { className: i < state.light - spend ? 'lit' : i < state.light ? 'spent' : '' }));
+      $('#light').hidden = !showsLight(state);
       $('#light').replaceChildren(el('span', {}, 'Light'), ...pips);
       $('#light').setAttribute('aria-label', `${state.light} of ${most} Light`);
     },
@@ -107,17 +109,16 @@ export function createHud() {
       for (const { node } of tags.values()) node.hidden = true;
     },
 
-    /** Sets the menu and the board's name for a mission, and hides the Light where there is none yet. */
+    /** Sets the menu and the board's name for a mission. */
     setting({ words = {}, light, rules }, name) {
       named = rules?.named ?? (() => false);
       $('#menu-title').textContent = name ?? '';
       const more = [light === null ? null : ['Red triangles', 'mark hexes where somebody could hit your hero next turn. A solid one means they could bring your hero down.'], ['Hold a finger', 'on anyone to see their details and the hexes they threaten. Pinch to zoom.']].filter(Boolean);
       $('#menu ul').replaceChildren(...(words.help ? [...words.help, ...more].map(([strong, text]) => el('li', {}, el('b', {}, strong), ` ${text}`)) : tips));
-      $('#light').hidden = light === null;
       $('#view').setAttribute('aria-label', `${words.place ?? name}, a hex board. Tap a hero, then tap where to go or whom to hit.`);
     },
 
-    /** Words that sit on hexes: [{ x, y, text, warn }]. */
+    /** Words that sit on hexes: [{ x, y, text, warn, tap }]. `tap` makes it a finger-post beside what to tap next, on its 'left' or 'right'. */
     signs(list) {
       while (signs.length < list.length) signs.push(layer.insertBefore(el('div', { className: 'sign' }, el('b')), layer.firstChild));
       signs.forEach((node, i) => {
@@ -126,6 +127,7 @@ export function createHud() {
         node.style.transform = `translate(${list[i].x.toFixed(1)}px, ${list[i].y.toFixed(1)}px)`;
         if (node.firstChild.textContent !== list[i].text) node.firstChild.textContent = list[i].text;
         node.classList.toggle('warn', Boolean(list[i].warn));
+        if (list[i].tap) node.dataset.tap = list[i].tap; else delete node.dataset.tap;
       });
     },
 
@@ -161,17 +163,24 @@ export function createHud() {
     unit(unit, extra = '', state = null) {
       const s = sheet(unit), stat = (label, value) => el('span', {}, `${label} `, el('b', {}, String(value)));
       const about = s.trait ? el('p', { className: 'sum' }, el('b', {}, `${s.trait[0]}: `), s.trait[1]) : null;
-      const grafts = extra ? [] : wornBy(unit.kind, state?.farm?.grafts);
+      const grafts = extra ? [] : wornBy(unit.kind, state?.farm?.grafts), temper = !extra && s.temper && temperOf(unit.kind, { [unit.kind]: s.temper });
       $('#card').replaceChildren(
         el('div', { className: 'head' }, el('h2', {}, s.name), el('span', { className: 'role' }, s.role)),
         el('div', { className: 'stats' }, stat(healthWord(unit), unit.hp), stat('Power', s.power), stat('Guard', guardOf(unit)), stat('Stride', state ? strideOf(state, unit) : s.stride), stat('Reach', s.near ? `${s.near} to ${s.reach}` : s.reach)),
         extra ? el('p', { className: 'sum' }, extra) : about,
         ...(grafts.length ? [el('p', { className: 'sum' }, el('b', {}, 'Wears: '), grafts.map((g) => g.name).join(', '))] : []),
+        ...(temper ? [el('p', { className: 'sum' }, el('b', {}, 'Temper: '), temper.name)] : []),
       );
     },
     /** A forecast: one strong line, then the reasons. */
     forecast(strong, result, ...lines) {
       $('#card').replaceChildren(el('p', { className: 'big' }, `${strong} `, el('em', {}, result)), ...lines.filter(Boolean).map((line) => el('p', { className: 'sum' }, line)));
+    },
+    /** A word being explained. `light` makes the lamps at the top glow. Call it with nothing when it is over. */
+    lesson(now = null) {
+      document.body.toggleAttribute('data-lesson', Boolean(now));
+      $('#light').classList.toggle('look', Boolean(now?.light));
+      if (now) $('#card').replaceChildren(el('div', { className: 'lesson' }, el('h2', {}, now.title), el('p', {}, now.text)));
     },
     /** [{ text, small, onClick, main, off, narrow }] */
     buttons(list) {
@@ -192,7 +201,7 @@ export function createHud() {
       $('#end-text').textContent = text;
       const gone = state.units.filter((u) => sideOf(u) === 'humans' && !sheet(u).hollow && u.out), left = gone.filter((u) => !sheet(u).wintered).length, awake = gone.length - left;
       const men = gone.every((u) => sheet(u).wintered || sheet(u).animal);
-      const facts = [[state.round === 1 ? 'round' : 'rounds', state.round], state.units.some((u) => sheet(u).hollow) ? null : awake ? ['woken', awake] : ['humans driven off', left], awake && left ? [men ? 'Trustees sent off' : 'humans driven off', left] : null, state.machine ? ['Grit left in Boxer', driver(state).hp] : [heroes === 1 ? 'hero standing' : 'heroes standing', heroes]].filter(Boolean);
+      const facts = [[state.round === 1 ? 'round' : 'rounds', state.round], !gone.length || state.units.some((u) => sheet(u).hollow) ? null : awake ? ['woken', awake] : ['humans driven off', left], awake && left ? [men ? 'Trustees sent off' : 'humans driven off', left] : null, state.machine ? ['Grit left in Boxer', driver(state).hp] : [heroes === 1 ? 'hero standing' : 'heroes standing', heroes]].filter(Boolean);
       $('#end-facts').replaceChildren(...facts.map(([label, value]) => el('div', {}, el('dt', {}, label), el('dd', {}, String(value)))));
     },
   };

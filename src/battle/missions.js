@@ -50,6 +50,11 @@
 //     creaks(state, cell)        a loud floorboard. Heroes walk round these when they can
 //     engine(state)              where the Thunderplough is, when somebody else has it: { cell, strain }
 //     quiet(state)               nobody will hit back yet      careful(state)   what to say before a turn ends badly
+//     dark(state)                there is no Light yet, so nothing about it is shown
+//     skip                       { text, ask, about, yes } for a battle that is all lessons: a button that wins it at once
+//     lesson(state)              { id, title, text, light, shows } a word to explain now. The game waits. `shows` gives marks for the board,
+//                                and `light` makes the lamps at the top glow
+//     point(state, { chosen, aiming, plan })   what to tap next: { cell, text } or { signature: true }. `plan` is a list of actions
 //     canMeddle(state, unit, cell), meddle(state, unit, tell)   what a human can do here besides hitting
 import { BELL } from './bell.js';
 import { START, TERRAIN } from './toolyard.js';

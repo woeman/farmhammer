@@ -48,8 +48,9 @@ All eight of campaign 1's missions can be played, from The Long Barn to The Deed
 
 - **To change the words,** edit `words` in the mission's file. In a scene, a plain string is what we see and a pair is `[who speaks, what they say]`. `lines` are said during the battle, each once, the first time its `on` is true. A line marked `teaches` passes to another hero when its speaker isn't there.
 - **To change the map or the men,** edit the drawing at the top, `start` and `waves`. `src/battle/plan.js` explains the letters.
-- **Acted scenes:** `before` can be `{ cast, stand, beats }` in place of a list. People then move, look at each other and interrupt, in speech balloons, while the camera cuts between them. The top of `src/ui/play.js` lists what a beat can ask for, and `src/scene/acting.js` holds the poses and gestures. The Tool Yard is the example. The voices are made on the spot by `src/ui/voice.js`.
+- **Acted scenes:** `before` can be `{ cast, stand, beats }` in place of a list. People then move, look at each other and interrupt, in speech balloons, while the camera cuts between them. The top of `src/ui/play.js` lists what a beat can ask for, and `src/scene/acting.js` holds the poses and gestures. The Tool Yard has its own; the rest of campaign 1 is in `src/missions/intros-1.js`. The voices are made on the spot by `src/ui/voice.js`.
 - **Scenes in another place:** `prologue` and `epilogue` play before `before` and after `after`, in the scenery named by their `place`. `lying` says who is lying down.
+- **To teach something,** give a mission `lesson`, `point` and `skip`, explained at the top of `src/battle/missions.js`. The Long Barn is the example: each entry in its `STEPS` is one lesson.
 - **To add a mission,** write its file, list it in `src/battle/missions.js`, add its scenery to `SCENERY` in `src/render/lit.js`, set `built: true` in `src/campaign/missions.js`, and add the new files to `sw.js`. The rules a mission can bend are listed at the top of `src/battle/missions.js`.
 
 ## The Windmill
@@ -83,6 +84,15 @@ An endless mode, opened from the title or the list of campaigns, or with `#rota`
 - `src/battle/twists.js` lists the twists. One lasts all night, and another joins it in hours 4, 8 and 12. To add one, write its entry there; the rules it can bend are the ones at the top of `src/battle/missions.js`.
 - `src/scene/places/night.js` dresses a map as one of five kinds of ground, in the night's weather. `src/ui/rota.js` is the page, and `src/campaign/rota.js` keeps the results.
 - `node tools/night-watch.js [nights] [first number]` plays whole nights and prints how long three kinds of player last. An average player holds about 4 or 5 hours.
+
+## Signatures and tempers
+
+Every hero has one signature, and each has its own sign, staging, camera and sound. Once a hero wears their first graft, the player can also give them a **temper**: one of two ways for the signature to go. It can be changed between battles, and nobody has to have one.
+
+- `src/battle/tempers.js` lists both tempers of each hero. `fit` lies over the hero's sheet the way a graft's does, and `src/battle/rules.js` reads it. Who can have one is worked out from the wins, so old saves need nothing.
+- `src/scene/sigils.js` draws each hero's sign, a rose window in their own colours. `src/scene/feats.js` stages the signatures with it, on top of the camera and effects described below. `src/ui/feat-plate.js` has the name plate and the battle cries.
+- `src/ui/tempers.js` is the screen for choosing. The tempers chosen in the story count on the Night Rota too.
+- `node tools/autoplay.js 100 gatehouse "" "" 5 "" first` plays a mission with everybody's first temper. `second`, `none` and `boxer=push,quill=fence` work too.
 
 ## Making a hit feel heavy
 
@@ -123,6 +133,16 @@ The look is realistic 3D at night. Boxer, the shed, the skull and the war machin
 `src/scene/actors.js` sets how far each figure strides and swings. `src/scene/models.js` says which files each mission needs, and a test checks that nobody is missing.
 
 The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
+
+### The gothic look
+
+Iron, brass and light from inside, for whatever is built, worn or pressed. The title screen and Boxer have it so far.
+
+- `src/scene/forge.js` has the shapes: `lancet` arches, `spire`, `pipe`, `chain`, `banner`, `lightWindow`, `share` (a ploughshare) and `furrowArch`, the Fold's emblem. A `Forge` joins them into one mesh, so a richly made thing costs one draw.
+- `src/scene/regalia.js` is what the heroes wear: Boxer's harness and hammer, about 6,700 triangles together. He takes the harness off to sit or lie down.
+- `src/scene/places/title.js` is the cathedral behind the title.
+- `src/ui/gothic.css` has the colours and the plates that buttons are made of.
+- `tools/make-lettering.py` forges the title's lettering from the game's own font.
 
 ### Places in close detail
 

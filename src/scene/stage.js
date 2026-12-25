@@ -1,6 +1,6 @@
 // Everything the player sees in 3D: the yard, the actors, the marked hexes and the camera.
 // It plays back what the rules say happened, and decides nothing itself.
-import { Color, Group, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, Raycaster, RingGeometry, CircleGeometry, Vector2, Vector3, WebGLRenderer } from '../../vendor/three.js';
+import { Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, Raycaster, RingGeometry, CircleGeometry, Vector2, Vector3, WebGLRenderer } from '../../vendor/three.js';
 import { COLS, ROWS, around, spot } from '../battle/hex.js';
 import { facing } from '../battle/ai.js';
 import { footprint, heading } from '../battle/machine.js';
@@ -8,18 +8,20 @@ import { active, find, hasLamp, hooks, sideOf, terrainAt, useBoard } from '../ba
 import { createIron } from '../render/iron.js';
 import { pixelRatio } from '../render/pace.js';
 import { createActing } from './acting.js';
-import { Actor } from './actors.js';
+import { Actor, createRings } from './actors.js';
 import { createBlows, weigh } from './blows.js';
 import { createCamerawork } from './camerawork.js';
 import { createEffects } from './effects.js';
+import { createFeats } from './feats.js';
 import { Plough } from './plough.js';
 import { createProps } from './props.js';
 import { createSigns } from './signs.js';
 import { floorAt, makeBarricade, makeLamp, makeLantern, setGround } from './yard.js';
 
-const TITLE_FAR = 13;
+const SCENE_FAR = 13;
 const VIEWS = {
-  title: { x: 0.35, y: 2.9, z: 4, turn: 10, tilt: 84, distance: TITLE_FAR, ox: 0, oy: 0, fov: 34 },
+  title: { x: -0.3, y: 4.25, z: 3, turn: 0, tilt: 100.5, distance: 16, ox: 0, oy: 0, fov: 34 }, // From near the ground, looking up at him.
+  scene: { x: 0.75, y: 2.9, z: 4, turn: 10, tilt: 84, distance: SCENE_FAR, ox: 0, oy: 0, fov: 34 },
   arrival: { x: 0, y: 2.6, z: 10, turn: 157, tilt: 80, distance: 16.5, ox: 0, oy: 0, fov: 40 },
   walk: { x: -0.1, y: 1.1, z: 0, turn: 0, tilt: 70, distance: 13.5, ox: 0, oy: 0, fov: 34 },
   board: { x: 0, y: 0.6, z: 0.15, turn: 0, tilt: 37, distance: 0, ox: 0, oy: 0, fov: 20 },
@@ -59,7 +61,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
   for (const loud of ['sparks', 'flash']) { const make = effects[loud]; effects[loud] = (x, y, z, ...rest) => { place?.life?.startle(x, z); return make(x, y, z, ...rest); }; }
   const cam = createCamerawork({ calm }), blows = createBlows({ effects, cam, hear });
   const puff = (x, z, count) => effects.smoke(x, 0.28, z, count, 0.7, { size: 0.9 });
-  const syncSigns = (state) => signs.sync(hooks(state).signs?.(state) ?? [], (id) => actors.get(id).lean);
+  const syncSigns = (state) => signs.sync((!state.bare && hooks(state).signs?.(state)) || [], (id) => actors.get(id).lean);
 
   /* ---------- Marked hexes ---------- */
 
@@ -70,15 +72,17 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     return [kind, { ring: new RingGeometry(...ring, sides, 1, Math.PI / 2).rotateX(-Math.PI / 2), ringPaint: paint(0.95, 1.15), fill: fill ? new CircleGeometry(0.86, 6, Math.PI / 2).rotateX(-Math.PI / 2) : null, fillPaint: paint(fill, 1) }];
   }));
 
+  const unmark = () => { for (const mesh of marks.children) mesh.dispose(); marks.clear(); };
   /** Shows these marks and no others: [[cell, kind], ...]. */
   function mark(list) {
-    marks.clear();
-    for (const [cell, kind] of list) {
-      const { x, z } = spot(cell), { ring, ringPaint, fill, fillPaint } = looks[kind];
-      for (const mesh of [new Mesh(ring, ringPaint), fill && new Mesh(fill, fillPaint)]) {
-        if (!mesh) continue;
-        mesh.position.set(x, floorAt(cell) + 0.03, z);
-        mesh.renderOrder = 1;
+    unmark();
+    // All the hexes with one kind of mark are drawn together.
+    for (const kind of new Set(list.map(([, kind]) => kind))) {
+      const cells = list.filter((l) => l[1] === kind).map(([cell]) => cell), { ring, ringPaint, fill, fillPaint } = looks[kind];
+      for (const [shape, paint] of [[ring, ringPaint], [fill, fillPaint]]) {
+        if (!shape) continue;
+        const mesh = Object.assign(new InstancedMesh(shape, paint, cells.length), { renderOrder: 1, frustumCulled: false });
+        cells.forEach((cell, i) => { const { x, z } = spot(cell); mesh.setMatrixAt(i, new Matrix4().makeTranslation(x, floorAt(cell) + 0.03, z)); });
         marks.add(mesh);
       }
     }
@@ -91,7 +95,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
   let place = null, plough = null, ground = [];
   let clock = 0, tolled = 0; // Milliseconds, for keeping the arrival in time with its music.
   const engine = { choked: false, strain: 0, cold: false }; // How the machine feels, for its glow.
-  const actors = new Map();
+  const actors = new Map(), drawRings = createRings(scene);
   const acting = createActing({ actors, scene, kit, effects, tween });
   const skull = makeLantern(kit);
   let lamp = null, lantern = skull; // Whichever of the two this battle has.
@@ -169,6 +173,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     tweens.clear();
     acting.leave();
     effects.clear();
+    feats.clear();
     cam.clear();
     frames = 0; // So the shadows are drawn afresh at once.
     surge = shake = 0;
@@ -717,6 +722,10 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     },
   };
 
+  // The heroes' signature moves, in feats.js. They lie over the plays above, and use them for everything else.
+  const feats = createFeats({ scene, tween, effects, cam, blows, actors, calm, hear, plays: { ...plays }, surge: surgeOnce, lantern: () => lantern.swing.getWorldPosition(new Vector3()) });
+  Object.assign(plays, feats.plays);
+
   /* ---------- Playing back the Thunderplough ---------- */
 
   /** When its feet land in the arrival music, in milliseconds after the bell. */
@@ -747,7 +756,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
 
   Object.assign(plays, {
     async bell(event, state) {
-      marks.clear();
+      unmark();
       tolled = clock;
       wait(3300).then(() => { const p = spot(COLS * (ROWS - 2) + 3); effects.ring(p.x, 0.35, p.z, 19, 1500, '#cfe0ff'); });
       everyone(state, undefined, (actor) => actor.bounce(0.3));
@@ -1021,9 +1030,11 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
   let own = null, shots = 0;
   const ownView = () => own(box.width / box.height, box.height);
 
-  const titleFar = () => TITLE_FAR * Math.max(1, 0.6 / (box.width / box.height));
-  /** The title's camera, further off and looking lower, so that everyone in a scene stands above the words. */
-  const sceneView = () => ({ ...VIEWS.title, x: 0.75, z: spot(COLS * 7 + 3).z, distance: titleFar() * 1.15, oy: box.height * 0.2 });
+  const sceneFar = () => SCENE_FAR * Math.max(1, 0.6 / (box.width / box.height));
+  /** On a wide screen the title comes closer, because its words take less of the height. */
+  const titleView = () => ({ ...VIEWS.title, ...(box.width > box.height ? { y: 3.4, tilt: 97, distance: 11.5 } : { distance: VIEWS.title.distance * Math.max(1, 0.46 / (box.width / box.height)) }) });
+  /** Far enough off, and low enough, that everyone in a scene stands above the words. */
+  const sceneView = () => ({ ...VIEWS.scene, z: spot(COLS * 7 + 3).z, distance: sceneFar() * 1.15, oy: box.height * 0.2 });
 
   /** Behind whoever is walking, looking the way they go. `strolls` is their id. */
   let strolls = null;
@@ -1035,7 +1046,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     safe = free;
     frame();
     if (view === 'title') {
-      goal.distance = titleFar();
+      Object.assign(goal, titleView());
       Object.assign(now, goal);
     } else if (['scene', 'walk', 'own'].includes(view)) {
       Object.assign(goal, view === 'walk' ? walkView() : view === 'own' ? ownView() : sceneView());
@@ -1049,7 +1060,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     zoom = 1; pan.x = pan.z = 0;
     const from = { ...now };
     frame();
-    const to = name === 'title' ? { ...VIEWS.title, distance: titleFar() } : name === 'scene' ? sceneView() : name === 'walk' ? walkView() : VIEWS.board;
+    const to = name === 'title' ? titleView() : name === 'scene' ? sceneView() : name === 'walk' ? walkView() : VIEWS.board;
     Object.assign(goal, to);
     if (atOnce) { Object.assign(now, to); return; }
     await tween(calm.matches ? 1 : 1500, (t) => {
@@ -1096,7 +1107,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     if (id === 'machine') return toScreen(plough.point(0, 3.6, 0));
     const a = actors.get(id);
     if (!a?.root.visible) return { x: -999, y: -999 }; // Not on the board yet.
-    return toScreen(a.root.position.clone().add(a.lean.position).setY(a.root.position.y + a.height + 0.2));
+    return toScreen(a.root.position.clone().add(a.lean.position).setY(a.root.position.y + a.height + (a.crest ?? 0) + 0.2));
   };
   /** The words that sit on the board, and where they are on the screen. */
   const labels = () => signs.labels().map(({ sign, x, y, z }) => ({ ...toScreen(new Vector3(x, y, z)), text: sign.pins !== undefined ? `${sign.pins} pins` : sign.text, warn: sign.warn ?? sign.kind === 'winch' }));
@@ -1118,6 +1129,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     }
     for (const actor of actors.values()) if (actor.root.visible) actor.update(acting.still(actor.id) ? 0 : time, dt);
     acting.update(dt);
+    drawRings(actors.values());
     lantern.swing.rotation.z = Math.sin(time * 1.2) * 0.07;
     lantern.swing.rotation.x = Math.sin(time * 0.9 + 1) * 0.05;
     lantern.swing.getWorldPosition(look.skull.position);
@@ -1134,7 +1146,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     for (const { ringPaint } of [looks.target, looks.power]) ringPaint.opacity = 0.75 + 0.25 * Math.sin(time * 5);
 
     if (view === 'walk') now.z = goal.z += (strollAt() - goal.z) * (1 - Math.exp(-dt / 700));
-    const sway = !['board', 'walk', 'own'].includes(view) && !calm.matches ? Math.sin(time * 0.3) * 5 : 0;
+    const sway = !['board', 'walk', 'own'].includes(view) && !calm.matches ? Math.sin(time * 0.3) * (view === 'title' ? 2.5 : 5) : 0;
     let spec = { ...now, turn: now.turn + sway, x: now.x + pan.x, z: now.z + pan.z, distance: now.distance * (view === 'board' ? zoom : 1) };
     if (shake > 0.01) { spec.x += Math.sin(time * 90) * 0.09 * shake; spec.z += Math.cos(time * 77) * 0.07 * shake; shake *= Math.exp(-dt / 70); }
     spec = cam.apply(spec, real, box.width / box.height);
@@ -1150,7 +1162,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     // Shadows follow every second frame, and every fourth when all anyone does is breathe.
     if (frames++ % (tweens.size ? 2 : 4) === 0) renderer.shadowMap.needsUpdate = true;
     if (cold) lantern.chill(look.skull, true);
-    if (!warmed) { warmed = true; const done = effects.warm(); look.render(camera, time); done(); }
+    if (!warmed) { warmed = true; const done = [effects.warm(), feats.warm()]; look.render(camera, time); done.forEach((away) => away()); }
     look.render(camera, time);
     if (cold) { lantern.chill(look.skull, false); cold = false; }
   }

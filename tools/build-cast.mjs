@@ -321,7 +321,7 @@ const CAST = {
     ],
   },
   tractor: {
-    from: 'steam-roller', tall: 1.95, top: 1.3, tris: 12000, color: 768, hips: 0.02, waist: 3, neck: 4, rigid: () => true,
+    from: 'steam-roller', tall: 1.95, top: 1.3, tris: 8000, color: 768, hips: 0.02, waist: 3, neck: 4, rigid: () => true,
     // Shorter and taller than it was, so that it stands on one hex and still looks down on people.
     shape(v) { const [x, y, z] = v.p; v.p = [x, y > 0.62 ? 0.62 + (y - 0.62) * 1.7 : y, z * 0.78]; },
     dye: ([r, g, b]) => (r > 150 && b < g ? [r * 0.5, g * 0.68, b * 0.62] : [r, g, b]),
@@ -525,8 +525,8 @@ async function build(name) {
 /** Scenery and livestock that stand still, several to a file: [community model, height, triangles]. */
 const SETS = {
   props: {
-    hay: ['hay-round', 1.1, 1500], cart: ['wagon-hay', 2.3, 5000], trough: ['trough-metal', 0.85, 2000], drystone: ['wall-stone', 1.1, 2600],
-    fence: ['fence-rail', 1.3, 1200], tree: ['tree-gnarled', 5.2, 4000], crates: ['barrels-crates', 1.5, 3000], rack: ['tool-rack', 2, 4000], plough: ['plough', 1.4, 3000], barn: ['barn-timber', 9, 7000],
+    hay: ['hay-round', 1.1, 900], cart: ['wagon-hay', 2.3, 5000], trough: ['trough-metal', 0.85, 2000], drystone: ['wall-stone', 1.1, 2600],
+    fence: ['fence-rail', 1.3, 1200], tree: ['tree-gnarled', 5.2, 2600], crates: ['barrels-crates', 1.5, 2200], rack: ['tool-rack', 2, 4000], plough: ['plough', 1.4, 3000], barn: ['barn-timber', 9, 7000],
   },
   // The sails are a piece of their own, resting on their hub, so that they can turn.
   mill: {
