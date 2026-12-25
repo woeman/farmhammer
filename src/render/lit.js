@@ -1,13 +1,16 @@
 // Materials, lights and sky for the yard.
 import { BackSide, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PointLight, Scene, ShaderMaterial, Vector3 } from '../../vendor/three.js';
 import { buildBarn } from '../scene/places/barn.js';
+import { buildCamp } from '../scene/places/camp.js';
 import { buildCap } from '../scene/places/cap.js';
+import { buildGateRoad } from '../scene/places/gateroad.js';
 import { buildGarden } from '../scene/places/garden.js';
 import { buildThreshingFloor } from '../scene/places/threshing.js';
 import { buildField } from '../scene/places/field.js';
 import { buildGate } from '../scene/places/gate.js';
 import { buildHill } from '../scene/places/hill.js';
 import { buildLane } from '../scene/places/lane.js';
+import { buildFrost, buildLongestNight, buildMorningAfter } from '../scene/places/millhill.js';
 import { buildQuarry } from '../scene/places/quarry.js';
 import { buildRoad } from '../scene/places/road.js';
 import { buildPasture } from '../scene/pasture.js';
@@ -21,7 +24,8 @@ import { buildYard } from '../scene/yard.js';
  * it also returns lay(terrain, added), rise(t) and reset(): see pasture.js.
  */
 const SCENERY = { 'long-barn': buildBarn, 'falling-iron': buildField, 'tool-yard': buildYard, 'market-wagon': buildLane, gatehouse: buildGate, 'the-bell': buildPasture, 'threshing-floor': buildThreshingFloor, 'the-deed': buildGarden, 'barn-awake': (kit) => buildBarn(kit, { awake: true }),
-  'stakes-in-the-hill': buildHill, 'chalk-quarry': buildQuarry, 'timber-road': buildRoad, 'the-cap': buildCap };
+  'stakes-in-the-hill': buildHill, 'chalk-quarry': buildQuarry, 'timber-road': buildRoad, 'the-cap': buildCap,
+  'black-smoke': buildFrost, 'company-camp': buildCamp, 'ring-it-yourself': buildLongestNight, 'the-bill': buildMorningAfter, 'gate-road': buildGateRoad, 'farmhouse-snow': (kit) => buildGarden(kit, { snow: true }) };
 
 /** The night everywhere unless a place says otherwise: colours from the top of the sky down, then each light as [colour, power]. */
 const AIR = { sky: ['#0c1222', '#26283f', '#5a3524'], stars: 1, moon: ['#a9bfff', 3.3], rim: ['#ffad5c', 1.6], fill: ['#7d8fc4', '#4a3420', 1.1], fog: '#1b1d2c' };
@@ -29,6 +33,7 @@ const AIR = { sky: ['#0c1222', '#26283f', '#5a3524'], stars: 1, moon: ['#a9bfff'
 const SURFACES = {
   stone: { texture: 'stone', roughness: 0.86, bump: 2.2 },
   mud: { texture: 'mud', roughness: 0.72, bump: 2.4 },
+  snow: { bumps: 'mud', roughness: 0.94, bump: 0.7 }, // Smooth to look at, but not flat.
   wood: { texture: 'wood', roughness: 0.82, bump: 1.6 },
   hay: { texture: 'hay', roughness: 0.95, bump: 3 },
   iron: { texture: 'iron', roughness: 0.46, metalness: 0.85, bump: 0.8 },
@@ -67,13 +72,13 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
         if (kind === 'moon') return new MeshStandardMaterial({ color: '#000', emissive: '#ff9a3e', emissiveIntensity: s.moonGlow, emissiveMap: textures.moon, fog: false });
         if (kind === 'far') return new MeshStandardMaterial({ vertexColors: true, roughness: 1, fog: false });
         if (kind === 'soft') return new MeshStandardMaterial({ vertexColors: true, roughness: 0.88, color: new Color().setScalar(1.15) });
-        const look = SURFACES[kind], map = look.texture ? textures[look.texture] : null;
-        return new MeshStandardMaterial({ vertexColors: true, map, bumpMap: map, bumpScale: look.bump ?? 0, roughness: look.roughness, metalness: look.metalness ?? 0, flatShading: kind === 'stone' });
+        const look = SURFACES[kind], map = look.texture ? textures[look.texture] : null, bumps = look.bumps ? textures[look.bumps] : map;
+        return new MeshStandardMaterial({ vertexColors: true, map, bumpMap: bumps, bumpScale: look.bump ?? 0, roughness: look.roughness, metalness: look.metalness ?? 0, flatShading: kind === 'stone' });
       })();
     },
     surface(kind, geometry) {
       const mesh = new Mesh(geometry, kit.stuff(kind));
-      mesh.castShadow = !['mud', 'water', 'far', 'moon', 'glow'].includes(kind);
+      mesh.castShadow = !['mud', 'snow', 'water', 'far', 'moon', 'glow'].includes(kind);
       mesh.receiveShadow = !['far', 'moon', 'glow'].includes(kind);
       return mesh;
     },

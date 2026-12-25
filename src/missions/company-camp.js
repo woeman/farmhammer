@@ -72,7 +72,10 @@ export const COMPANY_CAMP = {
         : state.round === 1 ? 'Stand next to a job to do it. You can cross the striped lamplight, but don\'t end your turn in it.'
           : 'If you hit a man and he doesn\'t run, he will shout.'),
     signs: (state) => [
-      ...Object.entries(JOBS).map(([id, { cell, sign }]) => ({ id, kind: id, cell, done: state.goal.done.includes(id), text: state.goal.done.includes(id) ? '' : sign })),
+      ...Object.entries(JOBS).map(([id, { cell, sign }]) => {
+        const done = state.goal.done.includes(id);
+        return { id, kind: done ? `${id}-done` : id, cell, text: done ? '' : sign };
+      }),
       ...(state.goal.alarm ? [] : LAMPLIGHT.map((cell) => ({ id: `lamp${cell}`, kind: 'lamplight', cell }))),
     ],
   },
@@ -85,7 +88,7 @@ export const COMPANY_CAMP = {
       ['Stay out of the lamps.', 'Ending your turn on a striped hex raises the alarm. Walking across one is safe.'],
       ['Hit hard or not at all.', 'A man who runs from one hit goes home quietly. One who stays will shout.'],
     ],
-    cast: ['pockets', 'tallow', 'nettle', 'hasp'],
+    cast: ['pockets', 'tallow', 'nettle', 'hasp'], castAfter: ['pockets', 'tallow', 'gilt', 'hasp'],
     before: [
       'A ditch, with a view of the camp. Hasp, the ferret, is already in it. Nobody saw him arrive.',
       ['Hasp', 'Good evening. Miss Gilt thought you might like some company. In case of doors.'],
@@ -114,6 +117,8 @@ export const COMPANY_CAMP = {
       ['Pockets', '"We look forward to doing business. W. Slate, Director." It\'s dated the week of the vote.'],
       ['Hasp', 'May I take care of that for you, sir?'],
       ['Pockets', 'No. You may not.'],
+    ],
+    epilogue: { place: 'barn-awake', cast: ['gilt', 'tallow', 'pockets'], stand: [[3, 6], [2, 7], [4, 7]], scene: [
       'The barn, before dawn. Gilt reads the letter twice. She isn\'t angry. She sits down.',
       ['Augusta Gilt', 'Yes. I wrote to them. I asked what they\'d want for leaving us alone.'],
       ['Augusta Gilt', 'I\'d ask anybody. I\'d ask the devil, if it kept Boxer out of that machine.'],
@@ -123,7 +128,7 @@ export const COMPANY_CAMP = {
       ['Augusta Gilt', 'The hill.'],
       'Nobody says anything. Up on the hill, there is a light on in the mill, and somebody hammering.',
       ['Augusta Gilt', 'Let the post come to me first from now on. Then at least it\'s only one of us who worries.'],
-    ],
+    ] },
     glimpse: 'A letter on a kitchen table, folded in three. The seal is a hoof mark. Somebody has written on the outside, very neatly: "Agreed."',
     won: ['Four jobs, and home', 'In the morning there will be no powder, no plans and no tea. The tea is what they will talk about.'],
     lost: { '': ['Back to the ditch', 'The squad gets away in the dark, one at a time. The camp will be just as careless tomorrow night.'] },

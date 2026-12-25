@@ -51,7 +51,7 @@ export const ROSTER = {
   blaster: { side: 'humans', name: 'Blaster', role: 'Has a box of charges', hp: 5, power: 2, guard: 0, stride: 3, reach: 1, lays: true, trait: ['Charges', 'He sets one down instead of hitting. It goes off at the start of the next enemy turn.'] },
   clerk: { side: 'humans', name: 'Clerk', role: 'Approves the overtime', hp: 6, power: 3, guard: 0, stride: 3, reach: 2, overtime: true, trait: ['Overtime', 'Each enemy turn, other humans within 2 hexes recover 1 Nerve.'] },
   tractor: { side: 'humans', machine: true, name: 'Steam tractor', role: 'Has a boiler, not Nerve', hp: 14, power: 5, guard: 2, stride: 2, reach: 1, trait: ['Machine', 'Panic does nothing to it and it cannot be pushed. Cut the Braces works.'] },
-  slate: { side: 'humans', name: 'Director Slate', role: 'Adds up what everything costs', hp: 20, power: 5, guard: 1, stride: 3, reach: 3, unmoved: true, trait: ['Costs, not fear', 'Panic does nothing to her. Each tractor that stops takes 4 off her Nerve.'] },
+  slate: { side: 'humans', name: 'Director Slate', role: 'Adds up what everything costs', hp: 20, power: 4, guard: 1, stride: 3, reach: 2, unmoved: true, trait: ['Costs, not fear', 'Panic does nothing to her. Each tractor that stops takes 4 off her Nerve.'] },
   // Figures in Old Major's dream. Nobody is in there, so nobody can panic.
   straw: { side: 'humans', hollow: true, name: 'Straw figure', role: 'Straw, and nothing else', hp: 5, power: 3, guard: 0, stride: 2, reach: 1 },
   tallstraw: { side: 'humans', hollow: true, name: 'Tall straw figure', role: 'In a landlord\'s hat', hp: 8, power: 4, guard: 1, stride: 2, reach: 1, trait: ['Stuffed', 'Guard takes 1 off each hit.'] },
