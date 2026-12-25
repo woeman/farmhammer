@@ -5,7 +5,7 @@ import { DIRECTIONS, distance } from '../src/battle/hex.js';
 import { LEVERS, STRAIN_CHOKE, STRAIN_SAFE, canPull, driveLine, driver } from '../src/battle/machine.js';
 import { nextHumanAction } from '../src/battle/ai.js';
 import { MISSIONS, startWith } from '../src/battle/missions.js';
-import { act, active, approachMachine, canAttack, canDream, createBattle, find, jobFor, movesFor, sheet, signatureCells } from '../src/battle/rules.js';
+import { act, active, approachMachine, canAttack, canDream, createBattle, find, movesFor, sheet, signatureCells, canOpenStore, inBlast, jobsFor } from '../src/battle/rules.js';
 import { seeded } from '../src/battle/random.js';
 
 /** How good a position looks to the animals. `care` is how much they mind being hit back. */
@@ -26,6 +26,9 @@ function worth(state, care) {
     if (strain > STRAIN_CHOKE && !last) score -= 30;
     if (last) score -= humans.length * 12;
   }
+  // A charge goes off as soon as the turn ends, so count what it will do.
+  for (const u of active(state)) if (inBlast(state, u.cell)) score += sheet(u).side === 'humans' ? 4 : -4 * (1 + care);
+  for (const { cell } of state.charges) for (const p of state.props) if (p.hp > 0 && distance(p.cell, cell) <= 1) score -= 26;
   if (!humans.length) return score;
   for (const a of active(state, 'fold')) {
     const gaps = humans.map((h) => distance(h.cell, a.cell) - sheet(h).stride - sheet(h).reach);
@@ -47,6 +50,18 @@ const GOALS = {
     const beside = active(state, 'fold').filter((h) => Math.min(distance(h.cell, goal.at * 7 + 3), distance(h.cell, goal.at * 7 + 10)) === 1).length;
     return -goal.pins * 9 - goal.at * 4 + (blocked ? 12 : 0) + beside * 4;
   },
+  'stakes-in-the-hill'({ goal, ...state }) {
+    const heroes = active(state, 'fold'), up = goal.stakes.filter((s) => !s.out);
+    return -up.reduce((sum, s) => sum + 16 + Math.min(...heroes.map((h) => distance(h.cell, s.cell))) * 2.5, 0);
+  },
+  'chalk-quarry': ({ goal }) => goal.left * 30,
+  'timber-road'({ goal, ...state }) {
+    const at = [goal.at * 7 + 3, goal.at * 7 + 10], heroes = active(state, 'fold');
+    const near = Math.min(...heroes.map((h) => Math.min(...at.map((c) => distance(h.cell, c)))));
+    const inWay = active(state, 'humans').some((h) => h.cell === at[0] - 7), beside = active(state, 'humans').filter((h) => distance(h.cell, at[1]) <= 2).length;
+    return goal.beams * 12 - goal.at * 14 + (near <= 1 ? 10 : -near * 3) - (inWay ? 10 : 0) - beside * 4;
+  },
+  'the-cap': ({ goal, units }) => goal.hauls * 13 + goal.legs * 22 + (units.find((u) => u.kind === 'boxer')?.hp ?? 0) * 1.4,
   gatehouse: (state) => -active(state, 'humans').reduce((sum, h) => sum + Math.max(0, 6 - distance(h.cell, 59)) ** 2 * (distance(h.cell, 59) ? 0.7 : 3), 0),
 };
 
@@ -61,7 +76,7 @@ function options(state, unit, signatures) {
     const then = [{ type: 'wait', unit: unit.id }];
     for (const foe of active(there, 'humans')) if (canAttack(there, me, foe)) then.push({ type: 'attack', unit: unit.id, target: foe.id });
     if (signatures) for (const c of signatureCells(there, me)) if (sheet(me).signature.id !== 'barricade') then.push({ type: 'signature', unit: unit.id, cell: c });
-    if (jobFor(there, me) && !jobFor(there, me).off) then.push({ type: 'use', unit: unit.id });
+    for (const job of jobsFor(there, me)) if (!job.off) then.push({ type: 'use', unit: unit.id, job: job.id });
     for (const last of then) out.push({ actions: [...first, last], state: act(there, last).state });
   }
   const beside = approachMachine(state, unit);
@@ -90,6 +105,7 @@ function pulls(state) {
 /** The animals' next orders: a list of actions for one hero or one lever, or the end of the turn. */
 export function decide(state, random, { care = 0.3, slip = 3, signatures = true } = {}) {
   if (signatures && canDream(state)) return [{ type: 'dream' }];
+  if (canOpenStore(state) && state.light <= 1) return [{ type: 'store' }];
   const ready = active(state, 'fold').filter((u) => !u.acted);
   // A lever is a choice, not a duty: with nobody left to act, only pull one that helps.
   let best = ready.length ? null : { actions: [{ type: 'end' }], score: worth(state, care) };
@@ -100,9 +116,9 @@ export function decide(state, random, { care = 0.3, slip = 3, signatures = true 
   return best.actions;
 }
 
-export function playBattle(seed, { mission = 'tool-yard', heroes = null, ...player } = {}) {
+export function playBattle(seed, { mission = 'tool-yard', heroes = null, farm = null, ...player } = {}) {
   const random = seeded(seed);
-  let state = heroes ? createBattle(mission, startWith(mission, heroes)) : createBattle(mission);
+  let state = heroes ? createBattle(mission, startWith(mission, heroes), farm) : createBattle(mission, undefined, farm);
   const tally = { signatures: {}, levers: {} };
   while (!state.over && state.round < 40) {
     const actions = state.turn === 'humans' ? [nextHumanAction(state, random)] : decide(state, random, player);

@@ -12,12 +12,13 @@
 //            and `lamps: true` adds 1 for each leg saved in The Cap
 //   worn:    { hero: { hp } }, what is different about a hero for this mission, such as Boxer's 12 Grit
 //   props:   things that can be broken, [[kind, column, row, hp?]], or a function of state.farm. See company.js
+//   choice:  something the farm decides after the first win: { id, ask, options, after }. See src/missions/timber-road.js
 //   goal:    the mission's own data, copied into state.goal
 //   words:   { place, before, after, lines, ... } the story, from src/missions/
 //   rules:   what makes it more than a plain fight. All optional. `tell` is { say, hurt, heal, end, join }:
 //     settle(state, tell)        ends the battle when the goal is met; without it, the last human to run ends it
 //     moved(state, unit, tell)   someone ended a move          gone(state, unit, tell)   someone is leaving the board
-//     newRound / humansTurn / roundOver (state, tell)          the clock
+//     newRound / squadDone / humansTurn / roundOver (state, tell)   the clock. squadDone is before charges and waves
 //     job(state, unit)           { name, small } if this hero has a job to do here, or a list with an `id` each;
 //                                work(state, unit, tell, job) does it
 //     inTheWay(state)            cells that something is parked on
@@ -26,6 +27,7 @@
 //     kept(state)                what a win saves for later: { stone, beams, legs }
 //     burden(state, unit)        Stride lost to whatever they carry
 //     lure(state, unit), handsFull(state, unit), prize(state, target), order(state, unit)   how the humans think
+//     canMeddle(state, unit, cell), meddle(state, unit, tell)   what a human can do here besides hitting
 //     goalText(state), hint(state), marks(state)               what the player is told and shown
 import { BELL } from './bell.js';
 import { START, TERRAIN } from './toolyard.js';
@@ -33,6 +35,10 @@ import { FALLING_IRON } from '../missions/falling-iron.js';
 import { GATEHOUSE } from '../missions/gatehouse.js';
 import { LONG_BARN } from '../missions/long-barn.js';
 import { MARKET_WAGON } from '../missions/market-wagon.js';
+import { CHALK_QUARRY } from '../missions/chalk-quarry.js';
+import { STAKES } from '../missions/stakes-in-the-hill.js';
+import { THE_CAP } from '../missions/the-cap.js';
+import { TIMBER_ROAD } from '../missions/timber-road.js';
 import { TOOL_YARD_WORDS } from '../missions/tool-yard.js';
 
 export const MISSIONS = {
@@ -42,6 +48,10 @@ export const MISSIONS = {
   'market-wagon': MARKET_WAGON,
   gatehouse: GATEHOUSE,
   'the-bell': BELL,
+  'stakes-in-the-hill': STAKES,
+  'chalk-quarry': CHALK_QUARRY,
+  'timber-road': TIMBER_ROAD,
+  'the-cap': THE_CAP,
 };
 
 /** The opening positions for a mission where the player picked these heroes. */

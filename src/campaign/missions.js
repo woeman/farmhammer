@@ -66,25 +66,25 @@ export const WINDMILL = {
   land: { held: 'assets/map/windmill-held.webp', won: 'assets/map/windmill-won.webp' },
   missions: [
     {
-      id: 'stakes-in-the-hill', name: 'Stakes in the Hill', when: 'Three weeks on, before dawn', pin: [50, 92],
+      id: 'stakes-in-the-hill', name: 'Stakes in the Hill', when: 'Three weeks on, before dawn', pin: [50, 92], built: true,
       about: 'The grafts are running down. On the hill behind the barn, very polite people are measuring things.',
       squad: 'Quill and 3 you choose', goal: 'Pull 6 stakes before sunrise', extra: 'Pull all 6 by the end of round 4',
       extraMet: ({ rounds }) => rounds <= 4,
     },
     {
-      id: 'chalk-quarry', name: 'The Chalk Quarry', when: 'Four days later', pin: [70, 80],
+      id: 'chalk-quarry', name: 'The Chalk Quarry', when: 'Four days later', pin: [70, 80], built: true,
       about: 'A mill needs stone. The Company has leased the quarry, and would sooner close it with a bang than share it.',
       squad: 'Boxer and 3 you choose', goal: 'Keep the stone safe for 6 rounds', extra: 'Save all 3 stacks',
       keeps: ['stone', 3, 'stacks of stone'], extraMet: ({ goal }) => goal.left === 3,
     },
     {
-      id: 'timber-road', name: 'The Timber Road', when: 'The next week, in rain', pin: [30, 70],
+      id: 'timber-road', name: 'The Timber Road', when: 'The next week, in rain', pin: [30, 70], built: true,
       about: 'The sails need long beams. They are at the far end of a road the Company has parked a machine on.',
       squad: '4 you choose', goal: 'Bring the wagon home', extra: 'Bring all 6 beams home',
       keeps: ['beams', 6, 'beams'], extraMet: ({ goal }) => goal.beams === 6,
     },
     {
-      id: 'the-cap', name: 'The Cap', when: 'A windy night', pin: [60, 58],
+      id: 'the-cap', name: 'The Cap', when: 'A windy night', pin: [60, 58], built: true,
       about: 'The last great piece of the mill hangs on one rope, and Boxer is holding it. That is when the Company comes.',
       squad: 'Boxer, Quill and 2 you choose', goal: 'Haul the cap up 10 times', extra: 'All 3 legs still stand',
       keeps: ['legs', 3, 'legs standing'], extraMet: ({ goal }) => goal.legs === 3,

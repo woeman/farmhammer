@@ -4,7 +4,7 @@ import { COLS, cellAt } from '../src/battle/hex.js';
 import { MISSIONS, startWith } from '../src/battle/missions.js';
 import { ROSTER } from '../src/battle/roster.js';
 import { act, active, createBattle, find, hooks, jobFor } from '../src/battle/rules.js';
-import { CAMPAIGN } from '../src/campaign/missions.js';
+import { CAMPAIGNS } from '../src/campaign/missions.js';
 import { playBattle } from '../tools/autoplay.js';
 
 const heroNames = new Set(Object.values(ROSTER).filter((r) => r.side === 'fold').map((r) => r.name));
@@ -22,7 +22,7 @@ function pass(state) {
 }
 
 test('every built mission has a battle, on a whole board, with everyone on their own free hex', () => {
-  for (const { id } of CAMPAIGN.missions.filter((m) => m.built)) {
+  for (const { id } of CAMPAIGNS.flatMap((c) => c.missions).filter((m) => m.built)) {
     const mission = MISSIONS[id];
     assert.ok(mission, `${id} has a battle`);
     assert.equal(mission.terrain.length % COLS, 0, id);

@@ -209,6 +209,7 @@ export const canDream = (state) => state.turn === 'fold' && !state.over && !stat
 /** Every cell a unit could hit next turn, for showing its threat. Friends in the way may move first. */
 export function threat(state, unit) {
   const cells = new Set();
+  if (sheet(unit).lays) return cells; // His charges give a round's warning.
   for (const from of reachable(state, unit).keys()) for (const to of within(from, sheet(unit).reach)) if (standable(state, to) && (from === to || canHit(state, unit, from, to))) cells.add(to);
   return cells;
 }
@@ -244,6 +245,7 @@ export function danger(state, hero, cells) {
  *   { type: 'store' }                   opens the farm's store of Light
  * for the Company:
  *   { type: 'lay', unit, cell }         { type: 'smash', unit, prop }
+ *   { type: 'meddle', unit }            does whatever the mission lets its humans do, such as throwing a beam off
  * and while the Thunderplough is up:
  *   { type: 'lever', lever, direction } { type: 'cut', unit, chain }
  *   { type: 'chain', unit }             { type: 'batter', unit }
@@ -404,6 +406,12 @@ export function act(before, action) {
       state.charges.push({ cell: action.cell, by: unit.id });
       say('lay', { unit: unit.id, cell: action.cell });
     },
+    meddle() {
+      const unit = ready();
+      must(sideOf(unit) === 'humans' && own.canMeddle?.(state, unit, unit.cell), 'nothing to meddle with');
+      unit.acted = true;
+      own.meddle(state, unit, tell);
+    },
     smash() {
       const unit = ready(), prop = state.props.find((p) => p.id === action.prop);
       must(prop && canSmash(unit, prop), 'nothing to break there');
@@ -478,6 +486,8 @@ export function act(before, action) {
           delete u.hitched;
         }
         say('turn', { side: 'humans', round: state.round });
+        own.squadDone?.(state, tell);
+        if (state.over) return;
         detonate(state, tell, broke);
         if (state.over) return;
         overtime(state, tell);
