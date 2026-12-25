@@ -5,6 +5,7 @@ import { footprint, nearestFree } from '../battle/machine.js';
 import { readPlan } from '../battle/plan.js';
 import { active, sheet, sideOf } from '../battle/units.js';
 import { RATIONS } from './lamp-round.js';
+import { ROAD_INTRO } from './intros-3.js';
 
 const terrain = readPlan(`
   # . . . . . #
@@ -154,15 +155,7 @@ export const THE_LOW_ROAD = {
       ['You don\'t have to beat the men.', 'They only have to be kept off the heroes at the harness.'],
     ],
     cast: ['tallow', 'nettle', 'pockets', 'clerk'],
-    before: [
-      'A bank above the road. Below, the Thunderplough walks slowly past. Its lamps are white. A man in a bowler hat walks beside it with a watch and a clipboard. He keeps looking up at the stable door.',
-      ['Mr Penny', 'Comfortable in there, sir? Not long now. There\'s a good... I\'m sorry. I don\'t know what one says.'],
-      ['Boxer', 'It\'s all right. Mind the ditch on your left.'],
-      ['Nettle', 'He\'s giving them DIRECTIONS.'],
-      ['Tallow', 'Eight buckles on that harness. I\'ve done them up. I can undo them.'],
-      ['Pockets', 'And if he won\'t come out?'],
-      ['Tallow', 'One thing at a time.'],
-    ],
+    before: ROAD_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Tallow', 'BOXER!'] },
       { on: (e) => e.type === 'start', always: true, say: ['Boxer', 'Tallow? You shouldn\'t be out. It\'s cold.'] },

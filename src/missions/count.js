@@ -4,6 +4,7 @@ import { cellAt, colRow, distance } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { active, sideOf } from '../battle/units.js';
 import { RATIONS } from './lamp-round.js';
+import { COUNT_INTRO } from './intros-3.js';
 
 const terrain = readPlan(`
   . . . . . . .
@@ -109,17 +110,7 @@ export const THE_COUNT = {
     ],
     cast: ['pockets', 'tallow', 'hasp'],
     stand: [[4, 8], [4, 6], [3, 8]], // Clear of the tables.
-    before: [
-      'Under the kitchen window. Upstairs, glasses clink. Tallow is very quiet, which is not like her.',
-      ['Pockets', 'In, look, out. I know this house. I\'ve been in every wall of it.'],
-      ['Tallow', 'The book will have his name in it. She said so. "If your name\'s in it, we\'ll come for you."'],
-      ['Pockets', 'Tallow. What if his name\'s crossed out?'],
-      ['Tallow', 'Then I\'ll want to see the handwriting.'],
-      'The scullery door opens before Pockets has touched it. Hasp is on the other side with a very small candle.',
-      ['Hasp', 'Good evening. I\'m on my rounds. I shall be going the other way.'],
-      ['Pockets', 'Why?'],
-      ['Hasp', 'He used to say good night to me, sir. The horse. Nobody else ever has.'],
-    ],
+    before: COUNT_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Pockets', 'Edges of the boards. Never the middle.'] },
       { on: (e) => e.type === 'noise' && e.why === 'creak', say: ['Tallow', 'Sorry. Sorry.'], teaches: true },
