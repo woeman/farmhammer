@@ -17,6 +17,7 @@ import { createFilms } from './films/index.js';
 import { createGestures } from './gestures.js';
 import { createFeats } from './feats.js';
 import { createOnslaughts } from './onslaughts.js';
+import { setTall } from './levels.js';
 import { Plough } from './plough.js';
 import { createProps } from './props.js';
 import { createSigns } from './signs.js';
@@ -1183,6 +1184,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     if (cold) lantern.chill(look.skull, true);
     // Every rivet shows on whoever is large on the screen, and nobody else pays for it.
     const scale = box.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    setTall(box.height);
     for (const actor of actors.values()) actor.wardrobe?.look(scale / camera.position.distanceTo(actor.root.position) > (actor.wardrobe.near ? 45 : 55));
     if (!warmed) { warmed = true; const done = [effects.warm(), feats.warm()]; look.render(camera, time); done.forEach((away) => away()); }
     look.render(camera, time);
