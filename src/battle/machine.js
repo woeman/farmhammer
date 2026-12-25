@@ -83,17 +83,16 @@ export function canBatter(state, unit, cell = unit.cell) {
 }
 export const batterDamage = (state, unit) => {
   const { guard, blinkers } = sheet(driver(state));
-  const full = Math.max(1, sheet(unit).power - guard - (blinkers && !state.machine.struck ? 2 : 0));
-  // A tractor's ram is all weight, so bracing for it helps more.
-  return state.machine.standing ? Math.max(1, (sheet(unit).machine ? Math.floor : Math.ceil)(full / 2)) : full;
+  const full = Math.max(1, sheet(unit).power - guard - (blinkers && !state.machine.struck ? 2 : 0) - (sheet(unit).machine ? 1 : 0)); // Tractors ram low, at the iron and not the harness.
+  return state.machine.standing ? Math.ceil(full / 2) : full;
 };
 
-/** Whether the bell should ring now that a round is over: at its hour, or sooner once a hero is down. */
 /** Whether the squad can ring for Boxer now: only where there is a rope, and before anyone has moved. */
 export const canRing = (state) => Boolean(state.bell?.rope) && !state.machine && !state.over && state.turn === 'fold' && state.round >= state.bell.rope && present(state).every((u) => isHuman(u) || (!u.moved && !u.acted));
 /** What Boxer would have in the harness if the bell rang now. The longer he sleeps, the more it is. */
 export const restedGrit = (state) => Math.max(WAKES_WITH, state.bell.rest * state.round);
 
+/** Whether the bell should ring now that a round is over: at its hour, or sooner once a hero is down. */
 export const bellDue = (state) => Boolean(state.bell) && !state.machine && (state.round >= state.bell.round || (state.round >= state.bell.earliest && state.units.some((u) => u.out && !isHuman(u))));
 
 /* ---------- Changing the battle. `tell` is what the rules lend: { say, hurt, heal, end } ---------- */

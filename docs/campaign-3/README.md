@@ -268,6 +268,13 @@ Will can cut or change any of these:
 - **Boxer isn't carried home** after mission 7. For once he didn't pull alone, so he is well enough for mission 8. This bends the bible's rule on purpose.
 - **Tallow keeps a place for Gilt** in the last count.
 
+## As built, missions 1 to 4
+
+Simulated battles moved a few numbers away from the mission pages:
+
+- **The Treadwheel:** a Curdle costs 3 Grit, not 4. A belt takes 4 Hold, not 3. One Latchkeeper comes in round 4, not two.
+- **The Low Road:** only 2 buckles come undone in a round, or a full squad finishes before the machine has moved twice.
+
 ## Keeping it ours
 
 The bible's section 9 applies, and this is the campaign that sits closest to the book. The parts most likely to touch it were made different on purpose:

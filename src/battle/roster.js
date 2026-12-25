@@ -47,7 +47,7 @@ export const ROSTER = {
   gateman: { side: 'humans', name: 'Gateman', role: 'Hides behind a hurdle', hp: 9, power: 4, guard: 2, stride: 2, reach: 1, trait: ['Hurdle', 'High Guard. Surround him, or push him into something.'] },
   fowler: { side: 'humans', name: 'Fowler', role: 'Fires rock salt', hp: 5, power: 4, guard: 0, stride: 2, reach: 4, trait: ['Long gun', 'Shoots from 4 hexes away.'] },
   foreman: { side: 'humans', name: 'Foreman', role: 'Keeps the others in line', hp: 8, power: 4, guard: 1, stride: 3, reach: 2, trait: ['Stand your ground!', 'He and humans next to him ignore Panic.'] },
-  thrale: { side: 'humans', name: 'Squire Thrale', role: 'Owns it all, on paper', hp: 20, power: 5, guard: 2, stride: 3, reach: 2, trait: ['To me!', 'The first time he drops below 10 Nerve, two Hired Hands come to help.'] },
+  thrale: { side: 'humans', name: 'Squire Thrale', role: 'Owns it all, on paper', hp: 20, power: 6, guard: 2, stride: 3, reach: 2, trait: ['To me!', 'The first time he drops below 10 Nerve, two Hired Hands come to help.'] },
   // The Improvement Company, from campaign 2. A `machine` has a boiler where people have Nerve: nothing frightens it.
   surveyor: { side: 'humans', name: 'Surveyor', role: 'Measures the farm', hp: 5, power: 3, guard: 0, stride: 3, reach: 3, marks: true, trait: ['Marked', 'Whoever he hits takes 1 more from every other human this turn.'] },
   navvy: { side: 'humans', name: 'Navvy', role: 'Digs for the Company', hp: 7, power: 4, guard: 1, stride: 3, reach: 1 },
@@ -55,7 +55,7 @@ export const ROSTER = {
   blaster: { side: 'humans', name: 'Blaster', role: 'Has a box of charges', hp: 5, power: 2, guard: 0, stride: 3, reach: 1, lays: true, trait: ['Charges', 'He sets one down instead of hitting. It goes off at the start of the next enemy turn.'] },
   clerk: { side: 'humans', name: 'Clerk', role: 'Approves the overtime', hp: 6, power: 3, guard: 0, stride: 3, reach: 2, overtime: true, trait: ['Overtime', 'Each enemy turn, other humans within 2 hexes recover 1 Nerve.'] },
   tractor: { side: 'humans', machine: true, name: 'Steam tractor', role: 'Has a boiler, not Nerve', hp: 14, power: 5, guard: 2, stride: 2, reach: 1, trait: ['Machine', 'Panic does nothing to it and it cannot be pushed. Cut the Braces works.'] },
-  slate: { side: 'humans', name: 'Director Slate', role: 'Adds up what everything costs', hp: 20, power: 5, guard: 1, stride: 3, reach: 3, unmoved: true, trait: ['Costs, not fear', 'Panic does nothing to her. Each tractor that stops takes 4 off her Nerve.'] },
+  slate: { side: 'humans', name: 'Director Slate', role: 'Adds up what everything costs', hp: 20, power: 4, guard: 1, stride: 3, reach: 2, unmoved: true, trait: ['Costs, not fear', 'Panic does nothing to her. Each tractor that stops takes 4 off her Nerve.'] },
   // Campaign 3. Neighbours whose grafts give the orders. They have Hold where humans have Nerve, and at 0 they wake and go home.
   latchkeeper: { side: 'humans', wintered: true, name: 'Latchkeeper', role: 'Has everybody\'s keys', hp: 5, power: 3, guard: 0, stride: 4, reach: 1, levies: true, trait: ['Levy', 'When he hits a hero, the squad loses 1 Light.'] },
   ram: { side: 'humans', wintered: true, name: 'Ram', role: 'Leans on whatever he is told to', hp: 8, power: 4, guard: 1, stride: 4, reach: 1, butts: true, trait: ['Butt', 'Pushes the hero he hits back 1 hex.'] },

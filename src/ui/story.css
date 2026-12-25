@@ -16,6 +16,17 @@
 #story.seen #story-line { font-size: 20px; font-style: italic; color: #e6d8c6; }
 #story-count { text-align: right; font-size: 16px; font-weight: 600; opacity: 0.85; }
 
+#story-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+#story-answers:empty { display: none; }
+#story-answers button { min-height: 60px; }
+
+/* ---------- The Walk ---------- */
+#walk { position: absolute; inset: 0; z-index: 3; display: none; pointer-events: none; }
+[data-screen=walk] #walk { display: block; }
+#walk-skip { position: absolute; right: calc(var(--r) + 10px); top: calc(var(--t) + 8px); min-width: 76px; min-height: 48px; background: #2a0a08c0; pointer-events: auto; }
+#walk p { position: absolute; inset: auto 0 calc(var(--b) + 26px); text-align: center; font-size: 18px; opacity: 0; text-shadow: 0 1px 6px #000; animation: hint 1s 4s forwards; }
+@keyframes hint { to { opacity: 0.85; } }
+
 /* ---------- Speech in battle ---------- */
 #speech { position: absolute; z-index: 2; left: 50%; top: calc(var(--t) + 84px); width: min(94vw, 480px); min-height: 48px; transform: translateX(-50%); padding: 8px 14px 9px; text-align: left; font: 400 18px/1.22 Grenze, Georgia, serif; background: #f4ead6f2; color: var(--deep); border-radius: 4px; animation: say 0.2s ease-out; }
 #speech b { color: #8f2417; }
@@ -57,3 +68,7 @@ body:not([data-screen=battle]) #speech { display: none; }
 @media (min-aspect-ratio: 6/5) { #speech { left: calc((100vw - 330px) / 2); } }
 @media (min-aspect-ratio: 6/5) and (max-height: 480px) { #story .page { min-height: 0; } #speech { top: calc(var(--t) + 72px); } #pick > div { max-height: 100dvh; overflow: auto; } #pick-list { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { #speech { animation: none; } }
+/* A graft that has somebody. The lock is shut until they wake. */
+.tag.wintered .n::before { content: ""; display: inline-block; width: 9px; height: 7px; margin-right: 3px; vertical-align: 0; background: #dfe6ff; box-shadow: 0 0 2px #000; }
+.tag.wintered .n { position: relative; }
+.tag.wintered .n::after { content: ""; position: absolute; left: 2px; bottom: 7px; width: 5px; height: 5px; border: 1.5px solid #dfe6ff; border-bottom: 0; border-radius: 4px 4px 0 0; box-sizing: border-box; }

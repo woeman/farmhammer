@@ -1,5 +1,5 @@
 // Builds Coldharrow Farm in miniature and draws it twice: held by the Squire, and won back by the animals.
-// With `land=windmill` it builds the land of campaign 2 instead: see windmill.js.
+// With `land=windmill` or `land=masters` it builds the land of campaign 2 or 3 instead: see windmill.js and masters.js.
 // draw.mjs opens this page and saves both pictures.
 import {
   BoxGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DodecahedronGeometry, ExtrudeGeometry, FogExp2, Group,
@@ -11,17 +11,18 @@ import { seeded } from '../../src/battle/random.js';
 import { loadModels } from '../../src/scene/models.js';
 import { makeTextures } from '../../src/scene/textures.js';
 import { Pile, place } from '../../src/scene/yard.js';
+import * as MASTERS from './masters.js';
 import * as WINDMILL from './windmill.js';
 
 const WIDTH = 1080, HEIGHT = 2460;
-const ask = new URLSearchParams(location.search), won = ask.has('won'), scale = Number(ask.get('scale') ?? 1), mill = ask.get('land') === 'windmill';
+const ask = new URLSearchParams(location.search), won = ask.has('won'), scale = Number(ask.get('scale') ?? 1), other = { windmill: WINDMILL, masters: MASTERS }[ask.get('land')];
 
 /** Where each mission is, in the order they are played. `lamp` is the height of its warm light. */
-const PLACES = mill ? WINDMILL.PLACES : {
+const PLACES = other ? other.PLACES : {
   'long-barn': [-6, 30], 'falling-iron': [9, 18], 'tool-yard': [-8.5, 6], 'market-wagon': [9.5, -6],
   gatehouse: [-6, -18], 'threshing-floor': [8.5, -29], 'the-bell': [-7, -43], 'the-deed': [3, -61],
 };
-const PONDS = mill ? WINDMILL.PONDS : [[14, 30, 3.2], [-15, -9, 2.4], [15.5, -53, 2.6]];
+const PONDS = other ? other.PONDS : [[14, 30, 3.2], [-15, -9, 2.4], [15.5, -53, 2.6]];
 const random = seeded(77), between = (a, b) => a + random() * (b - a), pick = (list) => list[Math.floor(random() * list.length)];
 
 const textures = makeTextures();
@@ -33,14 +34,15 @@ const cache = {};
 const stuff = (kind) => cache[kind] ??= (() => {
   if (kind === 'window') return new MeshStandardMaterial({ color: '#05060a', emissive: won ? '#ffa23c' : '#26304e', emissiveIntensity: won ? 4.6 : 0.5 });
   if (kind === 'glow') return new MeshStandardMaterial({ color: '#05060a', emissive: won ? '#ffb04a' : '#b9c8ff', emissiveIntensity: won ? 5 : 2.2 });
-  if (kind === 'ember') return new MeshStandardMaterial({ color: '#05060a', emissive: '#ffb04a', emissiveIntensity: won ? 6 : 1.2 });
+  if (kind === 'ember') return new MeshStandardMaterial({ color: '#05060a', emissive: other?.SNOW && !won ? '#cfdcff' : '#ffb04a', emissiveIntensity: won ? 6 : 1.2 });
+  if (kind === 'amber') return new MeshStandardMaterial({ color: '#05060a', emissive: '#ffb04a', emissiveIntensity: won ? 6 : 3.4 }); // Never went cold.
   if (kind === 'far') return new MeshStandardMaterial({ vertexColors: true, roughness: 1, fog: false });
   const look = SURFACES[kind], map = textures[look.texture] ?? null;
   return new MeshStandardMaterial({ vertexColors: true, map, bumpMap: map, bumpScale: look.bump ?? 0, roughness: look.roughness, metalness: look.metalness ?? 0, flatShading: kind === 'stone' || kind === 'leaf' });
 })();
 const kit = {
   surface(kind, geometry) {
-    const mesh = new Mesh(geometry, stuff(kind)), lit = ['window', 'glow', 'ember', 'far'].includes(kind);
+    const mesh = new Mesh(geometry, stuff(kind)), lit = ['window', 'glow', 'ember', 'amber', 'far'].includes(kind);
     mesh.castShadow = !lit; mesh.receiveShadow = !lit;
     return mesh;
   },
@@ -64,7 +66,7 @@ const [LANE_X, LANE_Z] = PLACES['market-wagon'] ?? [0, 0];
 function heightAt(x, z) {
   let y = Math.sin(x * 0.23 + 1) * 0.35 + Math.sin(z * 0.19) * 0.4 + Math.sin(x * 0.61 + z * 0.4) * 0.16;
   if (z < -68) y -= (z + 68) ** 2 * 0.09;                              // The land drops out of sight at the far end.
-  if (mill) return y + WINDMILL.height(x, z, bump);
+  if (other) return y + other.height(x, z, bump);
   y += bump(x, z, 3, -66, 17) * 5.5;                                   // The farmhouse looks down on everyone.
   y += bump(x, z, 10, 13, 9) * 1.4;
   const lane = Math.abs(x - LANE_X), along = Math.max(0, 1 - Math.abs(z - LANE_Z) / 8);
@@ -295,11 +297,11 @@ function buildFarm() {
 
 }
 
-const HEDGES = mill ? WINDMILL.HEDGES : [[-21, 21, -9, 18.5], [-3, 13, 3, 11.4], [-20, -6, -5, -6.8], [-1, -10, 3, -9], [-20, -33, -8, -31.5], [-2, -34, 3, -35.5], [-19, -53, -8, -54], [9, -46, 20, -44.5]];
+const HEDGES = other ? other.HEDGES : [[-21, 21, -9, 18.5], [-3, 13, 3, 11.4], [-20, -6, -5, -6.8], [-1, -10, 3, -9], [-20, -33, -8, -31.5], [-2, -34, 3, -35.5], [-19, -53, -8, -54], [9, -46, 20, -44.5]];
 
 function build() {
   // The mill grows between pictures, so it goes last. Everything before it must fall the same way every time.
-  if (mill) WINDMILL.build({ near, warm, lamp, wall, tree, fir, box, pick, between, won, stage: Number(ask.get('stage') ?? 3) }); else buildFarm();
+  if (other) other.build({ near, warm, lamp, wall, tree, fir, hall, box, pick, between, won, stage: Number(ask.get('stage') ?? 3) }); else buildFarm();
   // The road, its lamps, and everything that grows beside it.
   ROAD.forEach(([a, b], i) => {
     for (let k = 0; k < 3; k++) near(a + between(-0.8, 0.8), b + between(-0.5, 0.5))('stone', new CylinderGeometry(between(0.22, 0.42), 0.45, 0.14, 6), pick(['#a3977f', '#8f8470', '#b1a48a']), [0, 0.05, 0], [0, random() * 3, 0]);
@@ -314,7 +316,7 @@ function build() {
     if (random() < 0.55) fir(a, b, between(0.7, 1.5)); else if (random() < 0.7) tree(a, b, between(0.9, 1.7)); else near(a, b)('stone', new DodecahedronGeometry(between(0.3, 0.8), 0), pick(STONE), [0, 0.15, 0], [random() * 3, 0, 0]);
   }
   // Ponds catch the moon.
-  for (const [a, b, r] of PONDS) near(a, b)('water', new CylinderGeometry(r, r, 0.1, 24), '#1a1c1e', [0, 0.32, 0], [0, 0, 0], [1.25, 1, 0.8]);
+  for (const [a, b, r] of PONDS) near(a, b)('water', new CylinderGeometry(r, r, 0.1, 24), other?.SNOW ? '#8ea6c6' : '#1a1c1e', [0, 0.32, 0], [0, 0, 0], [1.25, 1, 0.8]);
 }
 
 function ground() {
@@ -331,6 +333,7 @@ function ground() {
     c.set(FIELDS[(row * 2 + column) % 5]);
     const road = toRoadQuick(x, z);
     if (road < 1.9) c.lerp(PATH, Math.min(1, (1.9 - road) * 1.2));
+    if (other?.SNOW) { c.lerp(FROST, road < 1.9 ? 0.25 : other.SNOW * (0.8 + 0.2 * Math.sin(x * 0.7 + z * 0.5))).toArray(color.array, i * 3); continue; }
     const [bx, bz] = PLACES['the-bell'] ?? PLACES['black-smoke'];
     c.lerp(FROST, 0.62 * Math.max(0, 1 - Math.hypot((x - bx) / 13, (z - bz + 2) / 9)) ** 0.6 * (0.8 + 0.2 * Math.sin(x * 3 + z * 2)));
     c.toArray(color.array, i * 3);
@@ -361,7 +364,7 @@ async function draw() {
   ground(); build(); pile.build(kit, scene);
   const { getModel } = await loadModels(() => {});
   const dress = (base) => { const m = base.clone(); m.emissiveIntensity = won ? 5 : 0.6; if (!won) m.emissive?.set('#6d7fb8'); return m; };
-  if (!mill) {
+  if (!other) {
     const [tx, tz] = PLACES['tool-yard'], shed = place(getModel('shed', dress), 7.6, tx, tz - 3.6, 0.1);
     shed.position.y = heightAt(tx, tz - 3.6); scene.add(shed);
     // Old Major's skull hangs outside the long barn.

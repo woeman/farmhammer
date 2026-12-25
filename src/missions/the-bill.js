@@ -15,14 +15,14 @@ const terrain = readPlan(`
   . . ^ ^ . . .
   . . . . . . .`);
 const MILL = cellAt(2, 8), STONES = [[2, 5], [4, 5], [3, 5]];
-const COST = 4, SHIFT_AT = 10, SHIFT = [['navvy', 0, 2], ['chainman', 6, 2]], TRACTORS = 2;
+const COST = 4, SHIFT_AT = 10, SHIFT = [['navvy', 0, 2], ['clerk', 6, 2]], TRACTORS = 2;
 const slateOf = (state) => state.units.find((u) => u.kind === 'slate');
 
 export const THE_BILL = {
   id: 'the-bill',
   terrain,
-  start: [['quill', 3, 6], ['tallow', 3, 8], ['nettle', 1, 7], ['marrow', 4, 7], ['slate', 3, 0], ['tractor', 3, 2], ['navvy', 1, 1], ['clerk', 4, 1]],
-  waves: [{ round: 2, units: [['tractor', 1, 0], ['surveyor', 5, 0]] }],
+  start: [['quill', 3, 6], ['tallow', 3, 8], ['nettle', 1, 7], ['marrow', 4, 7], ['slate', 3, 0], ['tractor', 3, 2]],
+  waves: [{ round: 2, units: [['navvy', 5, 0], ['clerk', 1, 0]] }, { round: 3, units: [['tractor', 1, 0]] }],
   props: ({ stone }) => STONES.slice(0, stone).map((at) => ['stone', ...at]),
   light: { plan: true, lamps: true },
   squad: { fixed: ['quill', 'tallow'], choose: 2, from: ['nettle', 'pockets', 'clarion', 'marrow'], suggest: ['nettle', 'marrow'], note: 'Boxer is asleep.', places: [[3, 6], [3, 8], [1, 7], [4, 7]] },
@@ -60,6 +60,7 @@ export const THE_BILL = {
       ['Costs, not fear.', 'Panic does nothing to her. Each tractor that stops takes 4 off her Nerve.'],
       ['Second shift.', 'The first time she falls below 10 Nerve, two more men come from the sides.'],
     ],
+    cast: ['quill', 'tallow', 'slate'], castAfter: ['quill', 'tallow', 'gilt', 'hasp'],
     before: [
       'Morning, and thin sun. Quill hasn\'t slept. She is up the mill with a pot of glue and a great deal of rope. Tallow is holding the ladder.',
       ['Tallow', 'Come down and eat something.'],
@@ -82,11 +83,13 @@ export const THE_BILL = {
       { on: (e, s, u) => e.type === 'hurt' && u?.kind === 'slate' && e.hp > 0 && e.hp < 5, say: ['Director Slate', 'This hill is becoming very poor value.'] },
       { on: (e) => e.type === 'over' && e.result === 'won', say: ['Director Slate', 'No. It doesn\'t add up any more. Good day to you.'] },
     ],
-    after: ({ farm }) => [
+    after: [
       'Slate closes the folder, puts the cap back on her pen, and walks down the hill. At the bottom, she thinks nobody can see her, and she runs.',
       'Quill pulls out the last peg. The sails catch. The mill groans, leans, and turns.',
       ['Quill', 'There. There! Oh, look at it. Everybody, look!'],
       'Windows light up all the way down the hill. The light is a little paler than it was. Everyone is too happy to say so.',
+    ],
+    epilogue: [{ place: 'barn-awake', cast: ['quill', 'gilt', 'tallow', 'hasp'], stand: [[3, 6], [2, 7], [4, 7], [3, 8]], scene: ({ farm }) => [
       'The long barn, that evening. Everyone is here but Boxer, who is asleep. The bucket is on the floor. Quill stands beside it, still covered in glue.',
       ['Augusta Gilt', 'I don\'t like this any more than you do. We\'ll ask what happened, and that\'s all.'],
       ['Tattle', 'Question the first! Did Quill open the sluice without asking?'],
@@ -114,10 +117,14 @@ export const THE_BILL = {
       ['Quill', 'I don\'t remember that rule.'],
       ['Hasp', 'It\'s quite a new page.'],
       ['Augusta Gilt', '...Then I suppose that\'s what it says. Quill, I\'m so sorry. Take whatever you need.'],
-    ],
-    /** The Walk comes next, and then this. See src/ui/walk.js. */
-    walk: true,
-    last: [
+    ] },
+    { walk: true }, // See ui/walk.js.
+    { place: 'barn-awake', cast: ['boxer', 'tallow'], stand: [[3, 6], [4, 7]], lying: ['boxer'], scene: [
+      'In the barn, Boxer wakes up.',
+      ['Boxer', 'Did everyone get back?'],
+      'Tallow opens her mouth. She looks at him, and shuts it again.',
+    ] },
+    { place: 'farmhouse-snow', cast: ['gilt', 'tallow', 'hasp'], stand: [[3, 6], [2, 7], [4, 7]], scene: [
       'The next morning. The mill turns. Tattle is on the roof with the news.',
       ['Tattle', 'Good morning, Coldharrow! The mill is mended! All sixty-three of us are well!'],
       ['Tallow', 'Sixty-two.'],
@@ -126,7 +133,7 @@ export const THE_BILL = {
       ['Augusta Gilt', 'Come and see me any time. Just knock.'],
       'The door closes. Upstairs, a lamp goes on. In the barn, the skull in its lantern turns, very slightly, to look at the house.',
       'END OF CAMPAIGN 2',
-    ],
+    ] }],
     glimpse: 'A road in the snow, seen from the trees. A goose is walking along it with a scarf on. Between the trunks, other animals are watching her. One of them holds up a lamp. It is amber.',
     won: ['The mill turns', 'Slate has gone, and nobody owes anybody anything. The light is on in every window.'],
     lost: { '': ['Back to the barn', 'Slate makes a small note in the margin. She will be here all day, and so will the hill.'] },
