@@ -1,7 +1,7 @@
 // The Thunderplough: the bell that wakes it, its four levers, its Strain, and the chains men
 // hook on its legs. It is never a unit. While Boxer drives it, his Grit is what keeps it going.
 import { DIRECTIONS, around, cellAt, distance, linesBetween, spot, step, within } from './hex.js';
-import { propAt, standing } from './company.js';
+import { PROPS, propAt, standing } from './company.js';
 import { ROSTER } from './roster.js';
 import { sheet } from './units.js';
 
@@ -47,7 +47,7 @@ export function driveLine(state, direction) {
   const { machine } = state, line = [machine.cell];
   while (line.length <= LONGEST - machine.chains.length) {
     const next = step(line.at(-1), direction);
-    if (next === null || around(next).length < 6 || footprint(next).some((c) => state.terrain[c] === 'dark' || propAt(state, c)?.kind === 'mill')) break;
+    if (next === null || around(next).length < 6 || footprint(next).some((c) => state.terrain[c] === 'dark' || PROPS[propAt(state, c)?.kind]?.stays)) break;
     line.push(next);
   }
   return line;
@@ -155,7 +155,8 @@ export function toll(state, { say, join }, rung = false) {
   }
   // The lantern stays with the squad on foot.
   const keeper = state.units.find((u) => u.id === state.lantern.carrier);
-  if (!keeper || keeper.out) {
+  // Where Gilt has the skull, there is no lantern to keep.
+  if ((state.lantern.carrier || state.lantern.cell !== null) && (!keeper || keeper.out)) {
     const next = state.units.find((u) => u.kind === 'tallow') ?? present(state).find((u) => !isHuman(u));
     state.lantern = { carrier: next.id, cell: null };
     say('lantern', { unit: next.id });

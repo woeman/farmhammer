@@ -154,21 +154,25 @@ export const THE_NEW_MASTERS = {
       id: 'the-amber-wood', name: 'The Amber Wood', when: 'Three nights later', pin: [30.4, 50.2],
       about: 'In the wood there is a lamp that has been amber for three generations, because nobody has ever kept it.',
       squad: 'Quill and 3 you choose, without Boxer', goal: 'Light 4 lamp posts', extra: 'All four heroes carry the lamp',
+      extraMet: ({ lamp }) => lamp?.held.length === 4, built: true,
     },
     {
       id: 'the-open-gate', name: 'The Open Gate', when: 'A week later, before dawn', pin: [71.4, 42.4],
       about: 'Last autumn they held this gate against the world. Now they are outside it, and Boxer thinks they should knock.',
       squad: 'Boxer and 3 you choose', goal: 'Open the gate from inside', extra: 'Win with Boxer above 6 Grit',
+      extraMet: ({ goal }) => goal.grit > 6, built: true,
     },
     {
       id: 'the-last-furrow', name: 'The Last Furrow', when: 'That night', pin: [32.8, 35.1],
       about: 'Every light on the farm has been drawn into one house. To let it out, somebody has to plough.',
       squad: 'Boxer in the harness, and 3 you choose', goal: 'Drive a furrow through 4 mains', extra: 'No round ends with Strain above 5',
+      extraMet: ({ eased }) => eased, built: true,
     },
     {
       id: 'the-farmhouse', name: 'The Farmhouse', when: 'Just before sunrise', pin: [56.7, 21.6],
       about: 'Two people in good grey coats are signing a piece of paper about somewhere neither of them has ever swept.',
       squad: 'Tallow, Boxer and 2 you choose', goal: 'Make both masters leave', extra: 'Take back the lantern first',
+      extraMet: ({ goal }) => goal.taken, built: true,
     },
   ],
 };

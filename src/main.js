@@ -456,7 +456,7 @@ async function playBack(events) {
 
 async function finish() {
   const now = game, won = state.over === 'won', { mission } = state, words = wordsFor(mission);
-  const result = { rounds: state.round, standing: active(state, 'fold').length, down: state.units.filter((u) => sideOf(u) === 'fold' && u.out).length, goal: state.goal, eased: state.machine?.strained === false, kept: hooks(state).kept?.(state) };
+  const result = { rounds: state.round, standing: active(state, 'fold').length, down: state.units.filter((u) => sideOf(u) === 'fold' && u.out).length, goal: state.goal, eased: state.machine?.strained === false, lamp: state.lantern, kept: hooks(state).kept?.(state) };
   saved.set('battle', null);
   justWon = won && campaign.win(mission, result) ? mission : null;
   clear();

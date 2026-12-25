@@ -5,11 +5,13 @@ import { COLS, DIRECTIONS, around, cellAt, distance, linesBetween, setRows, step
 import { BLAST, canSmash, chargeCells, chargeNear, detonate, hitProp, inBlast, overtime, propAt, setOut, smashCause } from './company.js';
 import { batterDamage, bellDue, besideMachine, canBatter, canPull, canRing, driveLine, dropChains, endMachineRound, hookChain, isUnderMachine, nearestFree, pull, strain, toll } from './machine.js';
 import { MISSIONS } from './missions.js';
+import { canHand, firstBearer, passTo } from './lamp.js';
 import { ROSTER } from './roster.js';
 import { active, find, sheet, sideOf, unitAt } from './units.js';
 import { fitsFrom } from './grafts.js';
 
 export { active, find, sheet, sideOf, unitAt };
+export { bearer, canHand, hasLamp, handsFor, lampSpent } from './lamp.js';
 export { BLAST, PROPS, blastCells, canSmash, chargeNear, inBlast, propAt, standing } from './company.js';
 
 export const SAVE_VERSION = 3;
@@ -50,14 +52,16 @@ const keeper = (units, light, skull) => (light === null || !skull ? null : (unit
  * `farm` is what earlier missions left: { plan: 'share' | 'store' | null, stone, beams, legs, grafts }.
  */
 export function createBattle(id = 'tool-yard', start = MISSIONS[id].start, farm = null) {
-  const { terrain, waves = [], bell = null, goal = null, light = 2, skull = true, props = [], worn = {} } = MISSIONS[id];
+  const { terrain, waves = [], bell = null, goal = null, light = 2, skull = true, lamp, props = [], worn = {}, rules } = MISSIONS[id];
   farm = { ...FARM, ...farm };
   const suit = (part) => (typeof part === 'function' ? part(farm) : part); // Some parts of a mission depend on what the farm has.
   const fits = fitsFrom(farm.grafts, worn);
   const count = {};
   const units = start.map(([kind, col, row, own]) => muster(kind, cellAt(col, row), count[kind] = (count[kind] ?? 0) + 1, fits[kind], own));
-  const state = { version: SAVE_VERSION, mission: id, round: 1, turn: 'fold', ...startLight(light, farm), farm, dreamed: false, terrain: [...terrain], barricades: [], props: setOut(suit(props), cellAt), charges: [], waves, bell: suit(bell), machine: null, lantern: { carrier: keeper(units, light, skull), cell: null }, units, goal: structuredClone(goal), over: null, why: null };
+  const state = { version: SAVE_VERSION, mission: id, round: 1, turn: 'fold', ...startLight(light, farm), farm, dreamed: false, terrain: [...terrain], barricades: [], props: setOut(suit(props), cellAt), charges: [], waves, bell: suit(bell), machine: null, lantern: lamp === undefined ? { carrier: keeper(units, light, skull), cell: null } : firstBearer(units, lamp), units, goal: structuredClone(goal), over: null, why: null };
   useBoard(state);
+  // Some battles have already begun when the player arrives, so the mission has the first word.
+  if (rules?.setUp) opening(state, rules);
   return state;
 }
 
@@ -173,7 +177,7 @@ export function damage(state, unit, target, { bonus = null } = {}) {
   if (sideOf(unit) === 'humans' && target.marked) add('Marked', 1);
   if (bonus) add(...bonus);
   const trench = sideOf(target) === 'fold' && terrainAt(state, target.cell) === 'trench' && distance(unit.cell, target.cell) > 1;
-  if (trench) add('Trench', -COVER); else if (sight(state, unit.cell, target.cell, sheet(unit).lobs).cover) add('Cover', -COVER);
+  if (trench) add('Trench', -COVER); else if (!sheet(unit).sharp && sight(state, unit.cell, target.cell, sheet(unit).lobs).cover) add('Cover', -COVER);
   add('Guard', -guard);
   if (target.braced) add('Lean on Me', -2);
   if (sheet(target).blinkers && !target.struck) add('Blinkers', -2);
@@ -239,7 +243,7 @@ export const layCells = (state, unit, from = unit.cell) => (sheet(unit).lays ? c
 /** Every human that Curdle would catch if it landed on this hex. */
 const curdled = (state, cell) => active(state, 'humans').filter((u) => distance(u.cell, cell) <= 1);
 
-export const canDream = (state) => state.turn === 'fold' && !state.over && !state.dreamed && state.light >= DREAM_COST && Boolean(state.lantern.carrier);
+export const canDream = (state) => hasSkull(state) && state.turn === 'fold' && !state.over && !state.dreamed && state.light >= DREAM_COST && Boolean(state.lantern.carrier);
 
 /** Every cell a unit could hit next turn, for showing its threat. Friends in the way may move first. */
 export function threat(state, unit) {
@@ -278,6 +282,7 @@ export function danger(state, hero, cells) {
  *   { type: 'dream' }                   { type: 'end' }
  *   { type: 'use', unit, job }          does a job from jobsFor, such as pulling a pin. Without `job`, the first
  *   { type: 'store' }                   opens the farm's store of Light
+ *   { type: 'hand', to }                the hero with Damson's lamp hands it to the ally next to them. See lamp.js
  * for the Company:
  *   { type: 'lay', unit, cell }         { type: 'smash', unit, prop }
  *   { type: 'meddle', unit }            does whatever the mission lets its humans do, such as throwing a beam off
@@ -288,6 +293,14 @@ export function danger(state, hero, cells) {
  *   { type: 'ring' }
  */
 export function act(before, action) {
+  return change(before, action.type, (plays) => plays[action.type](), action);
+}
+/** Lets a mission arrange its first moments. Nobody has seen anything yet, so what happened is not kept. */
+function opening(state, rules) {
+  Object.assign(state, change(state, 'opening', (_, tell, next) => rules.setUp(next, tell)).state);
+}
+
+function change(before, name, doing, action = { type: name }) {
   useBoard(before);
   const state = structuredClone(before);
   const events = [];
@@ -303,9 +316,11 @@ export function act(before, action) {
   const spend = (cost) => { must(state.light >= cost, 'not enough Light'); state.light -= cost; say('light', { value: state.light }); };
   const pickUp = (unit) => {
     if (sideOf(unit) !== 'fold' || state.lantern.cell !== unit.cell) return;
-    state.lantern = { carrier: unit.id, cell: null };
+    takeLantern(unit);
     say('lantern', { unit: unit.id });
   };
+  /** Damson's lamp warms everyone the first time they hold it. The skull never did. */
+  const takeLantern = (unit) => { if (passTo(state, unit.id)) gainLight(1); };
 
   /** Takes Nerve or Grit away from several units at once, then settles who runs and who panics. */
   const hurt = (hits, cause, by = null) => {
@@ -315,7 +330,10 @@ export function act(before, action) {
       if (unit.out || unit.hp <= 0) return;
       unit.hp = Math.max(own.unfallen && sideOf(unit) === 'fold' ? 1 : 0, unit.hp - amount);
       say('hurt', { unit: unit.id, amount, hp: unit.hp, cause: why });
-      if (unit.hp === 0) running.push(unit);
+      // Two who share one Nerve lose it together.
+      const partner = sheet(unit).shares && active(state).find((u) => u.id !== unit.id && sheet(u).shares === sheet(unit).shares);
+      if (partner) { partner.hp = unit.hp; say('shared', { unit: partner.id, hp: unit.hp }); }
+      for (const spent of [unit, partner]) if (spent && spent.hp === 0) running.push(spent);
     };
     for (const hit of hits) lose(hit, cause);
     while (running.length) {
@@ -324,7 +342,7 @@ export function act(before, action) {
       if (sideOf(unit) === 'fold') {
         say('down', { unit: unit.id });
         if (state.lantern.carrier === unit.id) {
-          state.lantern = { carrier: null, cell: unit.cell };
+          Object.assign(state.lantern, { carrier: null, cell: unit.cell });
           say('lantern', { cell: unit.cell });
         }
         continue;
@@ -456,9 +474,17 @@ export function act(before, action) {
       state.charges = state.charges.filter((c) => c.cell !== cell);
       say('fuse', { unit: unit.id, cell });
     },
+    hand() {
+      must(canHand(state, action.to), 'nobody there to hand it to');
+      const from = state.lantern.carrier, to = find(state, action.to);
+      state.lantern.round = state.round;
+      say('hand', { unit: to.id, from, first: !state.lantern.held.includes(to.id), count: new Set([...state.lantern.held, to.id]).size });
+      takeLantern(to);
+    },
     store() {
       must(canOpenStore(state), 'the store is not there to open');
       state.store = 'spent';
+      if (own.openStore) { say('store', { value: state.light }); own.openStore(state, tell); return; }
       state.light += state.gives ?? STORE;
       say('store', { value: state.light });
       say('light', { value: state.light });
@@ -498,6 +524,7 @@ export function act(before, action) {
       } else if (signature.id === 'barricade') {
         state.barricades.push(action.cell);
         say('build', { cell: action.cell });
+        if (sheet(unit).warms) for (const u of active(state, 'fold')) if (distance(u.cell, action.cell) === 1) heal(u, sheet(unit).warms);
         if (state.barricades.length > BARRICADES) say('clear', { cell: state.barricades.shift() });
       } else if (signature.id === 'braces') {
         const target = unitAt(state, action.cell), { total, parts } = damage(state, unit, target);
@@ -602,8 +629,8 @@ export function act(before, action) {
     if (amount) say('heal', { unit: unit.id, amount, hp: unit.hp });
   }
 
-  must(plays[action.type], 'unknown action');
-  plays[action.type]();
+  must(name === 'opening' || plays[name], 'unknown action');
+  doing(plays, tell, state);
   if (!state.over) own.settle?.(state, tell);
   return { state, events };
 }
