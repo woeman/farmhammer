@@ -127,6 +127,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       actor.turn = actor.wanted;
       actor.ring.visible = false;
       if (state.lying?.includes(unit.kind)) actor.lie();
+      if (state.over === 'won') actor.wideAwake();
     }
   }
 

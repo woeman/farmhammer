@@ -108,6 +108,7 @@ export const THE_COUNT = {
       ['Hit hard or not at all.', 'One who wakes from a single hit goes home quietly. One who doesn\'t will shout.'],
     ],
     cast: ['pockets', 'tallow', 'hasp'],
+    stand: [[4, 8], [4, 6], [3, 8]], // Clear of the tables.
     before: [
       'Under the kitchen window. Upstairs, glasses clink. Tallow is very quiet, which is not like her.',
       ['Pockets', 'In, look, out. I know this house. I\'ve been in every wall of it.'],
