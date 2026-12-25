@@ -1,21 +1,40 @@
-// What the player has won so far. Nothing here touches the page, so it runs in tests.
-import { CAMPAIGN } from './missions.js';
+// What the player has won so far, in every campaign. Nothing here touches the page, so it runs in tests.
+import { GRAFTS } from '../battle/grafts.js';
+import { CAMPAIGN, CAMPAIGNS, campaignOf } from './missions.js';
 
 const VERSION = 1;
-export const fresh = () => ({ version: VERSION, won: {} });
+/** What campaign 2 leaves for its later battles, and how much of each there can be. */
+const SAVED = { stone: 3, beams: 6, legs: 3 };
+const PLANS = ['share', 'store'];
+const bare = () => ({ plan: null, stone: null, beams: null, legs: null });
+/**
+ * won:   mission id -> its best result, for all campaigns together
+ * farm:  the farm's plan for the mill's light, and the most the player has saved for the mill
+ * ahead: campaigns opened before the one in front was finished
+ * at:    the campaign the map shows
+ */
+export const fresh = () => ({ version: VERSION, won: {}, farm: bare(), ahead: [], at: CAMPAIGN.id });
 
 /** Turns whatever was saved into progress that is safe to use. */
 export function restore(saved) {
   if (saved?.version !== VERSION || typeof saved.won !== 'object' || !saved.won) return fresh();
-  const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : null);
+  const whole = (n) => (Number.isInteger(n) && n >= 0 ? n : null), known = (id) => CAMPAIGNS.some((c) => c.id === id);
   return {
     version: VERSION,
     won: Object.fromEntries(Object.entries(saved.won).filter(([, r]) => r && typeof r === 'object').map(([id, r]) => [id, { rounds: whole(r.rounds), standing: whole(r.standing), extra: r.extra === true }])),
+    farm: {
+      plan: PLANS.includes(saved.farm?.plan) ? saved.farm.plan : null,
+      ...Object.fromEntries(Object.entries(SAVED).map(([key, most]) => { const n = whole(saved.farm?.[key]); return [key, n === null ? null : Math.min(most, n)]; })),
+    },
+    ahead: Array.isArray(saved.ahead) ? saved.ahead.filter(known) : [],
+    at: known(saved.at) ? saved.at : CAMPAIGN.id,
   };
 }
 
+const missionsWith = (id) => (campaignOf(id) ?? CAMPAIGN).missions;
+
 /** `won`, `open` to play, `locked` behind an earlier battle, or `coming` when it isn't built yet. */
-export function statusOf(progress, id, missions = CAMPAIGN.missions) {
+export function statusOf(progress, id, missions = missionsWith(id)) {
   const at = missions.findIndex((m) => m.id === id);
   if (progress.won[id]) return 'won';
   if (!missions[at].built) return 'coming';
@@ -23,13 +42,42 @@ export function statusOf(progress, id, missions = CAMPAIGN.missions) {
   return missions.slice(0, at).every((m) => !m.built || progress.won[m.id]) ? 'open' : 'locked';
 }
 
+/** Whether every battle that can be played in a campaign is won. */
+export const finished = (progress, { missions }) => missions.every((m) => !m.built || progress.won[m.id]);
+
+/** `open` to play, `locked` behind the campaign before it, or `coming` when nothing in it is built. */
+export function campaignStatus(progress, campaign, campaigns = CAMPAIGNS) {
+  if (!campaign.missions.some((m) => m.built)) return 'coming';
+  const before = campaigns[campaigns.indexOf(campaign) - 1];
+  const begun = campaign.missions.some((m) => progress.won[m.id]);
+  return !before || begun || progress.ahead.includes(campaign.id) || finished(progress, before) ? 'open' : 'locked';
+}
+
 /** Progress after a win. It keeps the best of each result, since a mission can be played again. */
-export function recordWin(progress, id, battle, missions = CAMPAIGN.missions) {
-  const { rounds, standing } = battle, before = progress.won[id], extra = Boolean(missions.find((m) => m.id === id).extraMet?.(battle));
+export function recordWin(progress, id, battle, missions = missionsWith(id)) {
+  const { rounds, standing, kept = {} } = battle, before = progress.won[id], extra = Boolean(missions.find((m) => m.id === id).extraMet?.(battle));
   const result = before
     ? { rounds: Math.min(before.rounds ?? rounds, rounds), standing: Math.max(before.standing ?? 0, standing), extra: before.extra || extra }
     : { rounds, standing, extra };
-  return { ...progress, won: { ...progress.won, [id]: result } };
+  const farm = { ...progress.farm };
+  for (const [key, n] of Object.entries(kept)) if (key in SAVED) farm[key] = Math.max(farm[key] ?? 0, n);
+  return { ...progress, won: { ...progress.won, [id]: result }, farm };
+}
+
+/** The farm picks its plan once. It stays until the campaign is started again. */
+export const choosePlan = (progress, plan) => (progress.farm.plan || !PLANS.includes(plan) ? progress : { ...progress, farm: { ...progress.farm, plan } });
+
+/** Forgets one campaign, so that it can be played again from the start. */
+export function startOver(progress, campaign) {
+  const ids = new Set(campaign.missions.map((m) => m.id));
+  return { ...progress, won: Object.fromEntries(Object.entries(progress.won).filter(([id]) => !ids.has(id))), farm: ids.has('timber-road') ? bare() : progress.farm, ahead: [...new Set([...progress.ahead, campaign.id])] };
+}
+
+/** What the farm brings to a mission, for createBattle: its plan, what was saved, and the grafts found. Campaign 1 has none of it. */
+export function farmFor(progress, id) {
+  if (campaignOf(id) === CAMPAIGN) return null;
+  const known = Object.fromEntries(Object.entries(progress.farm).filter(([, v]) => v !== null));
+  return { ...known, grafts: Object.keys(GRAFTS).filter((mission) => progress.won[mission]) };
 }
 
 /** The mission to point the player at: the first they can play and haven't won, then the first still to come. */

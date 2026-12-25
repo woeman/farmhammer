@@ -10,6 +10,7 @@ import { pixelRatio } from '../render/pace.js';
 import { Actor } from './actors.js';
 import { createEffects } from './effects.js';
 import { Plough } from './plough.js';
+import { createProps } from './props.js';
 import { createSigns } from './signs.js';
 import { floorAt, makeBarricade, makeLantern, setGround } from './yard.js';
 
@@ -48,7 +49,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   /** Calls `step` with 0 to 1 over `ms`, and resolves at the end. */
   const tween = (ms, step) => new Promise((done) => tweens.add({ age: 0, ms, step, done }));
   const wait = (ms) => tween(ms, () => {});
-  const effects = createEffects(scene, textures.puff, tween), signs = createSigns(scene, kit);
+  const effects = createEffects(scene, textures.puff, tween), signs = createSigns(scene, kit), props = createProps(scene, kit);
   const syncSigns = (state) => signs.sync(hooks(state).signs?.(state) ?? [], (id) => actors.get(id).lean);
 
   /* ---------- Marked hexes ---------- */
@@ -117,6 +118,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   /** Everyone looks at the player, for the title screen and for scenes. */
   function pose(state) {
     signs.clear();
+    props.clear();
     for (const unit of active(state)) {
       const actor = actors.get(unit.id);
       actor.face(sideOf(unit) === 'fold' ? 0.17 + actor.root.position.x * -0.1 : 0.2);
@@ -165,6 +167,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     for (const id of state.machine?.chains ?? []) plough.hook(id, actors.get(id));
     signs.clear();
     syncSigns(state);
+    props.sync(state);
     state.barricades.forEach(addBarricade);
     hangLantern(state);
     turnToFoes(state);
@@ -195,6 +198,21 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     const path = [];
     for (let at = back.get(from) ?? null; at !== null; at = back.get(at)) path.push(step(at));
     return [...path, ...points.map(([x, z, y = 0.02]) => [x, y, z])];
+  }
+
+  /** A tractor's boiler gives out, and its driver climbs down and leaves on foot. */
+  async function breakDown(actor, state, cell) {
+    const { x, y, z } = actor.root.position;
+    for (const i of [0, 1, 2]) wait(i * 260).then(() => effects.motes(x, y + 1.4 - i * 0.3, z, 26, [0.9, 0.9, 0.95]));
+    effects.sparks(x, y + 1, z, 30, [3, 1.8, 0.6]);
+    if (!calm.matches) shake = 1;
+    actor.stop();
+    await wait(300);
+    const driver = new Actor(kit, { id: `${actor.id}-driver`, kind: 'navvy' }, 'humans', tween);
+    driver.root.position.set(x + 0.7, y, z);
+    scene.add(driver.root);
+    driver.runAway(wayOut(state, cell), scene).then(() => { driver.root.removeFromParent(); driver.arm.removeFromParent(); });
+    await wait(380);
   }
 
   /** A fallen hero gets up again when the machine wakes. */
@@ -257,7 +275,9 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     async clear({ cell }) { effects.dust(...['x', 'z'].map((k) => spot(cell)[k]), 14); dropBarricade(cell); },
     async run({ unit }, state) {
       const actor = actors.get(unit);
-      const way = wayOut(state, find(state, unit).cell), wall = actor.kind === 'thrale' ? way.length - (place.beyond ?? 0) : null;
+      const cell = find(state, unit).cell;
+      if (actor.wheels) return breakDown(actor, state, cell);
+      const way = wayOut(state, cell), wall = actor.kind === 'thrale' ? way.length - (place.beyond ?? 0) : null;
       actor.runAway(way, scene, wall);
       await wait(380);
     },
@@ -309,6 +329,92 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       effects.sparks(x, 0.8, z, 16);
       syncSigns(state);
       if (left) await wait(260); else { if (!calm.matches) shake = 1; effects.dust(x, z, 20); await signs.collapse(tween); }
+    },
+    /* The Improvement Company */
+    async lay({ unit, cell }) {
+      const actor = actors.get(unit), { x, z } = spot(cell);
+      actor.faceTo(x, z);
+      await actor.strike(false);
+      const charge = props.lay(cell), { y } = charge.position;
+      await tween(240, (t) => { charge.position.y = y + (1 - t) ** 2 * 1.2; });
+      effects.sparks(x + 0.2, y + 1, z, 10);
+      await wait(200);
+    },
+    async fuse({ unit, cell }) {
+      const { x, z } = spot(cell);
+      actors.get(unit).faceTo(x, z);
+      actors.get(unit).bounce(0.3);
+      props.lift(cell);
+      effects.motes(x, floorAt(cell) + 0.5, z, 22, [1.2, 1.3, 1.6]);
+      await wait(280);
+    },
+    async blast({ cell }) {
+      const { x, z } = spot(cell), y = floorAt(cell);
+      props.lift(cell);
+      if (!calm.matches) shake = 1.8;
+      effects.sparks(x, y + 0.5, z, 60, [6, 2.8, 0.8]);
+      effects.dust(x, z, 30);
+      effects.motes(x, y + 0.4, z, 30, [0.9, 0.8, 0.7]);
+      effects.ring(x, y + 0.06, z, 2.9, 420, '#ff8a3e');
+      surgeOnce(500, 0.5);
+      await wait(260);
+    },
+    async crack({ prop }, state) {
+      const thing = state.props.find((p) => p.id === prop), { x, z } = spot(thing.cell);
+      effects.sparks(x, 0.9, z, 20, [2.6, 2.4, 2]);
+      effects.dust(x, z, 18);
+      props.set(thing);
+      await wait(200);
+    },
+    async break({ cell }) {
+      const { x, z } = spot(cell);
+      jar(1.4);
+      effects.dust(x, z, 34);
+      effects.motes(x, 0.6, z, 26, [1.4, 1.3, 1.15]);
+      await wait(420);
+    },
+    async smash({ unit, prop }, state) {
+      const actor = actors.get(unit), { x, z } = spot(state.props.find((p) => p.id === prop).cell);
+      actor.faceTo(x, z);
+      await wait(120);
+      await actor.strike(false);
+      jar(1);
+    },
+    async overtime({ unit }) { const p = actors.get(unit).root.position; actors.get(unit).bounce(0.2); await effects.ring(p.x, p.y + 0.06, p.z, 4, 460, '#cfe0ff'); },
+    async mark({ unit }) { const p = actors.get(unit).root.position; await effects.ring(p.x, p.y + 0.06, p.z, 1.3, 380, '#ff6a4a'); },
+    async hitch({ unit }) { const p = chest(actors.get(unit)); effects.sparks(p.x, p.y - 0.5, p.z, 16, [3, 3.4, 4.6]); await wait(220); },
+    async store() {
+      const p = lantern.swing.getWorldPosition(new Vector3());
+      surgeOnce(1100, 0.8);
+      effects.motes(p.x, p.y - 1.4, p.z, 44);
+      await effects.ring(p.x, 0.3, p.z, 5, 620);
+    },
+    async stake({ unit, cell }, state) {
+      const { x, z } = spot(cell);
+      actors.get(unit).faceTo(x, z);
+      actors.get(unit).bounce(0.35);
+      await wait(180);
+      syncSigns(state);
+      effects.dust(x, z, 16);
+      effects.motes(x, floorAt(cell) + 0.4, z, 18, [1.6, 2.6, 2]);
+      await wait(260);
+    },
+    async sunrise() { await wait(500); },
+    async beam({ unit }, state) {
+      const actor = actors.get(unit), wagon = signs.get('timber').position;
+      actor.faceTo(wagon.x, wagon.z);
+      await actor.strike(false);
+      syncSigns(state);
+      effects.dust((actor.root.position.x + wagon.x) / 2, (actor.root.position.z + wagon.z) / 2, 24);
+      jar(0.6);
+      await wait(260);
+    },
+    async haul({ unit, hauls }, state) {
+      actors.get(unit).bounce(0.16);
+      await signs.haul(hauls, tween);
+      syncSigns(state);
+      const { x, z } = signs.get('cap').position;
+      if (hauls === state.goal.hauls && state.over) { jar(1); effects.sparks(x, 4, z, 40); effects.motes(x, 1, z, 60); surgeOnce(2200, 1); await effects.ring(x, 0.4, z, 14, 1200); }
     },
     async dig({ unit, by, wheel, found }) {
       const actor = actors.get(unit), pit = signs.get('pit').position;
@@ -726,6 +832,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     if (plough?.root.visible) { plough.update(time, engine); look.furnace.position.copy(plough.point(0, 2.2, 3.6)); }
     effects.update(dt);
     signs.update(time);
+    props.update(time);
     if (chase !== null) { pan.z += (chase - pan.z) * (1 - Math.exp(-dt / 160)); if (Math.abs(chase - pan.z) < 0.02) chase = null; }
     look.update(time, surge);
     place?.tick?.(dt, time);
