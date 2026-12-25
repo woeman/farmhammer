@@ -1,4 +1,4 @@
-// Makes the close-up ground pictures in assets/surfaces: wet cobbles, trodden mud and rough stone. All of it is worked out here, from noise.
+// Makes the close-up ground pictures in assets/surfaces: wet cobbles, trodden mud, rough stone, grass and floorboards. All of it is worked out here, from noise.
 //   npm install --no-save sharp && node tools/make-surfaces.mjs
 // Each surface is two pictures that tile: its colour, and its shape (red and green lean the light, blue is height).
 import { mkdir, stat } from 'node:fs/promises';
@@ -40,6 +40,23 @@ function stones(x, y, n, jitter, seed) {
 }
 const blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 
+/** Blades lying every way over a tile, drawn from the lowest to the highest: [height, shade, own number] for each point. */
+function blades(size, count, seed) {
+  const map = Array.from({ length: size * size }, () => [0, 0.5, 0]);
+  for (let i = 0; i < count; i++) {
+    const own = (k) => hash(i, k, seed), x = own(1) * size, y = own(2) * size, long = size * (0.035 + own(3) * 0.055), turn = own(4) * 6.2832, bend = (own(5) - 0.5) * 1.6, rise = i / count;
+    for (let s = 0, a = turn, px = x, py = y; s < long; s++, a += bend / long, px += Math.cos(a), py += Math.sin(a)) {
+      const along = s / long, wide = (size / 512) * 2.1 * (1 - along) + 0.5;
+      for (let w = -Math.ceil(wide); w <= wide; w++) {
+        const qx = wrap(Math.round(px - Math.sin(a) * w), size), qy = wrap(Math.round(py + Math.cos(a) * w), size);
+        map[qy * size + qx] = [rise * 0.8 + along * 0.2 - Math.abs(w) * 0.03, 0.45 + rise * 0.4 + along * 0.25 - Math.abs(w) * 0.06, own(6)];
+      }
+    }
+  }
+  return map;
+}
+let lawn = null;
+
 const SURFACES = {
   cobbles: { size: 1024, lean: 9, at(x, y) {
     const wx = x + cloud(x, y, 6, 40, 3) * 0.012, wy = y + cloud(x, y, 6, 50, 3) * 0.012;
@@ -64,10 +81,25 @@ const SURFACES = {
     const stain = smooth(-0.1, 0.35, cloud(x, y, 3, 37, 4));
     return { height: 0.55 + big * 0.5 + fine * 0.22 - crack * 0.3, color: blend([188, 184, 176], [142, 146, 122], stain * 0.7).map((v) => v * (0.92 + big * 0.55 + fine * 0.4) * (1 - crack * 0.45)) };
   } },
+  grass: { size: 512, lean: 3.4, at(x, y) {
+    lawn ??= blades(512, 9000, 91);
+    const [height, shade, own] = lawn[Math.round(y * 512) * 512 + Math.round(x * 512)], big = cloud(x, y, 4, 93, 4);
+    return { height: height * 0.75 + big * 0.2 + 0.1, color: blend([150, 150, 120], [176, 164, 112], own).map((v) => v * (shade + big * 0.35)) };
+  } },
+  // Boards that run from left to right, six to a tile, with their joints in different places.
+  planks: { size: 512, lean: 4, at(x, y) {
+    const row = Math.floor(y * 6), across = y * 6 - row, start = hash(row, 1, 6), along = wrap(x + start, 1), own = hash(row, along < 0.55 ? 2 : 3, 6);
+    const end = Math.min(Math.abs(along - 0.55), along, 1 - along), side = Math.min(across, 1 - across) / 6;
+    const ring = noise(x, y, 6, 101) * 0.5, grain = Math.sin((across * 7 + ring * 5 + own * 9 + noise(x, y, 14, 105) * 0.7) * 6.28), fine = cloud(x, y * 1, 40, 111, 3);
+    const gap = Math.min(smooth(0.001, 0.007, side), smooth(0.001, 0.006, end)), nail = 1 - smooth(0.003, 0.006, Math.hypot(end - 0.016, Math.min(Math.abs(across - 0.22), Math.abs(across - 0.78)) / 6));
+    const wear = 0.82 + own * 0.3 + grain * 0.07 + fine * 0.3 + cloud(x, y, 3, 121, 4) * 0.3;
+    return { height: (0.55 + own * 0.12 + grain * 0.045 + fine * 0.16 + (0.5 - Math.abs(across - 0.5)) * 0.12) * gap - nail * 0.2, color: blend([22, 16, 12], [150, 124, 92].map((v) => v * wear * (1 - nail * 0.7)), gap) };
+  } },
 };
 
 await mkdir('assets/surfaces', { recursive: true });
-for (const [name, { size, lean, at }] of Object.entries(SURFACES)) {
+const wanted = process.argv.slice(2); // Name some to make only those.
+for (const [name, { size, lean, at }] of Object.entries(SURFACES).filter(([one]) => !wanted.length || wanted.includes(one))) {
   const heights = new Float32Array(size * size), color = Buffer.alloc(size * size * 3), shape = Buffer.alloc(size * size * 3);
   for (let y = 0, i = 0; y < size; y++) for (let x = 0; x < size; x++, i++) {
     const p = at(x / size, y / size);
@@ -79,6 +111,8 @@ for (const [name, { size, lean, at }] of Object.entries(SURFACES)) {
     const dx = ((h(x - 1, y) - h(x + 1, y)) * lean) / step, dy = ((h(x, y - 1) - h(x, y + 1)) * lean) / step, long = Math.hypot(dx, dy, 1);
     shape.set([127.5 + (dx / long) * 127, 127.5 + (dy / long) * 127, clamp(h(x, y)) * 255], i * 3);
   }
+  const mean = [0, 1, 2].map((k) => { let sum = 0; for (let i = k; i < color.length; i += 3) sum += (color[i] / 255) ** 2.2; return +(sum / (size * size)).toFixed(3); });
+  console.log(name, 'average colour, for floors.js:', mean);
   const raw = { raw: { width: size, height: size, channels: 3 } };
   await sharp(color, raw).webp({ quality: 74 }).toFile(`assets/surfaces/${name}-color.webp`);
   await sharp(shape, raw).webp({ quality: 80, smartSubsample: true }).toFile(`assets/surfaces/${name}-shape.webp`);

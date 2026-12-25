@@ -25,6 +25,7 @@
 //   sound        an effect from audio-list.js
 //   walk         { id: [[x, z], ...] }
 //   wait         milliseconds with nothing said, or longer after the words
+//   film         a filmed scene takes over until it is done: see scene/films. Anything else on the beat is for the film. A tap goes to its next shot
 import { ROSTER } from '../battle/roster.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -129,7 +130,24 @@ export function createPlay({ stage, sound, saved, scene }) {
     Object.entries(then).forEach(([id, deed]) => acting.deed(id, deed));
   }
 
+  /** What a film can do to the page. */
+  const card = $('#play-card'), shade = $('#play-shade');
+  const screen = {
+    say(text) { note.classList.toggle('shown', Boolean(text)); if (text) heard.textContent = note.textContent = text; },
+    card(words) { card.classList.toggle('shown', Boolean(words)); if (!words) return; const [name, line] = words; card.replaceChildren(...[['b', name], ['span', line]].map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: text }))); heard.textContent = words.join('. '); },
+    shade(color, k, ms) { shade.style.transition = ms ? `opacity ${ms}ms` : 'none'; shade.style.background = color; void shade.offsetWidth; shade.style.opacity = k; },
+    music: (level) => sound.dip(level, level < 0.5 ? 0.15 : 0.8),
+  };
+
   async function beat(b, over) {
+    if (b.film) {
+      clearSigns(); clearTalk();
+      title.classList.remove('shown'); note.classList.remove('shown');
+      $('#play').classList.add('film');
+      await stage.film(b.film, b, screen, { tapped: () => new Promise((done) => { tapped = done; }), skipped: () => !going });
+      $('#play').classList.remove('film');
+      return;
+    }
     const { who, say, to = spoke, shot, pose = {}, does = {}, looks = {}, turns = {}, prop, still, music, wait = 0 } = b;
     clearSigns();
     if (!say && !b.keep) clearTalk();
@@ -188,7 +206,7 @@ export function createPlay({ stage, sound, saved, scene }) {
       acting.enter(scene.stand, scene.homeward);
       let over = false;
       for (const b of scene.beats) { if (!going) break; await beat(b, over); over = Boolean(b.cut); }
-      if (going) {
+      if (going && scene.last) {
         on.textContent = scene.last;
         on.hidden = false;
         await new Promise((done) => { on.onclick = () => { sound.play('build'); done(); }; tapped = done; });

@@ -107,7 +107,7 @@ export const makeTextures = () => ({
 /** The close-up surfaces, from tools/make-surfaces.mjs: { cobblesColor, cobblesShape, ... }. */
 export async function loadSurfaces() {
   const loader = new TextureLoader(), out = {};
-  await Promise.all(['cobbles', 'mud', 'rock'].flatMap((name) => ['Color', 'Shape'].map(async (kind) => {
+  await Promise.all(['cobbles', 'mud', 'rock', 'grass', 'planks'].flatMap((name) => ['Color', 'Shape'].map(async (kind) => {
     const texture = await loader.loadAsync(`assets/surfaces/${name}-${kind.toLowerCase()}.webp`);
     texture.wrapS = texture.wrapT = RepeatWrapping;
     texture.flipY = false;

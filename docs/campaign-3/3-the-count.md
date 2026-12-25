@@ -43,18 +43,29 @@ Each takes one act from a hero next to it, in any order.
 
 ## Scene 1: before the battle
 
-*Under the kitchen window. Upstairs, glasses clink. Tallow is very quiet, which is not like her.*
+An acted scene, in `src/missions/intros-3.js`. Nearly all of it is whispered. Hasp comes in by the door that Pockets was about to pick.
 
-- **Pockets:** In, look, out. I know this house. I've been in every wall of it.
-- **Tallow:** The book will have his name in it. She said so. "If your name's in it, we'll come for you."
-- **Pockets:** Tallow. What if his name's crossed out?
-- **Tallow:** Then I'll want to see the handwriting.
+*The scullery, that night. Upstairs, glasses clink.*
 
-*The scullery door opens before Pockets has touched it. Hasp is on the other side with a very small candle.*
-
-- **Hasp:** Good evening. I'm on my rounds. I shall be going the other way.
-- **Pockets:** Why?
-- **Hasp:** He used to say good night to me, sir. The horse. Nobody else ever has.
+- **Pockets:** *(whispering)* In. Look. Out. I know every board in this house.
+- **Pockets:** *(whispering)* So whatever you do, don't step on the–
+- **Tallow:** *(whispering)* That one?
+- **Pockets:** *(whispering)* That one.
+- **Tallow:** *(whispering)* I'll have to lift my foot up again.
+- **Pockets:** *(whispering)* Wait for a toast. They're celebrating. There'll be a toast.
+- **Tallow:** *(quietly)* Celebrating what?
+- **Tallow:** *(whispering)* He'll be in the book. "If your name's in it, we'll come for you." She said so.
+- **Pockets:** *(whispering)* Tallow. What if Boxer's name's crossed out?
+- **Tallow:** *(quietly)* Then I'll want to see the handwriting.
+- **Pockets:** *(whispering)* Right. The door. Watch this. Six years of practice, one hairpin, and it won't make a sound–
+- **Hasp:** *(quietly)* Good evening.
+- **Hasp:** *(quietly)* I'm on my rounds. I shall be going the other way.
+- **Pockets:** *(whispering)* Why?
+- **Hasp:** *(quietly)* He used to say good night to me, sir. The horse.
+- **Hasp:** *(quietly)* Nobody else ever has.
+- **Tallow:** *(quietly)* Good night, Hasp.
+- **Hasp:** *(quietly)* Good night, madam. I didn't see you. I didn't see you on the noisy board, either.
+- **Pockets:** *(whispering)* Toast! Go, go, go!
 
 ## In the battle
 

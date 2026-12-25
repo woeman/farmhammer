@@ -4,21 +4,22 @@ import { spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { LONG_BARN } from '../../missions/long-barn.js';
 import { Pile, backdrop } from '../yard.js';
-import { FLOOR, bale, board, land, pickFrom, tufts, wall } from './pieces.js';
+import { front, rib, sentinel, strew } from './gothic.js';
+import { FLOOR, bale, pickFrom, risers, tomb, tufts, wall } from './pieces.js';
+import { setUp } from './setting.js';
 
 /** `awake` is the same barn on an ordinary evening, for scenes: a roof over it, lanterns lit, and somewhere to lie down. */
 export function buildBarn(kit, { awake = false } = {}) {
   const root = new Group(), pile = new Pile(), random = seeded(5), between = (a, b) => a + random() * (b - a);
   const { terrain } = LONG_BARN;
-  land(pile, '#2c2a2b');
-  board(pile, between, terrain, { tones: ['#8d8676', '#7f7a6d', '#958b76', '#77736a'], rise: '#b3a382' });
+  risers(pile, between, terrain);
   terrain.forEach((kind, cell) => {
     const { x, z } = spot(cell), row = Math.floor(cell / 7);
     if (kind === 'wall') {
       if (awake && row === 8) return; // The player looks in from there.
-      if (row === 0 || row === 8) pile.add('stone', new BoxGeometry(1.6, 1.3, 1.3), pickFrom(['#6a655d', '#5b5853'], between), { at: [x, 0.7, z] });
+      if (row === 0 || row === 8) tomb(pile, x, z, { high: row ? 0.95 : 1.3 });
       else pillar(pile, x, z);
-    } else tufts(pile, between, x, z, { count: 9, spread: 0.85, color: pickFrom(['#b9924a', '#a27f3e', '#cba75c'], between), tall: 0.2 });
+    } else if (between(0, 1) < 0.7) tufts(pile, between, x, z, { count: 5, spread: 0.85, color: pickFrom(['#8a6a34', '#a27f3e'], between), tall: 0.16 });
   });
   // The side walls are low, so nobody is ever hidden behind them.
   for (const s of [-1, 1]) {
@@ -30,17 +31,26 @@ export function buildBarn(kit, { awake = false } = {}) {
     bale(pile, s * 6.5, 0, -7.6, s * 0.2); bale(pile, s * 5, 0, -8, -s * 0.1);
   }
   // The great door, with nothing behind it but light.
-  for (const s of [-1, 1]) pile.add('stone', new BoxGeometry(0.9, 4.2, 0.9), '#8a8170', { at: [spot(3).x + s * 1.75, 2.1, -8] });
-  pile.add('stone', new TorusGeometry(1.75, 0.42, 6, 14, Math.PI), '#8a8170', { at: [spot(3).x, 4.1, -8] });
-  pile.add('brass', new TorusGeometry(1.4, 0.07, 6, 18, Math.PI), '#b98a3e', { at: [spot(3).x, 4.1, -7.75] });
+  front(pile, spot(3).x, -8.9, { wide: 7.4, high: 9.6, door: true });
+  pile.add('ember', new BoxGeometry(3.4, 5.6, 0.1), '#ffffff', { at: [spot(3).x, 2.9, -10.6] });
+  if (!awake) for (const s of [-1, 1]) { rib(pile, s * 8.4, -5.6, s, { high: 7.5 }); rib(pile, s * 8.4, 0.6, s, { high: 7 }); sentinel(pile, s * 6.9, 8.4, { turn: Math.PI - s * 0.5, k: 0.72 }); }
   if (awake) roof(pile);
-  pile.build(kit, root);
+  if (awake) for (const z of [-7, -3.4, 0.2]) for (const s of [-1, 1]) pile.lamps.push([spot(3).x + s * 3.1, 4.1, z]);
+  const x = spot(3).x;
+  strew(pile, [['stook', -4.7, 1.9, 0.4], ['stook', 4.9, 2.2, -0.5, 1.1], ['lantern', 3.3, 2.6, 0.6, 0.8], ['crates', -3, 2.7, 0.7], ...(awake ? [] : [['trough', 0.2, 2.4, 1.5]]), ['stook', -5.6, -1.2, 1], ['stook', 5.6, -1.4, 2]]);
+  setUp(kit, root, pile, between, {
+    floor: { terrain, land: { is: 'earth', colors: ['#2a2320', '#3d342c'] }, tile: { is: 'slabs', colors: ['#4d463e', '#756a58'] }, other: 'straw', cover: (cell, kind, col, row) => (kind === 'open' && (cell * 7) % 5 === 1 && row < 8 ? 'other' : 'tile'), joint: 0.9, frames: 0.75, seal: 1, wet: 0.2,
+      windows: [[x, -8.6, 1.5, 11], [x - 2.85, -8.6, 0.4, 5], [x + 2.85, -8.6, 0.4, 5]], windowColors: ['#ff9d45', '#ffc27a'], places: { other: [[-6.6, -6, 2, 3, 1], [6.6, -6, 2, 3, 1], [-6.8, 6, 1.6, 3, 1]], dark: [[-8, 0, 1.6, 9, 0.7], [8, 0, 1.6, 9, 0.7]] } },
+    mist: awake ? 0.2 : 0.55, drift: awake ? ['dust'] : ['gold', 'dust'], shafts: { windows: [[x, 0.6, 6, -9, 1.7, 13], [x - 2.85, 1.2, 4.6, -9, 0.45, 8], [x + 2.85, 1.2, 4.6, -9, 0.45, 8]], color: '#ff9a45', strength: awake ? 0.05 : 0.16 },
+    halos: [[x, 3.6, -9, 6]],
+  });
   root.add(...backdrop(kit, between));
   return {
     root,
     lights: { shed: new Vector3(spot(3).x, 3, -7), lamps: [new Vector3(-6.2, 3, 3), new Vector3(6.2, 3, -2)] },
+    wild: { herd: ['hen', 'hen', 'hen', 'rooster', 'calf', 'goose'], birds: { kind: 'bats', count: 9, over: [0, 6, -4, 5] } },
     wayOut: [[1.5, -8.4], [1.1, -13], [-3, -24], [-9, -40]],
-    air: awake ? { sky: ['#0c1222', '#1c2033', '#3a2a2a'], stars: 0.6, moon: ['#ffcf96', 2.6], rim: ['#ffad5c', 2.6], fill: ['#8f8494', '#5a4028', 1.3], fog: '#2a2028' } : { sky: ['#1a1726', '#4a3a48', '#c0753a'], moon: ['#d8cfc4', 2.3], rim: ['#ffb56a', 2], fill: ['#a3a0a8', '#5a4530', 1.1], fog: '#3a2f34' },
+    air: awake ? { finish: { haze: 1.1, light: 1.3, contrast: 1.12, color: 1.05, shade: '#0a0406', glow: 0.7 }, sky: ['#0c1222', '#1c2033', '#3a2a2a'], stars: 0.6, moon: ['#ffcf96', 2.6], rim: ['#ffad5c', 2.6], fill: ['#8f8494', '#5a4028', 1.3], fog: '#2a2028' } : { sky: ['#120d1e', '#3b2436', '#b0602c'], clouds: 1, rift: 1, moon: ['#a99bd0', 2.1], rim: ['#ff9a45', 3], fill: ['#6e6488', '#4a3020', 0.85], fog: '#2c1c24', finish: { haze: 1.5, light: 1.3, contrast: 1.22, color: 1.06, shade: '#0a040c', glow: 0.8 } },
     // The dream grows warmer with every light he reaches.
     warmer: { moon: ['#ffd9a0', 3.6], rim: ['#ffb56a', 4.2], fill: ['#a3a0a8', '#8a6030', 1.5] },
     warmth: ({ goal }) => (awake ? 0 : goal.step / 8),

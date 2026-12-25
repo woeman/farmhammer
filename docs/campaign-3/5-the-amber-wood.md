@@ -37,28 +37,33 @@ A squad that stays close and passes the lamp down the line will be quicker than 
 
 ## Scene 1: before the battle
 
-*A hollow in the wood, three nights later. A small fire. Boxer is asleep, with Pip the hen on his head. Around the fire are strangers: a one-eared hare, a pair of old sheepdogs, a heron. Tallow is walking round the circle, touching each one on the head.*
+An acted scene, in `src/missions/intros-3.js`. Damson is blind and never looks at whoever is talking. Boxer is asleep. Tallow walks round to Quill for the last number.
 
-- **Tallow:** Seventeen. Eighteen.
+*A hollow in the wood, three nights later.*
 
-*She comes to Quill, and stops. She puts her hand on Quill's head, and leaves it there.*
+- **Nettle:** *(whispering)* There's a hen in his chimney.
+- **Tallow:** *(whispering)* It's keeping her warm. Shh. I'm counting.
+- **Damson:** You'll be the goat.
+- **Nettle:** You can't see! How did you know?
+- **Damson:** I've got a nose.
+- **Tallow:** *(quietly)* Seventeen. Eighteen.
 
-- **Tallow:** Nineteen.
-- **Quill:** You said I would be.
+*She comes to Quill, and stops. She puts a hand on her head, and leaves it there.*
 
-*An old blind mare sits nearest the fire. She has the lamp. She holds it out to the hare without turning her head, and the hare takes it.*
-
-- **Damson:** You're wondering how it stays that colour.
-- **Quill:** I've measured it every night for six weeks. It doesn't fade. It ought to fade.
-- **Damson:** Nobody's had it two nights running. Not since my grandmother carried it out of that gate.
-- **Damson:** Keep it, and it goes cold. Hand it on, and it doesn't. That's all there is to know about it.
-- **Quill:** That's the price. That's what it never told us.
-- **Damson:** It isn't a price, girl. It's just what light is like.
-
-*One of the dogs lifts his head. There are white lights between the trees.*
-
-- **Tallow:** They've come to take us home.
-- **Damson:** There are four posts on the old road. Light them, and they'll see where they're walking.
+- **Tallow:** *(quietly)* Nineteen.
+- **Quill:** *(quietly)* You said I would be.
+- **Nettle:** *(quietly)* I'm not crying. It's the hen.
+- **Quill:** That lamp should fade. I've measured it for six weeks. It has not faded by one hundredth.
+- **Damson:** Nobody's ever had it two nights running.
+- **Damson:** Keep it, and it goes cold. Hand it on, and it doesn't. That's all there is to know.
+- **Quill:** That's the price! That's the thing it never told us!
+- **Damson:** *(quietly)* It isn't a price, girl. It's just what light is like.
+- **Quill:** *(quietly)* I had eleven pages of sums.
+- **Nettle:** *(whispering)* White lights. In the trees.
+- **Tallow:** *(quietly)* They've come to take us home.
+- **Damson:** Four posts, on the old road. Light them, and they'll see where they're walking.
+- **Nettle:** And I get a turn with the lamp?
+- **Damson:** You all do. That's the point of it, goat.
 
 ## In the battle
 

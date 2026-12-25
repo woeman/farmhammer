@@ -1,32 +1,10 @@
-// What the cold places share: falling snow, and the mill on Harrow Hill.
-import { BoxGeometry, BufferAttribute, BufferGeometry, Group, NormalBlending, Points, PointsMaterial } from '../../../vendor/three.js';
+// What the cold places share: the colours of frost and snow, and the mill on Harrow Hill.
+import { BoxGeometry, Group } from '../../../vendor/three.js';
 import { Pile } from '../yard.js';
 
 /** Ground colours for pasture.js, by how cold it is. */
-export const FROST = { surface: 'snow', tones: ['#5c715b', '#637861', '#566b55', '#697e64', '#5e7357'], tuft: '#b9c6bf', step: '#858e81', dry: ['#c2bfa8', '#d8d9cc'], cut: '#33241a', earth: ['#5a4131', '#7d6552'] };
-export const SNOW = { surface: 'snow', tones: ['#808996', '#88919d', '#7a8491', '#8e96a1', '#838c99'], tuft: '#a9a88c', step: '#a4adbb', dry: ['#8d8566', '#a89f7c'], cut: '#3a2a1e', earth: ['#5d4230', '#8d7a6a'], cap: '#c3cbd6' };
-
-/** Snow falling over the board. It returns the flakes, and `fall(dt, time)` to move them. */
-export function snowfall(random, { count = 260, wide = 22, deep = 34, high = 13, middle = 0, strength = 0.8 } = {}) {
-  const at = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) { at[i * 3] = (random() - 0.5) * wide; at[i * 3 + 1] = random() * high; at[i * 3 + 2] = middle + (random() - 0.5) * deep; }
-  const geometry = new BufferGeometry(), place = new BufferAttribute(at, 3);
-  geometry.setAttribute('position', place);
-  const flakes = new Points(geometry, new PointsMaterial({ color: '#f2f6ff', size: 0.09, transparent: true, opacity: strength, depthWrite: false, blending: NormalBlending }));
-  flakes.frustumCulled = false;
-  return {
-    flakes,
-    fall(dt, time) {
-      const s = Math.min(dt, 100) / 1000;
-      for (let i = 0; i < count; i++) {
-        at[i * 3] += Math.sin(time * 0.7 + i) * 0.25 * s;
-        at[i * 3 + 1] -= (0.7 + (i % 5) * 0.12) * s;
-        if (at[i * 3 + 1] < 0.1) at[i * 3 + 1] += high;
-      }
-      place.needsUpdate = true;
-    },
-  };
-}
+export const FROST = { tuft: '#b9c6bf', step: '#858e81', dry: ['#c2bfa8', '#d8d9cc'], earth: ['#5a4131', '#7d6552'] };
+export const SNOW = { tuft: '#a9a88c', step: '#a4adbb', dry: ['#8d8566', '#a89f7c'], earth: ['#5d4230', '#8d7a6a'], cap: '#c3cbd6' };
 
 /** Quill's mill, standing at x, z. `crack()` opens it from top to bottom, and `turn` moves the sails. */
 export function makeMill(kit, x, z, { size = 1, turn = 0 } = {}) {

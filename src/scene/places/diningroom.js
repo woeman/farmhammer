@@ -1,37 +1,47 @@
 // The farmhouse dining room just before sunrise: one long table, a great many candles, and a glass case where the clock used to be.
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, PlaneGeometry, SphereGeometry, Vector3 } from '../../../vendor/three.js';
-import { cellAt, colRow, spot } from '../../battle/hex.js';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, SphereGeometry, Vector3 } from '../../../vendor/three.js';
+import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { MANTEL, THE_FARMHOUSE } from '../../missions/the-farmhouse.js';
 import { Pile } from '../yard.js';
-import { partition } from './farmhouse.js';
-import { FLOOR, pickFrom } from './pieces.js';
+import { chandelier, partition } from './farmhouse.js';
+import { rib, sentinel } from './gothic.js';
+import { FLOOR } from './pieces.js';
+import { setUp } from './setting.js';
 
-const BOARDS = ['#7a5638', '#70502f', '#83603f'], CARPET = ['#6e2a2c', '#65262a', '#763034'], PANEL = '#4a3024', RAIL = '#7d5636';
+const PANEL = '#4a3024', RAIL = '#7d5636';
 
 export function buildDiningRoom(kit) {
   const root = new Group(), pile = new Pile(), random = seeded(308), between = (a, b) => a + random() * (b - a);
-  const { terrain } = THE_FARMHOUSE;
-  pile.add('mud', new PlaneGeometry(80, 80), '#0d0c12', { turn: [-Math.PI / 2, 0, 0], at: [0, -0.2, -8] });
-  pile.add('wood', new BoxGeometry(16.4, 0.16, 16.6), '#3b2a1e', { at: [0, -0.06, 0] });
+  const { terrain } = THE_FARMHOUSE, door = spot(cellAt(3, 8)), hearth = spot(MANTEL);
   terrain.forEach((kind, cell) => {
-    const { x, z } = spot(cell), [col, row] = colRow(cell), rug = row > 0 && row < 7 && col > 0 && col < 6;
-    pile.add('wood', new CylinderGeometry(0.93, 0.98, 0.18, 6), pickFrom(BOARDS, between), { at: [x, 0.07, z] });
-    if (rug) { pile.add('soft', new CylinderGeometry(0.9, 0.9, 0.03, 6), pickFrom(CARPET, between), { at: [x, FLOOR + 0.012, z] }); pile.add('soft', new CylinderGeometry(0.2, 0.2, 0.012, 6), '#b98a4a', { at: [x, FLOOR + 0.032, z] }); }
+    const { x, z } = spot(cell);
     if (kind === 'wall') partition(pile, between, { x, z }, cell);
     if (kind === 'bale') sideboard(pile, between, x, z);
   });
   table(pile, between);
   walls(pile, between);
-  pile.build(kit, root);
+  // An organ of white pipes over the fire, ribs up the walls, and candles hung wherever there was a hook.
+  for (const s of [-1, 1]) {
+    for (const z of [-4.4, 0.2, 4.8]) rib(pile, s * 8, z, s, { high: 6.6, light: 'cold' });
+    for (let i = 0; i < 4; i++) { const px = hearth.x + s * (0.28 + i * 0.4), high = 3.6 - i * 0.5; pile.add('iron', new CylinderGeometry(0.16, 0.16, high, 7), '#33323a', { at: [px, 3.3 + high / 2 - 0.6, -7] }); pile.add('iron', new ConeGeometry(0.2, 0.42, 7), '#26282e', { at: [px, 2.9 + high, -7] }); pile.add('cold', new BoxGeometry(0.08, 0.42, 0.05), '#ffffff', { at: [px, 3.2, -6.82] }); }
+    sentinel(pile, hearth.x + s * 2.2, -6.7, { k: 0.62, light: 'cold' });
+    chandelier(pile, hearth.x + s * 4.4, 5.2, -5.4);
+  }
+  setUp(kit, root, pile, between, {
+    floor: { terrain, land: { is: 'slabs', colors: ['#25252c', '#45434a'] }, tile: { is: 'planks', colors: ['#33241c', '#5c4130'] }, other: { is: 'carpet', colors: ['#3a0c10', '#6c1b20'] }, cover: (cell, kind, col, row) => (row > 0 && row < 7 && col > 0 && col < 6 ? 'other' : 'tile'), joint: 0.75, frames: 0.4, seal: 0.8, wet: 0.4, outside: 0.95,
+      windows: [-5.2, -2.9, 4.2, 6.3].map((at) => [at, -6.6, 0.55, 11]), windowColors: ['#9dbcff', '#ffb060'],
+      places: { dark: [[-7.2, 0, 1, 8, 0.6], [7.2, 0, 1, 8, 0.6]] } },
+    mist: 0.35, drift: [{ is: 'dust', count: 150 }, { is: 'light', count: 40 }], cold: [[hearth.x, 0.8, -6.9, 3], ...[-1, 1].map((s) => [hearth.x + s * 4.4, 5.5, -5.4, 2.4])], shafts: { windows: [-5.2, -2.9, 4.2].map((at) => [at, 1.7, 3.8, -7.2, 0.6, 11]), color: '#c4ccff', strength: 0.1 },
+  });
   root.add(kit.sky(new SphereGeometry(85, 32, 20)));
-  const door = spot(cellAt(3, 8)), hearth = spot(MANTEL);
   return {
     root,
     lights: { shed: new Vector3(hearth.x, 1.6, hearth.z + 1.2), lamps: [new Vector3(-0.2, 2.6, spot(cellAt(3, 3)).z), new Vector3(5.8, 2.4, 4.6)], colors: ['#cfe0ff', '#e4ecff', '#ffb35c'] },
     exits: [{ cell: cellAt(3, 8), points: [[door.x, 7.6], [door.x, 10], [door.x + 2, 18]] }, { cell: cellAt(0, 0), points: [[-6.8, -6.2], [-9, -6.4], [-14, -9]] }, { cell: cellAt(6, 0), points: [[6.6, -6.2], [9, -6.4], [14, -9]] }],
+    wild: { herd: ['hen', 'hen', 'hen', 'goose'], keep: [[-5.4, 7.6, 5.4, 9.6]], birds: { kind: 'bats', count: 8, over: [0, 6, -4, 4.5] } },
     wayOut: [[door.x, 7.6], [door.x, 18]],
-    air: { sky: ['#1a2036', '#3a3a52', '#7a5a58'], stars: 0.2, moon: ['#dfe6ff', 3], rim: ['#b9cbff', 1.7], fill: ['#a9b4dc', '#6c5444', 1.35], fog: '#1a1c2c' },
+    air: { sky: ['#0a0e20', '#262a44', '#6a4048'], stars: 0.2, clouds: 1, moon: ['#b4c6ff', 2.7], rim: ['#b9cbff', 2], fill: ['#6878ac', '#40281e', 1], fog: '#0c0e1a', finish: { haze: 1.2, light: 1.35, contrast: 1.2, color: 1.04, shade: '#04040a', glow: 0.8 } },
     // Sunrise comes through the windows as the pages go by, and all at once when it is over.
     warmer: { sky: ['#6d94c4', '#f6cfa0', '#ffe6b0'], stars: 0, moon: ['#ffe2b4', 4.6], rim: ['#ffc478', 3.8], fill: ['#d8d4dc', '#9a7450', 1.8], fog: '#a88a74' },
     warmth: ({ goal, over }) => (over === 'won' ? 1 : (goal?.pages ?? 0) * 0.05 + (goal?.taken ? 0.12 : 0)),

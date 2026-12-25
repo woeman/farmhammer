@@ -48,7 +48,7 @@ All eight of campaign 1's missions can be played, from The Long Barn to The Deed
 
 - **To change the words,** edit `words` in the mission's file. In a scene, a plain string is what we see and a pair is `[who speaks, what they say]`. `lines` are said during the battle, each once, the first time its `on` is true. A line marked `teaches` passes to another hero when its speaker isn't there.
 - **To change the map or the men,** edit the drawing at the top, `start` and `waves`. `src/battle/plan.js` explains the letters.
-- **Acted scenes:** `before` can be `{ cast, stand, beats }` in place of a list. People then move, look at each other and interrupt, in speech balloons, while the camera cuts between them. The top of `src/ui/play.js` lists what a beat can ask for, and `src/scene/acting.js` holds the poses and gestures. The Tool Yard has its own; the rest are in `src/missions/intros-1.js` and `intros-2.js`, one file for each campaign. The voices are made on the spot by `src/ui/voice.js`.
+- **Acted scenes:** `before` can be `{ cast, stand, beats }` in place of a list. People then move, look at each other and interrupt, in speech balloons, while the camera cuts between them. The top of `src/ui/play.js` lists what a beat can ask for, and `src/scene/acting.js` holds the poses and gestures. The Tool Yard has its own; the rest are in `src/missions/intros-1.js`, `intros-2.js` and `intros-3.js`, one file for each campaign. The voices are made on the spot by `src/ui/voice.js`.
 - **Scenes in another place:** `prologue` and `epilogue` play before `before` and after `after`, in the scenery named by their `place`. `lying` says who is lying down.
 - **To teach something,** give a mission `lesson`, `point` and `skip`, explained at the top of `src/battle/missions.js`. The Long Barn is the example: each entry in its `STEPS` is one lesson.
 - **To add a mission,** write its file, list it in `src/battle/missions.js`, add its scenery to `SCENERY` in `src/render/lit.js`, set `built: true` in `src/campaign/missions.js`, and add the new files to `sw.js`. The rules a mission can bend are listed at the top of `src/battle/missions.js`.
@@ -145,14 +145,25 @@ Iron, brass and light from inside, for whatever is built, worn or pressed. The t
 - `src/ui/gothic.css` has the colours and the plates that buttons are made of.
 - `tools/make-lettering.py` forges the title's lettering from the game's own font.
 
+### How the iron came
+
+The game starts on a plain farm. `src/battle/forms.js` lists the stages a creature goes through, and the mission each is first seen in, so a mission always shows them as they were at that point in the story and nothing about it is saved. Boxer has six, from a carthorse with a bad arm to the whole machine. The other heroes have five, which follow their grafts.
+
+Three filmed scenes tell it, in `src/scene/films`: `dusk` (the last ordinary evening, before The Long Barn), `fall` (the sky comes open, before Falling Iron) and `graft` (somebody puts the iron on: any hero, any stage). An acted scene hands over to one with a beat such as `{ film: 'graft', id: 'boxer', form: 1 }`. A tap goes to a film's next shot, Skip ends it, and with less movement asked for it plays as still pictures. The plain farm is `src/scene/places/home.js`, and the torn sky, gates and reliquary are `src/scene/places/thefall.js`.
+
 ### Places in close detail
 
-The Tool Yard is the first battlefield drawn this way, and the others can follow. Its file is `src/scene/places/toolyard.js`, and it uses:
+Every battlefield is drawn this way. The files are in `src/scene/places/`, and they share:
 
 - `src/scene/ground.js`: one floor with cobbles, a worn slab for each hex, mud, puddles that show the sky and the fires, and window light thrown across it. The place says where shade, water and mud lie.
 - `src/scene/weather.js`: rain, mist, fire, embers, shafts of light and halos. Each is one thing to draw.
 - `src/scene/plants.js`: grass, ivy and fallen leaves.
 - `air.clouds`, `air.rift` and `air.finish` in `src/render/lit.js`: the sky, and the contrast and colour of the whole picture. A place that sets none of them looks as it always did.
+- `src/scene/floors.js` and `places/setting.js`: `layFloor` and `setUp` lay the ground and hang the weather, lights and halos that a place asks for.
+- `src/scene/places/gothic.js`: the iron cathedral. `front`, `spire`, `stack`, `rib`, `banner`, `chain` and more build it, and `strew` puts things round the edge of the board, measured from the edge.
+- `pile.relic(name, ...)` in `src/scene/yard.js`: ruins, dead trees, graves, wells and lanterns from `relics.glb`. They share one picture, so all of a place's relics are drawn at once.
+- `src/scene/life.js`: birds, and farm animals that graze, wander, and run from anyone who comes near and from sparks. A place lists its own in `wild`: `{ herd: ['sheep', 'hen'], birds: { kind: 'rooks', count: 12 }, keep: [[x0, z0, x1, z1]] }`. They are only for looking at, and never touch the rules.
+- `ATLASES` in `tools/build-cast.mjs`: makes `relics.glb` and `herd.glb`. To add a piece, list it there and run `node tools/build-cast.mjs relics herd`.
 - `assets/surfaces/`: pictures of cobbles, mud and rough stone, made from noise by `tools/make-surfaces.mjs`.
 
 ## Speed on phones
@@ -165,7 +176,7 @@ The Tool Yard is the first battlefield drawn this way, and the others can follow
 
 ## Music and sound
 
-Everything heard in the game is our own, written as code in `tools/audio/` and rendered by `node tools/make-audio.mjs` (needs ffmpeg). No samples, existing tunes or paid generators are used. One melody, the Furrow Theme, runs through the title, the battle, the war machine and the victory.
+The music and effects are our own, written as code in `tools/audio/` and rendered by `node tools/make-audio.mjs` (needs ffmpeg). No samples, existing tunes or paid generators are used for them. The farmers' voices are the one exception: see below. One melody, the Furrow Theme, runs through the title, the battle, the war machine and the victory.
 
 Game code only needs `src/ui/sound.js`:
 
@@ -178,6 +189,14 @@ sound.play('stomp');           // any effect named in src/ui/audio-list.js
 - `sound.music('thunderplough')` plays the 13-second arrival first, with footfalls at 6.7, 8.3, 10, 10.8, 11.7 and 12.5 seconds, then the war machine's theme. Pass `{ arrive: false }` to skip the arrival.
 - `sound.play('won')` and `sound.play('lost')` play the endings.
 - Any button with `data-sound="all"` or `data-sound="music"` works as a switch.
+
+### The farmers' taunts
+
+The farmers shout as their turn starts, when they land a blow, when they take one, when the player is slow, and as they run. The words are ours. The voices are computer-made (ElevenLabs, through Creative Claw, with paid credits), and every voice has an accent of its own: two from Yorkshire, and Cornish, Scouse, Geordie, Cockney, Scots, Welsh and Brummie. Hired Hands are dealt a different one each battle.
+
+- `src/missions/taunts.js` has every line, when it is said and the gesture that goes with it. `src/scene/gestures.js` has the gestures, and `src/ui/taunter.js` picks who shouts and when. The story's own lines always come first.
+- `node tools/make-voices.mjs <folder of recordings>` cuts the recordings into `assets/audio/voices/`, one small file per voice, and writes `src/ui/voice-list.js`. A battle only fetches the voices of the men in it. The recordings are not kept here.
+- To add a line: record it, add its times to the tool and its words to `taunts.js` under the same id. A test checks that they match.
 
 ## House rules
 

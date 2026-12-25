@@ -1,33 +1,26 @@
 // The old road through the wood, in the cold before a thaw. Four iron posts stand along it, and it gets lighter with every one that is lit.
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, Vector3 } from '../../../vendor/three.js';
+import { ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, Vector3 } from '../../../vendor/three.js';
 import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { POSTS, THE_AMBER_WOOD } from '../../missions/the-amber-wood.js';
 import { Pile, backdrop } from '../yard.js';
+import { front, rib, sentinel, strew } from './gothic.js';
 import { fir } from './millhill.js';
-import { FLOOR, board, land, pickFrom, stones, tufts } from './pieces.js';
+import { FLOOR, pickFrom, stones, tufts } from './pieces.js';
+import { setUp } from './setting.js';
 
-const LEAVES = ['#6b4a2c', '#7d5530', '#594028', '#8a6236'], MOSS = ['#4b5638', '#525c3c', '#444f35', '#57603f'], ROAD = ['#7a7264', '#6f685c', '#857c6c'];
+const LEAVES = ['#6b4a2c', '#7d5530', '#594028', '#8a6236'];
 /** The hexes the old road goes over, from the hollow to the top of the wood. */
 const OLD_ROAD = new Set([[3, 8], [3, 7], [2, 6], [3, 6], [3, 5], [4, 5], [4, 4], [3, 4], [2, 4], [2, 3], [3, 3], [2, 2], [3, 2], [3, 1], [3, 0], [2, 0]].map((at) => cellAt(...at)));
 
 export function buildAmberWood(kit) {
   const root = new Group(), pile = new Pile(), random = seeded(305), between = (a, b) => a + random() * (b - a);
   const { terrain } = THE_AMBER_WOOD;
-  land(pile, '#2f3527');
-  board(pile, between, terrain, {
-    surface: 'mud', tones: MOSS, rough: '#3a3226',
-    lie(cell, kind, x, z) {
-      if (!OLD_ROAD.has(cell) || kind === 'rough') return false;
-      pile.add('stone', new CylinderGeometry(0.93, 0.98, 0.18, 6), pickFrom(ROAD, between), { at: [x, 0.07 + between(-0.02, 0.02), z], turn: [between(-0.015, 0.015), 0, between(-0.015, 0.015)] });
-      return true;
-    },
-  });
   terrain.forEach((kind, cell) => {
     const { x, z } = spot(cell);
     if (kind === 'wall') { trunk(pile, between, x, z); return; }
     if (kind === 'rough') { bramble(pile, between, x, z); return; }
-    fallen(pile, between, x, z, OLD_ROAD.has(cell) ? 5 : 11);
+    fallen(pile, between, x, z, OLD_ROAD.has(cell) ? 4 : 9);
     if (!OLD_ROAD.has(cell)) tufts(pile, between, x, z, { count: 4, color: '#76804e', tall: 0.28 });
   });
   // The wood itself, thick on both sides and behind, and open towards the player.
@@ -39,7 +32,15 @@ export function buildAmberWood(kit) {
   for (const [x, z] of [[-7.2, 5.6], [7.3, -2.6], [-7.4, -4.8]]) stones(pile, between, x, z, { count: 6, size: [0.25, 0.55], color: '#6d7064' });
   // A log to sit on.
   pile.add('wood', new CylinderGeometry(0.34, 0.38, 2.6, 9), '#5a4632', { at: [-6.9, 0.3, 7.2], turn: [Math.PI / 2, 0, 0.3] });
-  pile.build(kit, root);
+  // The nave the wood grew over. The far window still has amber in it.
+  front(pile, 0, -11.6, { wide: 7.4, high: 9.4, door: true });
+  for (const s of [-1, 1]) { for (const z of [-7, -2.4, 2.2, 6.8]) rib(pile, s * 8.3, z, s, { high: 7.8 }); sentinel(pile, s * 5.8, -9.4, { turn: -s * 0.3 }); }
+  strew(pile, [['crypt', -5.6, -2.6, 0.5, 1.1], ['hangtree', 6, -2.8, 2.2], ['hangtree', -8.4, 0.6, 0.6], ['rootree', -4.8, 2.8, 0.3, 0.62], ['graves', 4.4, 2.5, -0.3], ['rootree', 9, 0, 1.4, 0.9], ['lantern', 1.8, 3, 0.6, 0.85]]);
+  setUp(kit, root, pile, between, {
+    floor: { terrain, land: { is: 'earth', colors: ['#2a1c14', '#4c3420'] }, tile: { is: 'grass', colors: ['#3a3620', '#66562c'] }, other: { is: 'slabs', colors: ['#3e3a3a', '#66605a'] }, cover: (cell, kind) => (kind === 'rough' ? 'land' : OLD_ROAD.has(cell) ? 'other' : 'tile'), joint: 0.9, frames: 0.4, wet: 0.5, water: 0.08, dapple: 0.9, outside: 0.75,
+      windows: [[0, -10.8, 1.8, 11]], windowColors: ['#ff9a40', '#ffb04a'], places: { other: [[0, -10, 1.6, 4, 1]], dark: [[-8.4, 0, 1.6, 10, 0.55], [8.4, 0, 1.6, 10, 0.55]] } },
+    mist: 0.8, drift: ['leaves', { is: 'gold', count: 70 }], halos: [[0, 3.6, -11.9, 6.5]], rays: { places: [[-4, -2, 1.5], [-1, 2.6, 1.3], [2.6, -3, 1.5], [5, 2, 1.2]], from: [-0.4, 0.62, -0.6], color: '#ff9a44', strength: 0.12 },
+  });
   root.add(...backdrop(kit, between, { mill: false }));
 
   // The fire is only there in scenes, when everyone is sitting round it.
@@ -54,8 +55,9 @@ export function buildAmberWood(kit) {
     root,
     lights: { shed: new Vector3(at.x, 2, at.z + 0.6), lamps: [new Vector3(a.x, 3, a.z + 0.3), new Vector3(b.x, 3, b.z + 0.3)] },
     exits: [{ cell: cellAt(3, 0), points: [[spot(3).x, -8.4], [0.4, -13], [-2, -24]] }, { cell: cellAt(2, 0), points: [[spot(2).x, -8.4], [-1, -13], [-4, -24]] }],
+    wild: { herd: ['pig', 'pig', 'hen', 'hen', 'sheep', 'dog'], birds: { kind: 'rooks', count: 12, perch: [[6.2, 5.6, -9.4], [-5.6, 3.9, -9.6]] } },
     wayOut: [[spot(3).x, -8.4], [0.4, -13], [-2, -24]],
-    air: { sky: ['#0b1322', '#1c2a3a', '#33404a'], stars: 0.7, moon: ['#b0c6f2', 3], rim: ['#8fb0d8', 1.3], fill: ['#7f97c0', '#4a4a3a', 1.2], fog: '#1a2630' },
+    air: { sky: ['#060810', '#241c2a', '#7a4424'], clouds: 1, stars: 0.3, moon: ['#9cbcf0', 2.8], rim: ['#ff9a45', 2.2], fill: ['#54709c', '#40301c', 1], fog: '#241a18', finish: { haze: 1.5, light: 1.35, contrast: 1.2, color: 1.05, shade: '#070405', glow: 0.8 } },
     // Each post lights the road a little more.
     warmer: { sky: ['#1c2136', '#4d3d42', '#b0713e'], moon: ['#ffdcae', 3.6], rim: ['#ffb056', 3.4], fill: ['#c0a890', '#8a6338', 1.55], fog: '#4a3a30' },
     warmth: ({ goal, over }) => (over === 'won' ? 1 : (goal?.lit?.length ?? 0) * 0.2),

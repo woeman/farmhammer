@@ -1,30 +1,18 @@
 // The round floor of the mill at dusk. The wheel fills the middle of it, and white light drips from the ceiling like water.
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, SphereGeometry, TorusGeometry, Vector3 } from '../../../vendor/three.js';
-import { cellAt, colRow, distance, spot } from '../../battle/hex.js';
+import { cellAt, colRow, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { THE_TREADWHEEL } from '../../missions/treadwheel.js';
 import { Pile, backdrop } from '../yard.js';
-import { FLOOR, board, land, pickFrom, stones } from './pieces.js';
-import { snowfall } from './winter.js';
+import { chain, rib } from './gothic.js';
+import { pickFrom, stones } from './pieces.js';
+import { setUp } from './setting.js';
 
-const STONE = ['#8f8a80', '#827d74', '#9b958a'], PLANKS = ['#7a5c3a', '#6e5232', '#856543', '#755636'];
+const STONE = ['#55524f', '#4a4846', '#605c57'];
 
 export function buildMillFloor(kit) {
   const root = new Group(), pile = new Pile(), random = seeded(219), between = (a, b) => a + random() * (b - a);
   const { terrain } = THE_TREADWHEEL, middle = spot(cellAt(3, 3)), centre = { x: 0, z: 0.4 };
-  land(pile, '#8d99ae');
-  pile.add('stone', new CylinderGeometry(8.7, 8.9, 0.14, 40), '#4b423a', { at: [centre.x, -0.02, centre.z] });
-  board(pile, between, terrain, {
-    tones: PLANKS, surface: 'wood',
-    // The floorboards run round the wheel in rings.
-    lie(cell, kind, x, z) {
-      if (kind === 'wall') return true;
-      const ring = distance(cell, cellAt(3, 3)), turn = Math.atan2(x - middle.x, z - middle.z);
-      pile.add('wood', new CylinderGeometry(0.93, 0.98, 0.18, 6), PLANKS[ring % 4], { at: [x, 0.07, z] });
-      if (ring) for (const o of [-0.3, 0.3]) pile.add('wood', new BoxGeometry(1.25, 0.012, 0.03), '#4a3622', { at: [x + Math.sin(turn) * o, FLOOR + 0.006, z + Math.cos(turn) * o], turn: [0, turn, 0] });
-      return true;
-    },
-  });
   terrain.forEach((kind, cell) => {
     if (kind !== 'wall') return;
     const { x, z } = spot(cell), [col, row] = colRow(cell);
@@ -38,20 +26,27 @@ export function buildMillFloor(kit) {
   roundWall(pile, between, centre);
   stores(pile, between);
   drips(pile, between);
-  pile.build(kit, root);
-  const snow = snowfall(random, { count: 160, wide: 10, deep: 10, middle: -15, high: 9 });
-  root.add(...backdrop(kit, between, { mill: false }), snow.flakes);
+  // Iron ribs hold the round wall up, and the mains come in between them.
+  for (const s of [-1, 1]) { for (const z of [-4, 0.6, 5.2]) rib(pile, s * 8, z, s, { high: 6.8, light: 'cold' }); chain(pile, [s * 3, 5.4, -5.4], [s * 7.4, 4.4, -2.4], { sag: 1.6, link: 0.34 }); for (let i = 0; i < 4; i++) { pile.add('iron', new CylinderGeometry(0.17, 0.17, 6.2 - i * 0.7, 7), '#2e2f36', { at: [spot(3).x + s * (3.4 + i * 0.5), 3.1 - i * 0.35, -6.9 + i * 0.42] }); pile.add('cold', new BoxGeometry(0.08, 0.6, 0.06), '#ffffff', { at: [spot(3).x + s * (3.4 + i * 0.5), 3.6 - i * 0.35, -6.72 + i * 0.42] }); } }
+  setUp(kit, root, pile, between, {
+    floor: { terrain, land: { is: 'snow', colors: ['#242b3c', '#434e64'] }, tile: { is: 'planks', colors: ['#38291e', '#5e4734'] }, other: { is: 'slabs', colors: ['#34323a', '#55525a'] }, joint: 0.8, frames: 0.55, seal: 1, wet: 0.45,
+      windows: [[-4.4, -5.6, 0.7, 10], [spot(3).x, -7.6, 1.3, 7], [4.8, -5.6, 0.7, 10]], windowColors: ['#a8c4ff', '#ffb466'],
+      places: { other: [[centre.x, centre.z, 8.9, 8.9, 1]], water: LEAKS.map(([lx, lz]) => [lx, lz, 0.9, 0.7, 0.9]), dark: [[-7.2, 0, 1.4, 6.5, 0.6], [7.2, 0, 1.4, 6.5, 0.6]] } },
+    mist: 0.4, drift: ['light', { is: 'dust', count: 90 }], cold: [[middle.x, 1.6, middle.z, 5], ...LEAKS.map(([lx, lz]) => [lx, 0.4, lz, 1])], shafts: { windows: [[-4.4, 1.9, 3.6, -7.2, 0.4, 12], [4.8, 1.9, 3.6, -7.2, 0.4, 12]], color: '#a8c4ff', strength: 0.14 },
+  });
+  root.add(...backdrop(kit, between, { mill: false }));
   const drops = falling(kit, root, random);
   const x = spot(3).x;
   return {
     root,
     lights: { shed: new Vector3(middle.x, 4.4, middle.z + 0.6), lamps: [new Vector3(-5.4, 3, 2.6), new Vector3(5.4, 3, 2.6)], colors: ['#b9cfff', '#b9cfff', '#ffb35c'] },
+    wild: { herd: ['hen', 'hen', 'hen', 'rooster'], birds: { kind: 'bats', count: 10, over: [0, 6, -3, 4.5] } },
     wayOut: [[x, -7.4], [x, -10], [x, -14], [-3, -24], [-9, -40]],
-    air: { sky: ['#3a4a6e', '#8d86a4', '#d9b0a0'], stars: 0, moon: ['#cfdcff', 2.6], rim: ['#c4d4ff', 1.7], fill: ['#a4b2d8', '#6a5644', 1.35], fog: '#6d7590' },
+    air: { sky: ['#0e1830', '#33405e', '#7a6070'], clouds: 1, stars: 0, moon: ['#a8c4ff', 2.7], rim: ['#b4ccff', 2.2], fill: ['#5f76ac', '#33291f', 0.95], fog: '#1a2238', finish: { haze: 1.3, light: 1.35, contrast: 1.2, color: 1.02, shade: '#04060e', glow: 0.8 } },
     // Her light comes back, and the room's with it.
     warmer: { moon: ['#ffe0b4', 3], rim: ['#ffb56a', 2.8], fill: ['#c0b0ac', '#8a6644', 1.45], fog: '#80706c' },
     warmth: ({ units, over }) => (over === 'won' ? 1 : 1 - Math.min(1, (units.find((u) => u.kind === 'treadmarrow')?.hp ?? 0) / 36)) * 0.9,
-    tick(dt, time) { snow.fall(dt, time); drops(dt); },
+    tick(dt) { drops(dt); },
   };
 }
 
@@ -93,7 +88,7 @@ function stores(pile, between) {
 const LEAKS = [[-3.4, -5.2], [2.7, -5.4], [-5.9, 0.4], [6, -0.6], [-2.6, 6.2]];
 /** Pools of light on the floor, under each leak. */
 function drips(pile) {
-  for (const [x, z] of LEAKS) for (const [r, y] of [[0.42, 0.19], [0.2, 0.2]]) pile.add('cold', new CylinderGeometry(r, r, 0.012, 14), '#ffffff', { at: [x, y, z], scale: [1.2, 1, 0.8] });
+  for (const [x, z] of LEAKS) for (const [r, y] of [[0.13, 0.2]]) pile.add('cold', new CylinderGeometry(r, r, 0.012, 14), '#ffffff', { at: [x, y, z], scale: [1.2, 1, 0.8] });
 }
 /** The drips themselves. */
 function falling(kit, root, random) {

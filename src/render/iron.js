@@ -3,8 +3,8 @@ import { Bloom, FILMIC, Pass, SRGB, makeTarget } from './passes.js';
 import { buildLitScene } from './lit.js';
 
 /** Realistic 3D: wet iron, moonlight and furnace glow. */
-export function createIron({ renderer, getModel, getFigure, getPiece, textures }) {
-  const built = buildLitScene({ getModel, getFigure, getPiece, textures, settings: { glow: 4.5, moonGlow: 1.3 } });
+export function createIron({ renderer, getModel, getFigure, getPiece, has, textures }) {
+  const built = buildLitScene({ getModel, getFigure, getPiece, has, textures, settings: { glow: 4.5, moonGlow: 1.3 } });
   const { scene } = built;
   scene.fog = new FogExp2('#1b1d2c', 0.017);
   scene.environment = reflections(renderer);

@@ -60,6 +60,10 @@ svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-widt
 .float.words b { width: max-content; max-width: 236px; white-space: normal; text-align: center; }
 .float.words { font-size: 18px; animation-duration: 1.8s; }
 .float.words b { background: var(--lime); color: var(--deep); padding: 4px 8px 5px; border-radius: 4px; text-shadow: none; }
+.float.taunt { animation-name: shout; }
+.float.taunt b { text-wrap: balance; background: #dfe6ff; font-style: italic; }
+.float.taunt b::after { content: ""; position: absolute; left: calc(50% - 7px); top: 100%; border: 7px solid transparent; border-top-color: #dfe6ff; border-bottom: 0; }
+@keyframes shout { 0% { opacity: 0; scale: 0.7; } 6% { opacity: 1; scale: 1.06; } 10% { scale: 1; } 92% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes rise { 0% { margin-top: 0; opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { margin-top: -46px; opacity: 0; } }
 @keyframes blink { to { opacity: 0.25; } }
 

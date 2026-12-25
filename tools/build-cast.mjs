@@ -321,7 +321,7 @@ const CAST = {
     ],
   },
   tractor: {
-    from: 'steam-roller', tall: 1.95, top: 1.3, tris: 12000, color: 768, hips: 0.02, waist: 3, neck: 4, rigid: () => true,
+    from: 'steam-roller', tall: 1.95, top: 1.3, tris: 8000, color: 768, hips: 0.02, waist: 3, neck: 4, rigid: () => true,
     // Shorter and taller than it was, so that it stands on one hex and still looks down on people.
     shape(v) { const [x, y, z] = v.p; v.p = [x, y > 0.62 ? 0.62 + (y - 0.62) * 1.7 : y, z * 0.78]; },
     dye: ([r, g, b]) => (r > 150 && b < g ? [r * 0.5, g * 0.68, b * 0.62] : [r, g, b]),
@@ -525,8 +525,8 @@ async function build(name) {
 /** Scenery and livestock that stand still, several to a file: [community model, height, triangles]. */
 const SETS = {
   props: {
-    hay: ['hay-round', 1.1, 1500], cart: ['wagon-hay', 2.3, 5000], trough: ['trough-metal', 0.85, 2000], drystone: ['wall-stone', 1.1, 2600],
-    fence: ['fence-rail', 1.3, 1200], tree: ['tree-gnarled', 5.2, 4000], crates: ['barrels-crates', 1.5, 3000], rack: ['tool-rack', 2, 4000], plough: ['plough', 1.4, 3000], barn: ['barn-timber', 9, 7000],
+    hay: ['hay-round', 1.1, 900], cart: ['wagon-hay', 2.3, 5000], trough: ['trough-metal', 0.85, 2000], drystone: ['wall-stone', 1.1, 2600],
+    fence: ['fence-rail', 1.3, 1200], tree: ['tree-gnarled', 5.2, 2600], crates: ['barrels-crates', 1.5, 2200], rack: ['tool-rack', 2, 4000], plough: ['plough', 1.4, 3000], barn: ['barn-timber', 9, 7000],
   },
   // The sails are a piece of their own, resting on their hub, so that they can turn.
   mill: {
@@ -570,4 +570,52 @@ async function buildSet(name) {
   console.log(`${name}: ${Math.round((await stat(`assets/models/${name}.glb`)).size / 1024)} KB`);
 }
 
-for (const name of process.argv.length > 2 ? process.argv.slice(2) : [...Object.keys(CAST), ...Object.keys(SETS)]) await (SETS[name] ? buildSet(name) : build(name));
+/**
+ * Pieces that share one picture, so that a place can join as many as it likes and still draw them all at once. Each entry is [community model, height, triangles, turn].
+ * `tile` is how wide each piece's part of the picture is.
+ */
+const ATLASES = {
+  relics: { tile: 448, pieces: {
+    tracery: ['arch-tracery', 7, 2600], mossarch: ['arch-mossy', 4.6, 2200], arches: ['arches-ivy', 3.4, 3600], church: ['church-ruin', 8.6, 4200],
+    crypt: ['crypt', 3.6, 2600], graves: ['graves', 2.1, 2600], tower: ['tower-ruin', 11, 3800], hangtree: ['tree-hanging', 6.4, 3800],
+    rootree: ['tree-roots', 5.4, 3600], well: ['well-stone', 2.3, 1500], stook: ['sheaf-stook', 1.7, 1100], pot: ['campfire-pot', 1.7, 1300],
+    lantern: ['lantern-post', 3.1, 1100], scarecrow: ['scarecrow', 2.3, 1300], mine: ['mine-mouth', 4.4, 2400], cliff: ['cliff', 5, 2200],
+  } },
+  herd: { tile: 256, pieces: {
+    hen: ['hen', 0.62, 480], rooster: ['rooster-black', 0.82, 1000], goose: ['goose', 0.95, 520], sheep: ['sheep', 1.12, 950],
+    pig: ['pig', 0.95, 1000], cow: ['cow-brown', 1.75, 1500, 90], dog: ['dog', 0.95, 850], calf: ['cow', 1.1, 950],
+  } },
+};
+
+async function buildAtlas(name) {
+  const { tile, pieces } = ATLASES[name], keys = Object.keys(pieces), across = Math.ceil(Math.sqrt(keys.length)), down = Math.ceil(keys.length / across);
+  const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene(name), pictures = { BaseColor: [], Normal: [] };
+  doc.createExtension(EXTTextureWebP).setRequired(true);
+  const accessor = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
+  const material = doc.createMaterial(name).setRoughnessFactor(0.9).setMetallicFactor(0);
+  for (const [i, key] of keys.entries()) {
+    const [from, tall, tris, turn = 0] = pieces[key], { points, index, material: source } = await read(from), col = i % across, row = Math.floor(i / across);
+    const a = (turn * Math.PI) / 180, spin = ([x, y, z]) => [x * Math.cos(a) + z * Math.sin(a), y, z * Math.cos(a) - x * Math.sin(a)];
+    const list = shrink(points, index, tris, true), used = [...new Set(list)], move = new Map(used.map((v, k) => [v, k])), size = tall / Math.max(...used.map((k) => points[k].p[1]));
+    const inside = (v) => Math.min(0.998, Math.max(0.002, v));
+    const prim = doc.createPrimitive().setMaterial(material).setIndices(accessor('SCALAR', new Uint16Array(list.map((k) => move.get(k)))));
+    prim.setAttribute('POSITION', accessor('VEC3', new Float32Array(used.flatMap((k) => spin(points[k].p).map((v) => v * size)))));
+    prim.setAttribute('NORMAL', accessor('VEC3', new Float32Array(used.flatMap((k) => spin(points[k].n)))));
+    prim.setAttribute('TEXCOORD_0', accessor('VEC2', new Float32Array(used.flatMap((k) => [(col + inside(points[k].uv[0])) / across, (row + inside(points[k].uv[1])) / down]))));
+    scene.addChild(doc.createNode(key).setMesh(doc.createMesh(key).addPrimitive(prim)));
+    for (const [slot, wide] of [['BaseColor', tile], ['Normal', tile / 2]]) {
+      const texture = source[`get${slot}Texture`]();
+      if (texture) pictures[slot].push({ input: await sharp(Buffer.from(texture.getImage())).resize(wide, wide, { fit: 'fill' }).removeAlpha().png().toBuffer(), left: col * wide, top: row * wide });
+    }
+  }
+  for (const [slot, wide, background] of [['BaseColor', tile, '#444444'], ['Normal', tile / 2, '#8080ff']]) {
+    const picture = await sharp({ create: { width: across * wide, height: down * wide, channels: 3, background } }).composite(pictures[slot]).webp({ quality: slot === 'Normal' ? 40 : 52, effort: 6 }).toBuffer();
+    material[`set${slot}Texture`](doc.createTexture(slot).setImage(new Uint8Array(picture)).setMimeType('image/webp'));
+  }
+  await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ pattern: /^(NORMAL|TEXCOORD)/, quantizeNormal: 8, quantizeTexcoord: 14 }));
+  await io.write(`assets/models/${name}.glb`, doc);
+  await squeeze(`assets/models/${name}.glb`);
+  console.log(`${name}: ${Math.round((await stat(`assets/models/${name}.glb`)).size / 1024)} KB`);
+}
+
+for (const name of process.argv.length > 2 ? process.argv.slice(2) : [...Object.keys(CAST), ...Object.keys(SETS), ...Object.keys(ATLASES)]) await (ATLASES[name] ? buildAtlas(name) : SETS[name] ? buildSet(name) : build(name));

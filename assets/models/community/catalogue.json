@@ -1,4 +1,36 @@
 {
+  "arch-mossy": {
+    "kind": "building",
+    "title": "Crumbling Stone Arch Gate",
+    "author": "bravefern",
+    "source": "https://www.meshy.ai/posts/crumbling-stone-arch-gate-01a2358a-aa1a-74aa-a12a-68a76a5b4009",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "budget": 12000,
+    "triangles": 11792,
+    "kilobytes": 643
+  },
+  "arch-tracery": {
+    "kind": "building",
+    "title": "Gothic Carved Stone Archway",
+    "author": "Colton Vance",
+    "source": "https://www.meshy.ai/posts/gothic-carved-stone-archway-01a1fc38-86d3-7437-8a5c-4f76a9b2f0eb",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "budget": 12000,
+    "triangles": 11972,
+    "kilobytes": 778
+  },
+  "arches-ivy": {
+    "kind": "building",
+    "title": "Arches of the Verdant Ruins",
+    "author": "sagarikamof",
+    "source": "https://www.meshy.ai/posts/019e7247-e0cf-78cd-8a96-233edb2dee1d",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "triangles": 15984,
+    "kilobytes": 746
+  },
   "barn-timber": {
     "kind": "building",
     "title": "myrova-barn",
@@ -60,6 +92,16 @@
     "triangles": 19770,
     "kilobytes": 825
   },
+  "campfire-pot": {
+    "kind": "prop",
+    "title": "Campfire",
+    "author": "Warface",
+    "source": "https://www.meshy.ai/posts/campfire-01a202be-7b2d-772a-86c2-8b97c5294fd5",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "triangles": 3996,
+    "kilobytes": 265
+  },
   "cart-harvest": {
     "kind": "prop",
     "title": "Rustic Wooden Harvest Cart",
@@ -100,6 +142,27 @@
     "triangles": 16000,
     "kilobytes": 563
   },
+  "church-ruin": {
+    "kind": "building",
+    "title": "Церковь",
+    "author": "nazarok20121",
+    "source": "https://www.meshy.ai/posts/01a1bb41-70bf-709c-bf50-585d08321368",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "note": "A ruined church.",
+    "triangles": 16020,
+    "kilobytes": 847
+  },
+  "cliff": {
+    "kind": "building",
+    "title": "detailed wide cliff",
+    "author": "rezasotodeh2025",
+    "source": "https://www.meshy.ai/posts/019ed13b-2e29-7b74-8199-97deb091dd32",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "triangles": 3126,
+    "kilobytes": 570
+  },
   "cow": {
     "kind": "animal",
     "title": "Chestnut Brown Cow With Horns",
@@ -109,6 +172,16 @@
     "turn": 0,
     "triangles": 11996,
     "kilobytes": 409
+  },
+  "cow-brown": {
+    "kind": "animal",
+    "title": "Cow",
+    "author": "Nope",
+    "source": "https://www.meshy.ai/posts/cow-01a033a7-7d89-7471-9964-5f2b2356167c",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "triangles": 11998,
+    "kilobytes": 480
   },
   "cow-highland": {
     "kind": "character",
@@ -120,6 +193,17 @@
     "triangles": 20000,
     "kilobytes": 741,
     "note": "The sword is part of the figure."
+  },
+  "crypt": {
+    "kind": "building",
+    "title": "Untitled post",
+    "author": "Gadus",
+    "source": "https://www.meshy.ai/posts/01a1179a-3f6e-7292-968d-b7eb31b4292f",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "note": "A cemetery crypt.",
+    "triangles": 15984,
+    "kilobytes": 691
   },
   "director-velvet": {
     "kind": "character",
@@ -297,6 +381,17 @@
     "triangles": 3988,
     "kilobytes": 221
   },
+  "graves": {
+    "kind": "building",
+    "title": "Untitled post",
+    "author": "Gadus",
+    "source": "https://www.meshy.ai/posts/01a11798-73f0-732c-89ea-c03073753f6c",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "note": "A group of old gravestones.",
+    "triangles": 15974,
+    "kilobytes": 696
+  },
   "hay-round": {
     "kind": "prop",
     "title": "round-hay-bale-1-5k",
@@ -350,6 +445,16 @@
     "kilobytes": 225,
     "note": "Pale green glass with faint faces in it."
   },
+  "lantern-post": {
+    "kind": "prop",
+    "title": "Rustic Lantern Post",
+    "author": "RaBBiT_Studios",
+    "source": "https://www.meshy.ai/posts/01a0da5a-9f8f-7594-bb87-06f1c06f3512",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "triangles": 3982,
+    "kilobytes": 205
+  },
   "log-fallen": {
     "kind": "prop",
     "title": "Charred Silence",
@@ -380,6 +485,16 @@
     "triangles": 11998,
     "kilobytes": 479,
     "note": "Perched on a rock. An Australian magpie."
+  },
+  "mine-mouth": {
+    "kind": "building",
+    "title": "mine shaft entrance",
+    "author": "reyes033",
+    "source": "https://www.meshy.ai/posts/mine-shaft-entrance-01a20933-73ee-7430-9236-799768e8864d",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "triangles": 16038,
+    "kilobytes": 646
   },
   "otter-cloaked": {
     "kind": "character",
@@ -454,6 +569,16 @@
     "triangles": 4000,
     "kilobytes": 191
   },
+  "rooster-black": {
+    "kind": "animal",
+    "title": "Black Rooster",
+    "author": "exige34",
+    "source": "https://www.meshy.ai/posts/black-rooster-01a1ef6a-ea2d-7301-8aec-736501ac6105",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "triangles": 11932,
+    "kilobytes": 570
+  },
   "rooster-knight": {
     "kind": "character",
     "title": "Armored Future Rooster Knight",
@@ -474,6 +599,17 @@
     "turn": 0,
     "triangles": 3999,
     "kilobytes": 233
+  },
+  "sheaf-stook": {
+    "kind": "prop",
+    "title": "Straw Bails",
+    "author": "csbarnett1975",
+    "source": "https://www.meshy.ai/posts/straw-bails-01a1fff8-0185-742d-8f74-590cf2a523b7",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "note": "A stook of wheat sheaves.",
+    "triangles": 9112,
+    "kilobytes": 248
   },
   "sheep": {
     "kind": "animal",
@@ -557,6 +693,16 @@
     "triangles": 4000,
     "kilobytes": 207
   },
+  "tower-ruin": {
+    "kind": "building",
+    "title": "Ancient Ruined Gothic Tower",
+    "author": "iron.maple104",
+    "source": "https://www.meshy.ai/posts/ancient-ruined-gothic-tower-01a23296-71fc-779b-9fdd-c6706824ddef",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "triangles": 15904,
+    "kilobytes": 644
+  },
   "tree-dead": {
     "kind": "prop",
     "title": "A dead tree",
@@ -576,6 +722,29 @@
     "turn": 0,
     "triangles": 3982,
     "kilobytes": 214
+  },
+  "tree-hanging": {
+    "kind": "building",
+    "title": "Страшное дерево",
+    "author": "birabeat",
+    "source": "https://www.meshy.ai/posts/01a1adaf-2f60-7431-8786-a3273f1cb7a5",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "note": "A twisted old tree hung with moss.",
+    "budget": 12000,
+    "triangles": 11832,
+    "kilobytes": 621
+  },
+  "tree-roots": {
+    "kind": "building",
+    "title": "dead tree",
+    "author": "anushagoudyaragani",
+    "source": "https://www.meshy.ai/posts/dead-tree-01a114ed-5458-7129-a2e8-0768aab88ac0",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "budget": 12000,
+    "triangles": 11932,
+    "kilobytes": 688
   },
   "trough-metal": {
     "kind": "prop",
@@ -631,6 +800,16 @@
     "kilobytes": 253,
     "budget": 6000,
     "patchy": true
+  },
+  "well-stone": {
+    "kind": "prop",
+    "title": "Water Well",
+    "author": "GigaMesh",
+    "source": "https://www.meshy.ai/posts/water-well-01a0dfc0-9093-7236-8c40-f56dd9038dea",
+    "licence": "CC0 1.0",
+    "turn": 0,
+    "triangles": 3966,
+    "kilobytes": 165
   },
   "windmill-ruin": {
     "kind": "building",

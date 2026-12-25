@@ -1,12 +1,13 @@
 // What every place is built with: piles of shapes, the lanterns, the barricade and the far hills.
 // The `kit` decides what each surface is made of.
 import {
-  BoxGeometry, Color, ConeGeometry, CylinderGeometry, Euler, ExtrudeGeometry, Float32BufferAttribute, Group, IcosahedronGeometry,
-  Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, CircleGeometry, Quaternion, Shape, SphereGeometry, TorusGeometry, Vector3, mergeGeometries,
+  BoxGeometry, BufferGeometry, Color, ConeGeometry, CylinderGeometry, Euler, ExtrudeGeometry, Float32BufferAttribute, Group, IcosahedronGeometry,
+  InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, CircleGeometry, Quaternion, Shape, SphereGeometry, TorusGeometry, Vector3, mergeGeometries,
 } from '../../vendor/three.js';
 import { COLS, ROWS, spot } from '../battle/hex.js';
 import { seeded } from '../battle/random.js';
 import { TERRAIN } from '../battle/toolyard.js';
+import { Plants } from './plants.js';
 
 export const FLOOR = 0.16;
 /** The hay cart's own length runs front to back, so it is turned to lie along a row. */
@@ -19,14 +20,45 @@ export const setGround = (terrain) => { underfoot = terrain; };
 /** How high someone's feet are on a hex. */
 export const floorAt = (cell) => FLOOR + (HEIGHTS[underfoot[cell]] ?? 0);
 
+/** How much light each relic needs, because some came to us nearly black and others nearly white. */
+const RELIC_LIGHT = { tracery: 0.6, mossarch: 1.3, arches: 1.4, church: 1, crypt: 2.3, graves: 2.2, tower: 2.5, hangtree: 2.2, rootree: 1.1, well: 2, stook: 1.1, pot: 1.6, lantern: 1.6, scarecrow: 1.5, mine: 1.4, cliff: 0.85 };
+
+/** Numbers from a packed attribute, as plain ones. */
+const plain = (attribute, size) => { const out = []; for (let i = 0; i < attribute.count; i++) for (let k = 0; k < size; k++) out.push(attribute.getComponent(i, k)); return new Float32BufferAttribute(out, size); };
+
+/** The shape of a piece from a file of many, where it stands in that file, with nothing packed. */
+export function shapeOf(piece) {
+  piece.updateMatrixWorld(true);
+  let shape = null;
+  piece.traverse((node) => {
+    if (!node.isMesh) return;
+    shape = new BufferGeometry().setIndex([...node.geometry.index.array]);
+    for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) shape.setAttribute(name, plain(node.geometry.attributes[name], size));
+    shape.applyMatrix4(node.matrixWorld);
+  });
+  return shape;
+}
+
 /** Collects small shapes and joins the ones that share a surface, so the yard draws quickly. */
 export class Pile {
   parts = {};
   pieces = [];
+  relics = [];
+  /** Leaves and grass, which bend in the wind. */
+  plants = new Plants();
+  /** Where its lamps and fires burn, [x, y, z], so that weather.js can light the air round them. */
+  lamps = [];
+  fires = [];
 
   /** Stands a detailed piece from the props among the shapes. */
   put(name, x, y, z, turn = 0, scale = 1, tilt = 0) {
     this.pieces.push({ name, at: [x, y, z], turn: [tilt, turn, 0], scale: typeof scale === 'number' ? [scale, scale, scale] : scale });
+    return this;
+  }
+
+  /** Stands one of the old things from relics.glb here. However many there are, they are drawn at once. `tint` darkens or colours one: a number, or [red, green, blue]. */
+  relic(name, x, y, z, turn = 0, scale = 1, tint = 1) {
+    this.relics.push({ name, at: [x, y, z], turn, scale, tint: typeof tint === 'number' ? [tint, tint, tint] : tint });
     return this;
   }
 
@@ -42,18 +74,44 @@ export class Pile {
     return this;
   }
 
+  /** Moves everything of one surface to another, so that they are drawn together. `bright` makes up for how light the first one was. */
+  join(from, to, bright = 1) {
+    for (const g of this.parts[from] ?? []) { const { array } = g.attributes.color; for (let i = 0; i < array.length; i++) array[i] *= bright; (this.parts[to] ??= []).push(g); }
+    delete this.parts[from];
+  }
+
   build(kit, parent) {
     for (const [surface, list] of Object.entries(this.parts)) {
       const joined = mergeGeometries(list);
       joined.userData.own = true; // Nothing else uses it, so it can go when the place does.
       parent.add(kit.surface(surface, joined));
     }
-    for (const { name, at, turn, scale } of this.pieces) {
-      const piece = kit.piece('props', name);
-      piece.position.set(...at);
-      piece.rotation.set(...turn, 'YXZ');
-      piece.scale.set(...scale);
-      parent.add(piece);
+    if (this.relics.length) {
+      let paint = null;
+      const joined = mergeGeometries(this.relics.map(({ name, at, turn, scale, tint }) => {
+        const piece = kit.piece('relics', name), shape = shapeOf(piece), k = RELIC_LIGHT[name] ?? 1, colors = new Float32Array(shape.attributes.position.count * 3);
+        piece.traverse((node) => { if (node.isMesh) paint = node.material; });
+        for (let i = 0; i < colors.length; i++) colors[i] = k * tint[i % 3];
+        shape.setAttribute('color', new Float32BufferAttribute(colors, 3));
+        return shape.applyMatrix4(new Matrix4().compose(new Vector3(...at), new Quaternion().setFromEuler(new Euler(0, turn, 0)), new Vector3(scale, scale, scale)));
+      })), mesh = new Mesh(joined, paint);
+      joined.userData.own = true;
+      mesh.castShadow = mesh.receiveShadow = true;
+      parent.add(mesh);
+    }
+    if (this.plants.at.length) parent.add(this.plants.build(kit.clock));
+    // Pieces of one kind are drawn together.
+    for (const name of new Set(this.pieces.map((piece) => piece.name))) {
+      const list = this.pieces.filter((piece) => piece.name === name), piece = kit.piece('props', name);
+      piece.position.set(0, 0, 0); piece.rotation.set(0, 0, 0); piece.scale.set(1, 1, 1);
+      piece.updateMatrixWorld(true);
+      piece.traverse((node) => {
+        if (!node.isMesh) return;
+        const many = new InstancedMesh(node.geometry, node.material, list.length);
+        list.forEach(({ at, turn, scale }, i) => many.setMatrixAt(i, new Matrix4().compose(new Vector3(...at), new Quaternion().setFromEuler(new Euler(...turn, 'YXZ')), new Vector3(...scale)).multiply(node.matrixWorld)));
+        many.castShadow = many.receiveShadow = true;
+        parent.add(many);
+      });
     }
   }
 }
@@ -150,7 +208,18 @@ export function place(model, height, x, z, turn) {
  */
 export function backdrop(kit, between, { day = false, mill: standing = true } = {}) {
   const far = new Pile();
-  if (!day) far.add('moon', new CircleGeometry(8, 48), '#ff9a3e', { at: [-5, 10.5, -62] });
+  if (!day) far.add('moon', new CircleGeometry(11, 48), '#ff9a3e', { at: [-5, 12.5, -66] });
+  // A ring of black iron as wide as the sky, long broken, and older than the farm.
+  for (const [r, from, long] of [[21, 0.35, 1.5], [21, 2.15, 0.62], [23.5, 0.9, 0.7], [23.5, 2.05, 0.9]]) far.add('far', new TorusGeometry(r, 0.42, 4, 24, long), day ? '#8d8f98' : '#0c0d13', { at: [-5, 10, -64], turn: [0, 0, from], scale: [1, 1, 0.4] });
+  for (let i = 0; i < 16; i++) { const a = 0.4 + i * 0.09; if (i % 5 !== 3) far.add('far', new BoxGeometry(0.35, 2.6, 0.3), day ? '#8d8f98' : '#0c0d13', { at: [-5 + Math.cos(a) * 22.2, 10 + Math.sin(a) * 22.2, -64], turn: [0, 0, a - Math.PI / 2] }); }
+  // The great silos on the skyline, built like churches, with their fires lit.
+  for (const [x, high, wide] of [[-34, 15, 5], [-27, 21, 4], [-20, 13, 4.4], [24, 24, 5], [30.5, 17, 4], [38, 20, 5]]) {
+    const tone = day ? '#5a5c64' : '#0e0f16', z = -52 + (x % 3);
+    far.add('far', new BoxGeometry(wide, high * 0.6, 2.4), tone, { at: [x, high * 0.3, z] });
+    far.add('far', new ConeGeometry(wide * 0.62, high * 0.46, 4), tone, { at: [x, high * 0.82, z], turn: [0, Math.PI / 4, 0] });
+    for (const s of [-1, 1]) far.add('far', new ConeGeometry(wide * 0.2, high * 0.42, 4), tone, { at: [x + s * wide * 0.52, high * 0.56, z + 0.6] });
+    for (const y of [0.2, 0.42]) far.add('glow', new BoxGeometry(0.34, high * 0.12, 0.1), '#ffb04a', { at: [x + (y > 0.3 ? 0.5 : -0.6), high * y, z + 1.25] });
+  }
   const hill = (z, base, rise, color, step) => {
     const shape = new Shape();
     shape.moveTo(-90, -6);
