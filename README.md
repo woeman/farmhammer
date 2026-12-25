@@ -42,7 +42,7 @@ The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill agains
 
 ## The missions
 
-To go straight to one, add its id to the address, such as `#ring-it-yourself`. `#the-walk` opens the end of campaign 2.
+To go straight to one, add its id to the address, such as `#ring-it-yourself`. `#the-walk` opens the end of campaign 2, and `#the-door` opens the end of the whole story.
 
 All eight of campaign 1's missions can be played, from The Long Barn to The Deed. All but The Bell have one file in `src/missions/`: the map, who arrives and when, what makes the battle different, and every word of its story. The Tool Yard's file holds only its story, because its map is `src/battle/toolyard.js`.
 

@@ -634,7 +634,7 @@ async function doorOut(id, glimpse = '') {
   if (!done) return false;
   story.hush();
   setScene(id, 'the-field', [['boxer', 2, 7], ['tallow', 4, 7]], { lantern: { carrier: null, cell: cellAt(3, 7) }, away: ['boxer', 'tallow'], sitting: ['boxer'] });
-  stage.look((aspect, height) => ({ x: spot(3).x, y: 1.9, z: 3.2, turn: 0, tilt: 81, distance: Math.max(10, 6.2 / (2 * Math.tan(0.32) * aspect)), fov: 36.7, ox: 0, oy: height * 0.12 }), 0);
+  stage.look((aspect, height) => ({ x: spot(3).x + 0.45, y: 1.9, z: 3.2, turn: 0, tilt: 81, distance: Math.max(10, 6.2 / (2 * Math.tan(0.32) * aspect)), fov: 36.7, ox: 0, oy: height * 0.12 }), 0);
   let light = 1;
   const { x, z } = spot(cellAt(4, 7)), beside = () => stage.walk('tallow', [[x, 0.16, z]], { pace: 170 }).then(() => { if (still()) { stage.face('tallow', cellAt(4, 0)); stage.sit('tallow', 700); } });
   stage.put('tallow', x + 5, 0.16, z + 1);
@@ -648,7 +648,7 @@ async function doorOut(id, glimpse = '') {
   }
   if (glimpse) {
     stage.scenery.flower.visible = true;
-    if (!(await story.scene([['Somebody remembers', glimpse]], { small: 'You met the extra goal', last: 'Tap to go on' }))) return false;
+    if (!(await story.scene([glimpse], { small: 'You met the extra goal', last: 'Tap to go on' }))) return false;
   }
   await theEnd(sound);
   return still();
@@ -983,6 +983,7 @@ globalThis.farmhammer = {
   get state() { return state; },
   get busy() { return busy; },
   begin, play, tap, tick, frame, order,
+  get scenery() { return stage.scenery; },
   put: (next) => { state = next; clear(); busy = false; stage.show(state); measure(); refresh(); },
   stop: () => { running = false; },
   go: () => { running = true; requestAnimationFrame(loop); },

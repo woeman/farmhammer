@@ -369,7 +369,7 @@ const keep = ({ points, index }, test) => {
   return out;
 };
 
-function shrink(points, index, target) {
+function shrink(points, index, target, rough = false) {
   if (index.length / 3 <= target) return index;
   const at = new Float32Array(points.flatMap((v) => v.p)), extra = new Float32Array(points.flatMap((v) => [...v.uv, ...v.n]));
   let list = new Uint32Array(index);
@@ -377,6 +377,8 @@ function shrink(points, index, target) {
     if (list.length / 3 < target * 1.1) break;
     [list] = MeshoptSimplifier.simplifyWithAttributes(list, at, 3, extra, 5, [4, 4, 0.3, 0.3, 0.3], null, target * 3, error, flags);
   }
+  // For something seen by the dozen from far away: seams in its skin may close.
+  if (rough && list.length / 3 > target * 1.1) [list] = MeshoptSimplifier.simplifyWithAttributes(list, at, 3, extra, 5, [1, 1, 0.1, 0.1, 0.1], null, target * 3, 0.2, ['Prune', 'Permissive']);
   return [...list];
 }
 
@@ -547,7 +549,7 @@ async function buildSet(name) {
       const a = (part.turn * Math.PI) / 180, spin = ([x, y, z]) => [x * Math.cos(a) + z * Math.sin(a), y, z * Math.cos(a) - x * Math.sin(a)];
       for (const v of points) { v.p = spin(v.p); v.n = spin(v.n); }
     }
-    const list = shrink(points, part ? keep({ points, index }, (v) => part.is(v.p)) : index, tris);
+    const list = shrink(points, part ? keep({ points, index }, (v) => part.is(v.p)) : index, tris, name === 'crowd');
     const used = [...new Set(list)], move = new Map(used.map((v, i) => [v, i])), size = tall / (part?.top ?? Math.max(...used.map((i) => points[i].p[1])));
     if (part?.hub) for (const i of used) points[i].p = points[i].p.map((v, k) => v - part.hub[k]);
     const material = doc.createMaterial(key).setRoughnessFactor(source.getRoughnessFactor()).setMetallicFactor(source.getMetallicFactor());

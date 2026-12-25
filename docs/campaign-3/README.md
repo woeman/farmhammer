@@ -275,6 +275,28 @@ Simulated battles moved a few numbers away from the mission pages:
 - **The Treadwheel:** a Curdle costs 3 Grit, not 4. A belt takes 4 Hold, not 3. One Latchkeeper comes in round 4, not two.
 - **The Low Road:** only 2 buckles come undone in a round, or a full squad finishes before the machine has moved twice.
 
+## As built, missions 5 to 8
+
+The scenes and lines are the script's. These rules changed once the battles could be played:
+
+- **Mission 5** starts with one more Ox, because a lamp that is handed on well is quick.
+- **Mission 6:** Boxer knocks as each of the squad's turns ends, not as it starts, so the player sees what it did.
+- **Mission 7** is tuned to the live machine, where Drive costs 2 Strain and Toll 3. Each main puts 3 Strain on as it breaks, because it is a yard deep in clay. Boxer starts with 8 Grit. Alone he can't do it, and with everyone pulling he can.
+- **Mission 8:** Gilt and Slate share 32 Nerve, up from 30, and only a Trustee comes in round 3.
+- **The Door** opens after mission 8 is won. The player taps the four hinge pins, then taps anybody in the yard to have Tallow count them. If the player waits, she carries on by herself. It always ends at 71, with Boxer last.
+- **The extra goal's glimpse** in mission 8 is on the doorstep: somebody brings a flower.
+
+Simulated wins in 100, as the average of four sorts of player:
+
+| | Every graft so far | No grafts, after skipping ahead |
+|---|---|---|
+| 5. The Amber Wood | 82 | 72 |
+| 6. The Open Gate | 100 | 81 |
+| 7. The Last Furrow | 84 | 56 |
+| 8. The Farmhouse | 100 | 79 |
+
+A test checks that every squad a player can pick is able to win each battle with only this campaign's grafts. That is what keeps missions 6 and 8 gentle for a squad that wears everything.
+
 ## Keeping it ours
 
 The bible's section 9 applies, and this is the campaign that sits closest to the book. The parts most likely to touch it were made different on purpose:

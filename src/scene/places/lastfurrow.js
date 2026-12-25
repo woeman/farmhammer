@@ -19,7 +19,6 @@ export function buildLastFurrow(kit) {
       pile.add('hay', new IcosahedronGeometry(size, 1), pickFrom(['#33402f', '#3c4a36', '#2c382a'], between), { at: [s * (8.4 + between(-0.2, 0.3)), size * 0.5, z], turn: [z, between(0, 3), 0], scale: [1, between(0.8, 1.1), 1.1] });
     }
     for (let i = 0; i < 20; i++) tufts(pile, between, s * between(6.6, 7.6), between(-8, 16), { count: 4, y: 0, tall: 0.4, color: '#8f9468' });
-    pile.put('tree', s * 10.8, 0, -4 + s * 5, s, 0.95);
   }
   // The mains come up out of the ground at the edge of the field, on their way down to the house.
   for (const [x, z, long, turn] of [[-7.4, 1.6, 5.4, 0.16], [7.4, 1.6, 5.4, -0.16], [-6.9, 9.4, 5, 0.1], [7, 9.4, 5, -0.1]]) {

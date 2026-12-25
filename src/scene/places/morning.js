@@ -1,6 +1,6 @@
 // The end of the story. First the farmyard at sunrise, with the whole farm in it and a white door that comes off its pins.
 // Then the doorstep, looking out over a field with no edges, which is where it all began.
-import { BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, Vector3 } from '../../../vendor/three.js';
+import { BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3 } from '../../../vendor/three.js';
 import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { CROWD } from '../../missions/the-door.js';
@@ -20,7 +20,7 @@ function herd(kit, name, at) {
     if (!node.isMesh) return;
     const many = new InstancedMesh(node.geometry, node.material, at.length);
     at.forEach(([x, y, z, turn, size], i) => many.setMatrixAt(i, new Matrix4().compose(new Vector3(x, y, z), spin.setFromAxisAngle(up, turn), new Vector3(size, size, size)).multiply(node.matrixWorld)));
-    many.castShadow = many.receiveShadow = true;
+    many.receiveShadow = true; // There are too many of them to cast real shadows on a phone. See `under`.
     many.frustumCulled = false;
     group.add(many);
   });
@@ -36,7 +36,7 @@ export function buildMorning(kit) {
     wall(pile, between, s * 7.6, -7.6, s * 7.6, 3.4, 1.15, { tones: ['#8a8478', '#7d776c', '#948d7e'], posts: false });
     for (let i = 0; i < 26; i++) tufts(pile, between, s * between(6.8, 9.6), between(-7, 10), { count: 4, y: 0, tall: 0.34, color: '#93a05a' });
   }
-  pile.put('cart', -9.6, 0, 1.4, 0.5); pile.put('trough', 6.5, FLOOR, -3.4, 1.4); pile.put('barn', 17, -0.1, -9, -1.2); pile.put('tree', -11, 0, -6, 1, 0.9);
+  pile.put('trough', 6.5, FLOOR, -3.4, 1.4); pile.put('barn', 17, -0.1, -9, -1.2);
   // The road out, and the gatepost where the last lamp goes.
   const post = [6.7, 6.2];
   pile.add('stone', new BoxGeometry(0.62, 1.7, 0.62), '#a39b8a', { at: [post[0], 0.85, post[1]] });
@@ -70,6 +70,11 @@ export function buildMorning(kit) {
   // Everyone else who lives here.
   const kinds = [...new Set(CROWD.map((c) => c.kind))];
   for (const kind of kinds) root.add(herd(kit, kind, CROWD.filter((c) => c.kind === kind).map(({ x, z, turn, size }) => [x, FLOOR, z, turn, size])));
+  const under = new InstancedMesh(new CircleGeometry(0.42, 10).rotateX(-Math.PI / 2), new MeshBasicMaterial({ color: '#1c130c', transparent: true, opacity: 0.42, depthWrite: false }), CROWD.length);
+  const big = { hen: 0.5, goose: 0.7, dog: 0.95, sheep: 1.05, pig: 1.15, calf: 1.2, pony: 1.6 };
+  CROWD.forEach(({ kind, x, z, size }, i) => under.setMatrixAt(i, new Matrix4().makeScale(size * big[kind], 1, size * big[kind]).setPosition(x + 0.08, FLOOR + 0.015, z - 0.05)));
+  under.frustumCulled = false;
+  root.add(under);
   // A lamp for each of them, once they have been counted.
   const lamps = new InstancedMesh(new CylinderGeometry(0.13, 0.17, 0.3, 6), kit.stuff('glow'), 80), at = new Matrix4();
   lamps.frustumCulled = false;
@@ -149,7 +154,7 @@ export function buildField(kit) {
   pile.build(kit, root);
   root.add(...backdrop(kit, between, { day: true, mill: false }));
   const moon = new Pile();
-  moon.add('moon', new CircleGeometry(6.5, 48), '#e0b070', { at: [x0 - 5, 13.5, -60] });
+  moon.add('moon', new CircleGeometry(6.5, 48), '#e6cfa6', { at: [x0 - 4, 13.5, -60] });
   moon.build(kit, root);
   // The flower. Nobody saw who brought it.
   const flower = new Group(), petals = new Pile(), at = spot(cellAt(3, 7));
