@@ -1,7 +1,7 @@
 // What a hero is made of at each stage, from a farm animal at 0 to whatever the machine has made of them.
 // In a battle all the iron is one shape on the hero's own bones, so it costs one draw. For a scene it can be had in pieces, to put on one at a time.
 import { Mesh, mergeGeometries } from '../../vendor/three.js';
-import { dressed, readBody, tie } from './body.js';
+import { dressed, pared, readBody, tie } from './body.js';
 import { relicOf } from './forge.js';
 
 const store = new WeakMap();
@@ -13,17 +13,21 @@ function shelf(kit, kind) {
 
 export class Wardrobe {
   stage = 0;
+  near = false;
+  pack = true;
   #pieces = null;
 
   /**
    * `parts()` gives [{ stage, name, bone, pack, forge }]. `flesh(skin, bone)` gives what is left of the animal at each stage, as (stage) => shape.
    * `dark` is for a model with lights of its own, which are out until the first iron goes on.
+   * `coarse` is how small a thing has to be to be left out from far off.
    */
-  constructor(kit, kind, model, { parts, flesh, dark = false }) {
+  constructor(kit, kind, model, { parts, flesh, dark = false, coarse = 0.045 }) {
     const body = readBody(model), own = shelf(kit, kind);
     this.body = body;
     this.lit = { value: 1 };
     this.dark = dark;
+    this.coarse = coarse;
     this.material = relicOf(kit, this.lit);
     this.number = Object.fromEntries(body.list.map((bone, i) => [bone.name, i]));
     this.own = own;
@@ -43,9 +47,10 @@ export class Wardrobe {
   }
 
   /** Everything up to a stage, joined. Without the `pack`, it is what somebody can lie down in. */
-  #shape(stage, pack) {
-    return this.own.iron[`${stage} ${pack}`] ??= (() => {
-      const on = this.own.parts.filter((part) => part.stage <= stage && (pack || !part.pack));
+  #shape(stage, pack, near) {
+    return this.own.iron[`${stage} ${pack} ${near}`] ??= (() => {
+      if (!near) this.own.far ??= this.own.parts.map((part) => ({ ...part, shape: pared(part.shape, this.coarse) }));
+      const on = (near ? this.own.parts : this.own.far).filter((part) => part.stage <= stage && (pack || !part.pack));
       return on.length ? mergeGeometries(on.map((part) => tie(part.shape.clone(), this.number[part.bone]))) : null;
     })();
   }
@@ -54,11 +59,23 @@ export class Wardrobe {
     this.stage = stage;
     for (const { mesh } of this.#pieces ?? []) mesh.removeFromParent();
     this.#pieces = null;
-    const shape = this.#shape(stage, pack);
-    this.iron.visible = Boolean(shape);
-    if (shape) this.iron.geometry = shape;
+    this.pack = pack;
+    this.#show();
     if (this.flesh) this.flesh.geometry = this.own.flesh(stage);
     this.kindle(1);
+  }
+
+  #show() {
+    const shape = this.#shape(this.stage, this.pack, this.near);
+    this.iron.visible = Boolean(shape);
+    if (shape) this.iron.geometry = shape;
+  }
+
+  /** Every rivet for a camera that has come close, and a simpler shape from across the field. */
+  look(near) {
+    if (near === this.near) return;
+    this.near = near;
+    if (!this.#pieces) this.#show();
   }
 
   /** The light in the iron, from 0, dead, to 1. */

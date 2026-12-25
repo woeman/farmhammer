@@ -1165,6 +1165,9 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     // Shadows follow every second frame, and every fourth when all anyone does is breathe.
     if (!held && frames++ % (tweens.size ? 2 : 4) === 0) renderer.shadowMap.needsUpdate = true;
     if (cold) lantern.chill(look.skull, true);
+    // Every rivet shows on whoever is large on the screen, and nobody else pays for it.
+    const scale = box.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    for (const actor of actors.values()) actor.wardrobe?.look(scale / camera.position.distanceTo(actor.root.position) > (actor.wardrobe.near ? 45 : 55));
     if (!warmed) { warmed = true; const done = [effects.warm(), feats.warm()]; look.render(camera, time); done.forEach((away) => away()); }
     look.render(camera, time);
     if (cold) { lantern.chill(look.skull, false); cold = false; }

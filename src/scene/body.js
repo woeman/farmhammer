@@ -88,3 +88,34 @@ export function dressed(geometry, material, skeleton) {
   mesh.frustumCulled = false;
   return mesh;
 }
+
+/**
+ * The same shape for seeing from across a field: points closer together than `size` become one, and whatever had no more to it than that goes.
+ * Every triangle that is left keeps its own shading and colour. For shapes with no index.
+ */
+export function pared(geometry, size) {
+  const { position: p, normal: n } = geometry.attributes, cells = new Map(), spot = new Int32Array(p.count), sums = [], left = [];
+  for (let i = 0; i < p.count; i++) {
+    const key = `${Math.round(p.getX(i) / size)} ${Math.round(p.getY(i) / size)} ${Math.round(p.getZ(i) / size)}`;
+    if (!cells.has(key)) { cells.set(key, sums.length); sums.push([0, 0, 0, 0]); }
+    const sum = sums[spot[i] = cells.get(key)];
+    sum[0] += p.getX(i); sum[1] += p.getY(i); sum[2] += p.getZ(i); sum[3]++;
+  }
+  const seen = new Set();
+  for (let i = 0; i < p.count; i += 3) {
+    const [a, b, c] = [spot[i], spot[i + 1], spot[i + 2]];
+    if (a === b || b === c || a === c) continue;
+    const key = [a, b, c].sort((x, y) => x - y).join(' ') + (n.getZ(i) + n.getY(i) * 0.9 + n.getX(i) * 0.8 > 0 ? '+' : '-');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    left.push(i, i + 1, i + 2);
+  }
+  const out = new BufferGeometry();
+  for (const [name, a] of Object.entries(geometry.attributes)) {
+    const array = new a.array.constructor(left.length * a.itemSize);
+    left.forEach((from, to) => { for (let k = 0; k < a.itemSize; k++) array[to * a.itemSize + k] = a.array[from * a.itemSize + k]; });
+    if (name === 'position') left.forEach((from, to) => { const [x, y, z, count] = sums[spot[from]]; array[to * 3] = x / count; array[to * 3 + 1] = y / count; array[to * 3 + 2] = z / count; });
+    out.setAttribute(name, new a.constructor(array, a.itemSize, a.normalized));
+  }
+  return out;
+}
