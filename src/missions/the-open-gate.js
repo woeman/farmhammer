@@ -30,6 +30,7 @@ export const THE_OPEN_GATE = {
     { round: 2, units: [['trustee', 2, 0], ['latchkeeper', 4, 0]] },
     { round: 4, units: [['ram', 1, 0], ['crier', 5, 0]] },
   ],
+  reserves: [{ round: 1, units: [['ram', 5, 0], ['ram', 2, 1]] }, { round: 2, units: [['trustee', 5, 0]] }],
   light: { start: 3, most: 6 },
   skull: false,
   lamp: 'boxer',

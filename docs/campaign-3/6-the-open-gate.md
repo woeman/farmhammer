@@ -21,6 +21,8 @@
 | 2 | A Trustee and a Latchkeeper |
 | 4 | A Ram and a Crier |
 
+A player with 12 or more grafts also meets two Rams in round 1 and a second Trustee in round 2.
+
 ## Special rules
 
 - **Boxer knocks.** He stands on hex `[3,5]`, right in front of the gate. He can't move, and he doesn't act. At the start of every squad turn he knocks, and **every enemy on the map loses 1 Hold or Nerve**, whatever their Guard, even Trustees and those beside them. They know that knock. He has been knocking on their doors every morning for years, to see if they needed anything.

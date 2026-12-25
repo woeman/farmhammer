@@ -292,11 +292,11 @@ Simulated wins in 100, as the average of four sorts of player:
 | | Every graft so far | No grafts, after skipping ahead |
 |---|---|---|
 | 5. The Amber Wood | 82 | 72 |
-| 6. The Open Gate | 100 | 81 |
+| 6. The Open Gate | 94 | 81 |
 | 7. The Last Furrow | 84 | 56 |
-| 8. The Farmhouse | 100 | 79 |
+| 8. The Farmhouse | 81 | 79 |
 
-A test checks that every squad a player can pick is able to win each battle with only this campaign's grafts. That is what keeps missions 6 and 8 gentle for a squad that wears everything.
+A test checks that every squad a player can pick is able to win each battle with only this campaign's grafts. That kept missions 6 and 8 gentle for a squad that wears everything, so more of the enemy turn up in those two when the player has found 12 grafts or more. Nobody has that many after skipping ahead.
 
 ## Keeping it ours
 

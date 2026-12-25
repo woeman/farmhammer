@@ -21,6 +21,8 @@
 | 3 | A Trustee and a Navvy |
 | 5 | A Clerk and a Navvy |
 
+A player with 12 or more grafts also meets two Navvies in round 1.
+
 ## The two masters
 
 | | Power | Guard | Stride | Reach | Special |

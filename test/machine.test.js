@@ -22,9 +22,9 @@ function awake(list = [['hand', 0, 0]], waves = []) {
 }
 
 test('every mission stands its units and waves on ground they can use', () => {
-  for (const { id, terrain, start, waves = [] } of Object.values(MISSIONS)) {
+  for (const { id, terrain, start, waves = [], reserves = [] } of Object.values(MISSIONS)) {
     assert.equal(terrain.length % 7, 0, id);
-    for (const [who, col, row] of [...start, ...waves.flatMap((w) => w.units)]) assert.ok(['open', 'rough', 'step'].includes(terrain[row * 7 + col]), `${id} ${who} ${col},${row}`);
+    for (const [who, col, row] of [...start, ...[...waves, ...reserves].flatMap((w) => w.units)]) assert.ok(['open', 'rough', 'step'].includes(terrain[row * 7 + col]), `${id} ${who} ${col},${row}`);
   }
 });
 
