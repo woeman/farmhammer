@@ -7,10 +7,10 @@
 | | |
 |---|---|
 | **Place** | The long barn as the Fallow remembers it: pillars like a chapel, no roof, a harvest moon where the end wall was |
-| **Squad** | Boxer. In the dream his ruined right arm is whole and made of amber light |
+| **Squad** | Boxer, and Tallow from step 7. In the dream his ruined right arm is whole and made of amber light |
 | **Win** | Do each step below, then walk through the door |
 | **Lose** | You can't. At 1 Grit, Boxer stops losing it |
-| **Light** | Hidden. There is no skull yet |
+| **Light** | Hidden until step 7, when Tallow dreams herself in with a lantern. Major is alive, so there is no Major's Dream |
 | **Extra goal** | Before leaving, walk back to the hex where Boxer began |
 | **Reward** | None. The next mission brings the first grafts |
 
@@ -47,7 +47,13 @@ They are made of straw and nothing else, so there is nobody in them to frighten.
 | 2 | Hit one straw figure | Tap an enemy to see the damage. Tap again to do it | **Old Major:** There's always something in the way. Look close. It's only straw. |
 | 3 | Beat two that hit back | Move, then hit. Two can surround you | **Boxer:** They hit softer than they look. |
 | 4 | Beat the tall one | Guard takes 1 off each hit, so this takes two | **Old Major:** That one's got a hat. They're no harder for the hat. |
-| 5 | Walk through the door | The way is open | **Boxer:** It's warm. Who left a light on? |
+| 5 | Frighten one man away. He has 5 Nerve and stands still | **Nerve.** At 0 a man drops everything and runs home | **Old Major:** Mind yourself, lad. This one isn't straw. He's got a mother. |
+| 6 | Frighten the middle one of three. The others have 1 Nerve left, so one hit clears them all | **Panic.** Every man within 2 hexes of one who runs loses 1 Nerve | **Old Major:** Three more. Each one's only here because the other two are. |
+| 7 | Mend Boxer with Warm Light. He is brought down to 8 Grit, and the squad has 2 Light | **Light.** It pays for signatures, and comes from rounds and from men who run | **Tallow:** I only shut my eyes for a minute. Boxer, you look worn out. And whose lantern is this? |
+| 8 | Make three ordinary Hired Hands run, who do hit back | A friend beside the target adds 1. Spend Light when there is some | **Old Major:** Here's the rest of them. Stand close, you two. It's the only trick we ever had. |
+| 9 | Walk through the door | The way is open | **Boxer:** It's warm. Who left a light on? |
+
+Nerve, Panic and Light each stop the game once, for three short lines and marks on the board. Until each thing has been done once, a sign points at what to tap. **Skip lessons** ends the dream at any time and counts as a win, without the extra goal.
 
 **If the player walks back to the start:** **Old Major:** Checking on us? We're still here. Go on.
 
