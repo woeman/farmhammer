@@ -78,7 +78,7 @@ export const THRESHING_FLOOR = {
     ],
     cast: ['boxer', 'tallow', 'quill', 'nettle', 'pockets', 'marrow'],
     stand: [[3, 6], [2, 7], [4, 7], [3, 8], [4, 8], [2, 3]],
-    castAfter: ['boxer', 'tallow', 'quill', 'nettle', 'marrow'],
+    castAfter: ['boxer', 'tallow', 'quill', 'nettle', 'gilt', 'marrow', 'clarion'], standAfter: [[3, 6], [2, 7], [4, 7], [3, 8], [4, 8], [2, 5], [4, 5]],
     before: [
       'The threshing barn. Marrow is walking her treadwheel, although nothing is attached to it. Nobody has told her to stop, and nobody has quite dared to.',
       ['Boxer', 'You can get down now, Marrow. We\'ve taken the farm. Most of it.'],

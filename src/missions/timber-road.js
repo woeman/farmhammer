@@ -79,7 +79,7 @@ export const TIMBER_ROAD = {
   },
 
   words: {
-    place: 'The timber road', turn: 'The Improvement Company', enemies: 'The Company is moving.',
+    place: 'The timber road', turn: 'The Company', enemies: 'The Company is moving.',
     help: [
       ['Bring the wagon home.', 'It rolls 1 hex up the road when you end the turn with a hero beside Thimble or the wagon.'],
       ['Keep the road clear.', 'Anyone from the Company standing on the outlined hex stops it. A hero there just steps aside.'],
@@ -107,7 +107,7 @@ export const TIMBER_ROAD = {
       { on: (e, s) => e.type === 'over' && e.result === 'won' && s.goal.beams === BEAMS, say: ['Thimble', 'Six! All six! Somebody tell Quill to sit down first!'] },
       { on: (e, s) => e.type === 'over' && e.result === 'won' && s.goal.beams < BEAMS, say: ['Thimble', 'It\'s enough. She said it only had to be enough.'] },
     ],
-    castAfter: ['boxer', 'tallow', 'nettle', 'quill'],
+    castAfter: ['boxer', 'tallow', 'quill', 'gilt'], placeAfter: 'barn-awake',
     after: [
       'The long barn, at night. The wagon stands inside, dripping. Quill has drawn the mill on the wall in chalk, taller than Boxer. Everyone is there.',
       ['Quill', 'It will make light every hour the wind blows. A pipe to every stall. Nobody has to ask.'],

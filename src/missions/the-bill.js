@@ -119,7 +119,7 @@ export const THE_BILL = {
       ['Augusta Gilt', '...Then I suppose that\'s what it says. Quill, I\'m so sorry. Take whatever you need.'],
     ] },
     { walk: true }, // See ui/walk.js.
-    { place: 'barn-awake', cast: ['boxer', 'tallow'], stand: [[3, 6], [4, 7]], lying: ['boxer'], scene: [
+    { place: 'barn-awake', cast: ['boxer', 'tallow'], stand: [[4, 8], [5, 7]], lying: ['boxer'], scene: [
       'In the barn, Boxer wakes up.',
       ['Boxer', 'Did everyone get back?'],
       'Tallow opens her mouth. She looks at him, and shuts it again.',

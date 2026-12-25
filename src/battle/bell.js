@@ -31,6 +31,9 @@ export const BELL = {
   ],
   bell: { round: 3, earliest: 2, at: [3, 11], fire: 4, mayRemain: 3 },
 
+  cast: ['boxer', 'tallow', 'nettle', 'pockets', 'clarion'],
+  castAfter: ['boxer', 'tallow', 'nettle', 'quill', 'gilt', 'marrow'], lyingAfter: ['boxer'], standAfter: [[3, 7], [2, 7], [4, 7], [2, 5], [3, 5], [4, 5]],
+  glimpse: 'A stall with a big horse asleep in it, and a harness on the wall. A stranger in a good coat is counting his hooves, and writing the number down.',
   before: [
     'The long pasture at night. The whole far hedge is lanterns. Behind the squad, the farm is awake and nobody is speaking.',
     ['Clarion', 'I make it twenty-eight. I would like to make it fewer.'],
@@ -49,10 +52,10 @@ export const BELL = {
     ['Boxer', 'I can\'t find the buckle.'],
     'It takes four of them to carry him. Nobody says how light he is.',
     ['Quill', 'It took its strength from him. I should have measured that first.'],
-    ['Gilt', 'He saved every one of us. And we spent a month of light in a night.'],
-    ['Gilt', 'So we save it. A little from everyone, put by, for the night we need him again.'],
+    ['Augusta Gilt', 'He saved every one of us. And we spent a month of light in a night.'],
+    ['Augusta Gilt', 'So we save it. A little from everyone, put by, for the night we need him again.'],
     ['Marrow', 'Need him.'],
-    ['Gilt', 'Need it. I meant it.'],
+    ['Augusta Gilt', 'Need it. I meant it.'],
   ],
   lines: {
     start: [['Squire Thrale', 'Double pay for whoever brings me that skull!']],

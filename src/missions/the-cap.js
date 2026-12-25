@@ -65,15 +65,15 @@ export const THE_CAP = {
   },
 
   words: {
-    place: 'The half-built mill', turn: 'The Improvement Company', enemies: 'The Company is moving.',
+    place: 'The half-built mill', turn: 'The Company', enemies: 'The Company is moving.',
     help: [
       ['Haul 10 times.', 'Boxer can haul instead of hitting, and once a round a hero beside him can help with 1 more.'],
       ['Guard Boxer.', 'He has the rope and can\'t walk. If he goes down, so does the cap.'],
       ['Save the legs.', 'A charge breaks one, and a tractor needs two hits. Lose all 3 and the mill is lost. Each one saved lights a lamp in later battles.'],
       ['The farm\'s plan', 'starts here. Shared light gives you 4 at the start. Stored light gives you 2, and a store to open once.'],
     ],
-    cast: ['boxer', 'quill', 'tallow', 'nettle'],
-    castAfter: ['boxer', 'quill', 'marrow', 'nettle'],
+    cast: ['boxer', 'quill', 'tallow', 'hasp'],
+    castAfter: ['boxer', 'quill', 'tallow', 'gilt', 'marrow', 'nettle'],
     before: [
       'The cap creaks overhead. Boxer has the rope round his shoulders and his hooves dug in. He looks almost happy.',
       ['Quill', 'Ten good pulls, and it\'s on. Is it too heavy?'],

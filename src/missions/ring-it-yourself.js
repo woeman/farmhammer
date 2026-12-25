@@ -96,7 +96,7 @@ export const RING_IT_YOURSELF = {
       ['The sluice', 'works once. With the machine up, Quill can open it from next to the mill: no Strain, and strength for everyone.'],
       ['When the fire goes out,', '4 men or fewer may be left on the hill.'],
     ],
-    cast: ['quill', 'tallow', 'nettle', 'pockets'], castAfter: ['quill', 'tallow', 'boxer', 'gilt'],
+    cast: ['quill', 'tallow', 'nettle', 'pockets', 'clarion'], castAfter: ['quill', 'tallow', 'boxer', 'gilt', 'hasp'],
     before: [
       'Snow, on the longest night. Quill is on the mill steps, tightening something. Lanterns are coming out of the trees below, more than anyone can count.',
       ['Pockets', 'Their powder\'s damp, their boilers wobble, and they\'ve had no tea for a week.'],

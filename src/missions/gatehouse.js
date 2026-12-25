@@ -61,7 +61,7 @@ export const GATEHOUSE = {
     ],
     cast: ['boxer', 'tallow', 'pockets', 'quill'],
     stand: [[3, 6], [3, 8], [4, 8], [3, 7]], // Clear of the two stone posts.
-    castAfter: ['boxer', 'tallow', 'nettle', 'clarion'],
+    castAfter: ['boxer', 'tallow', 'clarion', 'gilt'], standAfter: [[3, 6], [2, 7], [4, 7], [3, 8]],
     before: [
       'Night. Boxer has pushed the wagon into the gap and is leaning on it. Lanterns are gathering on the road, many more than before.',
       ['Quill', 'Nineteen of them, by my count. He has hired from two villages.'],

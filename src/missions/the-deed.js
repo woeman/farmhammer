@@ -78,7 +78,7 @@ export const THE_DEED = {
     stand: [[3, 8], [3, 6], [4, 7], [2, 7], [3, 1]],
     castAfter: ['tallow', 'nettle', 'quill', 'pockets'],
     prologue: {
-      place: 'barn-awake', cast: ['boxer', 'tallow'], stand: [[3, 6], [4, 7]], lying: ['boxer'],
+      place: 'barn-awake', cast: ['boxer', 'tallow'], stand: [[4, 8], [5, 7]], lying: ['boxer'],
       scene: [
         'The barn. Boxer is lying down, which nobody has seen before. Tallow is tying the lantern to her harness.',
         ['Boxer', 'I\'ll be up in a minute.'],
@@ -114,7 +114,7 @@ export const THE_DEED = {
       ['Quill', 'No. But that isn\'t a person\'s mark. That\'s a hoof.'],
     ],
     epilogue: {
-      place: 'barn-awake', cast: ['boxer', 'tallow', 'nettle', 'pockets', 'marrow'], stand: [[3, 6], [2, 7], [4, 7], [3, 8], [5, 6]], flicker: 'For one second',
+      place: 'barn-awake', cast: ['boxer', 'tallow', 'nettle', 'pockets', 'marrow', 'gilt'], stand: [[3, 6], [2, 7], [4, 7], [3, 8], [5, 6], [4, 8]], flicker: 'For one second',
       scene: [
         'Evening, in the long barn. Boxer is on his feet, leaning on a bale. An empty bucket stands on the floor. Each animal has a nail.',
         ['Tattle', 'The question! What\'s to be done with the farmhouse? A nail in the bucket to lock it up!'],
