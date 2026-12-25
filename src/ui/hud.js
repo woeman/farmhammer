@@ -20,6 +20,7 @@ export const healthWord = (unit) => (sheet(unit).hollow ? 'Straw' : sideOf(unit)
 export function createHud() {
   const tags = new Map();
   const layer = $('#tags'), signs = [];
+  const tips = [...$('#menu ul').children]; // For missions that bring no help of their own.
 
   function tagFor(unit) {
     if (!tags.has(unit.id)) {
@@ -89,7 +90,8 @@ export function createHud() {
     /** Sets the menu and the board's name for a mission, and hides the Light where there is none yet. */
     setting({ words = {}, light }, name) {
       $('#menu-title').textContent = name ?? '';
-      if (words.help) $('#menu ul').replaceChildren(...[...words.help, ['Hold a finger', 'on anyone to see their details and the hexes they threaten. Pinch to zoom.']].map(([strong, text]) => el('li', {}, el('b', {}, strong), ` ${text}`)));
+      const more = [light === null ? null : ['Red triangles', 'mark hexes where a human could hit your hero next turn. A solid one means they could bring your hero down.'], ['Hold a finger', 'on anyone to see their details and the hexes they threaten. Pinch to zoom.']].filter(Boolean);
+      $('#menu ul').replaceChildren(...(words.help ? [...words.help, ...more].map(([strong, text]) => el('li', {}, el('b', {}, strong), ` ${text}`)) : tips));
       $('#light').hidden = light === null;
       $('#view').setAttribute('aria-label', `${words.place ?? name}, a hex board. Tap a hero, then tap where to go or whom to hit.`);
     },

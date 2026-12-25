@@ -4,7 +4,7 @@ import { DIRECTIONS, cellAt, distance, spot } from './battle/hex.js';
 import { LEVERS, STRAIN_CHOKE, STRAIN_COST, STRAIN_SAFE, canPull, driveLine, driveSweep, pullsLeft, threshCells } from './battle/machine.js';
 import { MISSIONS, startWith } from './battle/missions.js';
 import { ROSTER } from './battle/roster.js';
-import { DREAM_COST, SAVE_VERSION, act, active, approach, approachMachine, canAttack, canDream, createBattle, find, hooks, jobFor, movesFor, sheet, sideOf, signatureCells, terrainAt, threat, unitAt } from './battle/rules.js';
+import { DREAM_COST, SAVE_VERSION, act, active, approach, approachMachine, canAttack, canDream, createBattle, danger, find, hooks, jobFor, movesFor, sheet, sideOf, signatureCells, terrainAt, threat, unitAt } from './battle/rules.js';
 import { DOWN, PANICKING, RUNNING, cues } from './missions/chatter.js';
 import { loadModels } from './scene/models.js';
 import { createStage } from './scene/stage.js';
@@ -100,14 +100,25 @@ function showIdle() {
   hud.hint(hooks(state).hint?.(state) && left.length ? hooks(state).hint(state)
     : !left.length ? 'Everyone has acted. End the turn when you are ready.'
     : state.lantern.cell !== null ? 'The lantern is down. Walk someone onto its hex, or the squad earns no Light.'
-      : state.round === 1 && left.length === 4 ? 'Tap a hero to give orders. Hold a finger on anyone to see what they can do.'
+      : state.round === 1 && left.length === 4 ? `${state.bell ? '' : 'Make every human run. '}Tap a hero to give orders, or hold a finger on anyone to see what they can do.`
         : state.bell ? 'Hold until something changes. Blue rings show where more men will come.' : 'Tap a hero to give orders.');
   hud.buttons([undoButton(), dreamButton(), endTurn()]);
 }
 
+/** Says who could hit a hero where they stand, or nothing when they are safe. */
+function riskText(at, hero) {
+  if (hooks(at).unfallen) return ''; // Nobody can fall in a dream.
+  const { count, down } = danger(at, hero, [hero.cell]).get(hero.cell);
+  const name = sheet(hero).name, humans = `${count} ${count === 1 ? 'human' : 'humans'}`;
+  if (!count) return '';
+  return down ? `${name} could go down here: ${humans} in reach.` : `${humans} could hit ${name} here next turn.`;
+}
+
 function showHero(hero) {
   const moves = movesFor(state, hero), marks = [[hero.cell, 'select']];
+  const risks = danger(state, hero, [hero.cell, ...moves.keys()]);
   for (const cell of moves.keys()) if (cell !== hero.cell) marks.push([cell, 'move']);
+  if (!hooks(state).unfallen) for (const [cell, { count, down }] of risks) if (count) marks.push([cell, down ? 'peril' : 'risk']);
   let near = 0, reach = 0;
   const figures = active(state, 'humans').some((u) => sheet(u).hollow);
   if (!hero.acted) for (const foe of active(state, 'humans')) {
@@ -116,8 +127,9 @@ function showHero(hero) {
   stage.mark(marks);
   const todo = hero.acted ? 'Finished for this round.'
     : near + reach ? `Tap a red ${figures ? 'figure' : 'human'} to see the hit.${reach && !near ? ` ${sheet(hero).name} will walk up first.` : ''}`
-      : hero.moved ? 'No one in reach from here.' : 'Tap an amber hex to move.';
-  hud.unit(hero, state.round === 1 || hero.acted ? todo : '');
+      : hero.moved ? 'No one in reach from here.' : `Tap an amber hex to move.${hooks(state).unfallen ? '' : ' Red triangle: humans could hit you there.'}`;
+  const here = hero.moved || hero.acted ? riskText(state, hero) : '';
+  hud.unit(hero, here || (state.round === 1 || hero.acted ? todo : ''));
   const { signature } = sheet(hero);
   const cells = signatureCells(state, hero), job = jobFor(state, hero);
   hud.buttons([
@@ -209,7 +221,8 @@ function startSignature(hero, cells) {
   const { signature } = sheet(hero);
   sound.play('tap');
   if (!cells.length) {
-    hud.unit(hero, hero.acted ? `${sheet(hero).name} has already acted.` : state.light < signature.cost ? `${signature.name} needs ${signature.cost} Light. ${signature.text}` : `${WHY[signature.id]} ${signature.text}`);
+    const why = hero.acted ? `${sheet(hero).name} has already acted.` : state.light < signature.cost ? `It needs ${signature.cost} Light. You have ${state.light}.` : WHY[signature.id];
+    hud.forecast(`${signature.name}.`, '', why, signature.text);
     return;
   }
   if (signature.pick === 'self') return forecast([{ type: 'signature', unit: hero.id, cell: hero.cell }], hero);
@@ -269,7 +282,7 @@ function forecast(actions, hero) {
     const target = find(state, strike.target), left = find(after, strike.target);
     marks.push([target.cell, 'target']);
     const sums = strike.parts.map(([label, value], i) => `${label} ${i ? (value > 0 ? '+' : '−') : ''}${Math.abs(value)}`).join(', ');
-    hud.forecast(`${name} hits for ${strike.amount}.`, left.out ? (sheet(target).hollow ? 'It falls in a heap!' : `${sheet(target).name} runs!`) : `${sheet(target).name} keeps ${left.hp} ${healthWord(target)}.`, sums, spread && `${spread}.`, last.type === 'signature' && sheet(hero).signature.id === 'braces' && !left.out && 'Then he has no Guard until your next turn ends.');
+    hud.forecast(`${name} hits for ${strike.amount}.`, left.out ? (sheet(target).hollow ? 'It falls in a heap!' : `${sheet(target).name} runs!`) : `${sheet(target).name} keeps ${left.hp} ${healthWord(target)}.`, sums, spread && `${spread}.`, last.type === 'signature' && sheet(hero).signature.id === 'braces' && !left.out && 'Then he has no Guard until your next turn ends.', !after.over && riskText(after, find(after, hero.id)));
     hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: last.type === 'signature' ? sheet(hero).signature.name : 'Hit', small: 'or tap the target again', main: true, onClick: confirm }]);
   } else if (last.type === 'cut') {
     const chains = state.machine.chains.length - 1;
