@@ -398,7 +398,7 @@ async function playBack(events) {
     const unit = event.unit && find(state, event.unit);
     const noise = {
       move: 'step', push: 'step', heal: 'heal', brace: 'brace', build: 'build', run: 'run', panic: 'panic', down: 'down', dream: 'dream', lantern: 'heal',
-      take: 'heal', lift: 'panic', drop: 'hit', land: 'heavy', roll: 'step', halt: 'brace', pin: 'build', join: 'heal', dawn: 'dream', winch: 'panic', rise: 'step', heap: 'hit', step: 'heal', bare: 'build', sunrise: 'won', curdle: 'heavy',
+      take: 'heal', lift: 'panic', drop: 'hit', land: 'heavy', roll: 'step', halt: 'brace', pin: 'build', join: 'heal', dawn: 'dream', winch: 'panic', roused: 'panic', call: 'turn', waver: 'panic', dig: 'build', rise: 'step', heap: 'hit', step: 'heal', bare: 'build', sunrise: 'won', curdle: 'heavy',
     }[event.type];
     if (noise) sound.play(noise);
     if (event.type === 'strike') setTimeout(() => sound.play(event.heavy || unit.kind === 'boxer' ? 'heavy' : ['quill', 'fowler', 'marrow'].includes(unit.kind) ? 'shot' : 'hit'), 380);
@@ -416,6 +416,7 @@ async function playBack(events) {
     }
     if (event.type === 'down') { hud.hideTag(event.unit); story.line(sheet(unit).name, DOWN[unit.kind]); }
     if (event.type === 'pin') hud.float(stage.above(event.unit), event.left ? `${event.left} left` : 'The last pin!', { words: true });
+    if (event.type === 'dig') { if (event.found) sound.play('toll'); hud.float(stage.above(event.unit), event.by < 0 ? `Filled in. ${event.dug} dug` : `${event.dug} of 12 dug`, { words: true }); }
     if (event.type === 'halt') hud.float(stage.above(event.unit), 'The wagon stops', { words: true });
     if (event.type === 'turn') {
       hud.top(state);
@@ -449,7 +450,9 @@ async function finish() {
   const end = state, so = { over: 'won', goal: state.goal }; // So the light stays as the battle left it.
   const extra = won && CAMPAIGN.missions.find((m) => m.id === mission)?.extraMet?.(result);
   if (won && words.after) {
-    await tell(mission, words.after, { cast: words.castAfter, so, last: extra && words.glimpse ? 'Tap to go on' : 'Done' });
+    await tell(mission, words.after, { cast: words.castAfter, so, last: words.epilogue || (extra && words.glimpse) ? 'Tap to go on' : 'Done' });
+    if (game !== now) return;
+    if (words.epilogue) await tellElsewhere(mission, words.epilogue, { last: extra && words.glimpse ? 'Tap to go on' : 'Done' });
     if (game !== now) return;
     if (extra && words.glimpse) await tell(mission, [['The skull remembers', words.glimpse]], { cast: words.castAfter, so, small: 'You met the extra goal', last: 'Done' });
     if (game !== now) return;
@@ -466,18 +469,24 @@ async function finish() {
 const CAST_PLACES = [[3, 6], [2, 7], [4, 7], [3, 8]];
 
 /** Plays a scene in the mission's own place, with whoever is in it looking at the player. */
-function tell(id, scene, { cast = wordsFor(id).cast, so = {}, ...options } = {}) {
+function tell(id, scene, { cast = wordsFor(id).cast, stand = wordsFor(id).stand ?? CAST_PLACES, so = {}, onLine = () => {}, ...options } = {}) {
   busy = true;
   hud.clear();
   if (!cast && state.mission !== id) { state = createBattle(id); stage.show(state); stage.mark([]); measure(); stage.setView('board', true); }
   if (cast) {
-    state = { ...createBattle(id, cast.map((kind, i) => [kind, ...(wordsFor(id).stand ?? CAST_PLACES)[i]])), ...so };
+    state = { ...createBattle(id, cast.map((kind, i) => [kind, ...stand[i]])), scene: true, ...so };
     stage.show(state);
     stage.pose(state);
     stage.mark([]);
     stage.setView('scene', true);
   }
-  return story.scene(scene, { ...options, onLine: (name) => { const kind = HEROES.get(name); if (cast?.includes(kind)) stage.speak(kind); } });
+  return story.scene(scene, { ...options, onLine: (name, text) => { const kind = HEROES.get(name); if (cast?.includes(kind)) stage.speak(kind); onLine(text); } });
+}
+
+/** Plays a prologue or an epilogue, in a place of its own. */
+function tellElsewhere(id, { place, cast, stand, lying, scene, flicker }, options) {
+  const now = game;
+  return tell(id, scene, { cast, stand, so: { place, lying }, ...options, onLine: (text) => { if (flicker && text.includes(flicker)) setTimeout(() => { if (game === now) stage.flicker(); }, 1400); } });
 }
 
 /** Starts a mission, or carries on `from` a saved battle. */
@@ -555,6 +564,8 @@ async function play(id, resume) {
   if (resume) return begin(halfDone());
   const now = ++game, { squad } = MISSIONS[id], { before } = wordsFor(id);
   if (!(await fetchFor(id, now))) return;
+  const { prologue } = wordsFor(id);
+  if (prologue && !(await tellElsewhere(id, prologue, { last: 'Tap to go on' }))) return;
   if (before && !(await tell(id, before, { last: squad ? 'Choose who goes' : 'To battle' }))) return;
   if (!squad) return begin(null, id);
   const heroes = await pickSquad(squad, sound);

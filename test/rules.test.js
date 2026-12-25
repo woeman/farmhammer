@@ -198,7 +198,7 @@ test('Curdle hits a hex and its neighbours, and slows them for one turn', () => 
   state.light = 3;
   const before = movesFor({ ...state, turn: 'humans' }, find(state, 'hand1')).size;
   const { state: after } = act(state, { type: 'signature', unit: 'marrow', cell: cellAt(2, 5) });
-  assert.deepEqual(after.units.map((u) => u.hp), [12, 1, 6, 6]);
+  assert.deepEqual(after.units.map((u) => u.hp), [12, 2, 7, 6]);
   assert.equal(after.light, 0);
   let next = act(after, { type: 'end' }).state;
   assert.ok(movesFor(next, find(next, 'hand1')).size < before);

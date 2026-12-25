@@ -36,9 +36,10 @@ export const CAMPAIGN = {
       extraMet: ({ goal }) => !goal.winchTouched,
     },
     {
-      id: 'threshing-floor', name: 'Under the Threshing Floor', when: 'Seventh day', pin: [70.3, 43.6],
+      id: 'threshing-floor', name: 'Under the Threshing Floor', when: 'Seventh day', pin: [70.3, 43.6], built: true,
       about: 'A cow has walked in a circle here for eleven years. She says the floor is hollow.',
       squad: 'Boxer and 2 you choose', goal: 'Dig it out', extra: 'The dig never goes backwards',
+      extraMet: ({ goal }) => !goal.slipped,
     },
     {
       id: 'the-bell', name: 'The Bell', when: 'Eighth night', pin: [33.9, 35.7],
@@ -47,9 +48,10 @@ export const CAMPAIGN = {
       squad: 'Boxer, Tallow, Nettle and Quill', built: true, extraMet: ({ eased }) => eased,
     },
     {
-      id: 'the-deed', name: 'The Deed', when: 'Ninth morning', pin: [56.7, 21.4],
+      id: 'the-deed', name: 'The Deed', when: 'Ninth morning', pin: [56.7, 21.4], built: true,
       about: 'At the farmhouse door is one frightened man, with a piece of paper that says he owns you.',
       squad: 'Tallow and 3 you choose, without Boxer', goal: 'Make Thrale run', extra: 'Do it while one of his men still stands by him',
+      extraMet: ({ goal }) => goal.withMen,
     },
   ],
 };

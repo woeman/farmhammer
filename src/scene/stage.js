@@ -121,6 +121,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       actor.face(sideOf(unit) === 'fold' ? 0.17 + actor.root.position.x * -0.1 : 0.2);
       actor.turn = actor.wanted;
       actor.ring.visible = false;
+      if (state.lying?.includes(unit.kind)) actor.lie();
     }
   }
 
@@ -178,16 +179,20 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   const chest = (actor) => actor.root.position.clone().add(new Vector3(0, actor.height * 0.52, 0));
   const step = (cell) => { const { x, z } = spot(cell); return [x, floorAt(cell), z]; };
 
-  /** Hexes to the way out, around the furniture. */
+  /** Hexes to the nearest way out, around the furniture. */
   function wayOut(state, from) {
-    const goal = 3, back = new Map([[goal, null]]), open = [goal];
+    const ways = (place.exits ?? [{ cell: 3, points: place.wayOut }]).map((exit) => wayTo(state, from, exit));
+    return ways.reduce((a, b) => (b.length < a.length ? b : a));
+  }
+  function wayTo(state, from, { cell: goal, points }) {
+    const back = new Map([[goal, null]]), open = [goal];
     while (open.length && !back.has(from)) {
       const here = open.shift();
       for (const next of around(here)) if (!back.has(next) && ['open', 'rough', 'step', 'trench'].includes(terrainAt(state, next))) { back.set(next, here); open.push(next); }
     }
     const path = [];
     for (let at = back.get(from) ?? null; at !== null; at = back.get(at)) path.push(step(at));
-    return [...path, ...place.wayOut.map(([x, z]) => [x, 0.02, z])];
+    return [...path, ...points.map(([x, z, y = 0.02]) => [x, y, z])];
   }
 
   /** A fallen hero gets up again when the machine wakes. */
@@ -250,7 +255,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     async clear({ cell }) { effects.dust(...['x', 'z'].map((k) => spot(cell)[k]), 14); dropBarricade(cell); },
     async run({ unit }, state) {
       const actor = actors.get(unit);
-      actor.runAway(wayOut(state, find(state, unit).cell), scene);
+      const way = wayOut(state, find(state, unit).cell), wall = actor.kind === 'thrale' ? way.length - (place.beyond ?? 0) : null;
+      actor.runAway(way, scene, wall);
       await wait(380);
     },
     async heap({ unit }) {
@@ -302,6 +308,18 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       syncSigns(state);
       if (left) await wait(260); else { if (!calm.matches) shake = 1; effects.dust(x, z, 20); await signs.collapse(tween); }
     },
+    async dig({ unit, by, wheel, found }) {
+      const actor = actors.get(unit), pit = signs.get('pit').position;
+      if (wheel) { actor.face(-Math.PI / 2); tween(900, (t) => { place.turnWheel?.(t); actor.step(t * Math.PI * 6); }); } else { actor.faceTo(pit.x, pit.z); actor.strike(false); }
+      await wait(320);
+      effects.dust(pit.x, pit.z, by < 0 ? 22 : 12);
+      effects.sparks(pit.x, 0.3, pit.z, by < 0 ? 0 : 12);
+      if (found) { if (!calm.matches) shake = 1; effects.motes(pit.x, 0.1, pit.z, 46); await effects.ring(pit.x, 0.24, pit.z, 5, 620); }
+      await wait(260);
+    },
+    async roused({ unit }) { actors.get(unit).bounce(0.45); await wait(420); },
+    async call({ unit }) { const { x, z } = actors.get(unit).root.position; actors.get(unit).bounce(0.6); await effects.ring(x, 0.7, z, 6, 520, '#dfe6ff'); },
+    async waver({ unit }) { await actors.get(unit).shake(); },
     async winch({ unit }) { actors.get(unit).bounce(); await wait(300); },
     async bare({ unit }) { const p = chest(actors.get(unit)); effects.sparks(p.x, p.y - 0.3, p.z, 12, [3, 2.6, 1.2]); await wait(160); },
     async dawn({ unit, units }) {
@@ -431,12 +449,12 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       await wait(1000);
       if (!calm.matches) await glide(VIEWS.board, 1300);
     },
-    async wave({ units }, state) {
+    async wave({ units, aside }, state) {
       for (const id of units) {
         const actor = enlist(find(state, id));
         actor.snap(find(state, id));
-        const [x, y, z] = step(find(state, id).cell), side = Math.abs(x) > 4.5 ? Math.sign(x) : 0;
-        actor.root.position.set(x + side * 4, y, side ? z : z - 7);
+        const [x, y, z] = step(find(state, id).cell), side = aside || Math.abs(x) > 4.5 ? Math.sign(x) : 0;
+        actor.root.position.set(x + side * 4, y, side ? z : z + (z > 4 ? 7 : -7)); // From the nearer end.
         actor.walk([[x, y, z]], { pace: 150 });
       }
       await wait(1000);
@@ -686,7 +704,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
 
   /* ---------- Drawing ---------- */
 
-  let quality = 1, frames = 0, size = '';
+  let quality = 1, frames = 0, size = '', cold = false;
   /** Moves everything on by `dt` milliseconds. */
   function advance(time, dt) {
     clock += dt;
@@ -707,6 +725,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     signs.update(time);
     if (chase !== null) { pan.z += (chase - pan.z) * (1 - Math.exp(-dt / 160)); if (Math.abs(chase - pan.z) < 0.02) chase = null; }
     look.update(time, surge);
+    place?.tick?.(dt, time);
     for (const { ringPaint } of [looks.target, looks.power]) ringPaint.opacity = 0.75 + 0.25 * Math.sin(time * 5);
 
     const sway = view !== 'board' && !calm.matches ? Math.sin(time * 0.3) * 5 : 0;
@@ -722,13 +741,17 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     const w = Math.round(box.width * ratio), h = Math.round(box.height * ratio), key = `${w}x${h}`;
     if (key !== size) { size = key; renderer.setPixelRatio(1); renderer.setSize(w, h, false); look.resize(w, h); }
     if (frames++ % 2 === 0) renderer.shadowMap.needsUpdate = true;
+    if (cold) lantern.chill(look.skull, true);
     look.render(camera, time);
+    if (cold) { lantern.chill(look.skull, false); cold = false; }
   }
 
   return {
     show, pose, play, labels,
     /** Whoever is talking gives a small hop. */
-    speak: (id) => actors.get(id)?.bounce(0.14), mark, ready, pick, above, cellPoint, resize, setView, advance, draw, wait, pinch, drag, turnToFoes,
+    speak: (id) => actors.get(id)?.bounce(0.14), mark,
+    /** For one frame, the skull burns cold white. */
+    flicker: () => { cold = true; }, ready, pick, above, cellPoint, resize, setView, advance, draw, wait, pinch, drag, turnToFoes,
     get moving() { return tweens.size > 0 || effects.busy || chase !== null; },
     get quality() { return quality; },
     set quality(value) { quality = value; },

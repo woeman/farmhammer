@@ -99,7 +99,7 @@ const CAST = {
     stiff: ([x, , z]) => Math.abs(x) > 0.36 || z < -0.15 || z > 0.45,
   },
   marrow: {
-    from: 'cow-highland', tall: 2.62, tris: 9000, hips: 0.5, waist: 0.95, neck: 1.44,
+    from: 'cow-highland', tall: 2.62, tris: 7200, hips: 0.5, waist: 0.95, neck: 1.44,
     arm: { from: [-0.3, 1.36], to: [-0.52, 1.1], thick: 0.19 },
     stiff: ([, y]) => y > 0.4,
     // Her sword goes, and a milk churn that fires goes in its place.
@@ -134,7 +134,7 @@ const CAST = {
     ],
   },
   thrale: {
-    ...HUMAN, from: 'squire-gentleman', tall: 2.55, tris: 9000, neck: 1.62,
+    ...HUMAN, from: 'squire-gentleman', tall: 2.55, tris: 7800, neck: 1.62,
     arm: { from: [-0.2, 1.45], to: [-0.39, 0.86], thick: 0.11, front: -0.06 },
     stiff: ([x, , z]) => Math.abs(x) > 0.24 || z < -0.1,
     // The deed, rolled up in his fist. He lets go of it when he runs.
@@ -341,6 +341,7 @@ const SETS = {
     fence: ['fence-rail', 1.3, 1200], tree: ['tree-gnarled', 5.2, 4000], crates: ['barrels-crates', 1.5, 3000], rack: ['tool-rack', 2, 4000], plough: ['plough', 1.4, 3000], barn: ['barn-timber', 9, 7000],
   },
   livestock: { pony: ['horse', 2.05, 6000], hen: ['hen', 0.62, 1500], sheep: ['sheep', 1.15, 2500], pig: ['pig', 0.95, 2200], goose: ['goose', 0.95, 1500] },
+  house: { farmhouse: ['farmhouse-brick', 9.6, 8000] },
 };
 
 async function buildSet(name) {
@@ -351,7 +352,7 @@ async function buildSet(name) {
     const { points, index, material: source } = await read(from), list = shrink(points, index, tris);
     const used = [...new Set(list)], move = new Map(used.map((v, i) => [v, i])), size = tall / Math.max(...used.map((i) => points[i].p[1]));
     const material = doc.createMaterial(key).setRoughnessFactor(source.getRoughnessFactor()).setMetallicFactor(source.getMetallicFactor());
-    for (const [slot, wide] of [['BaseColor', key === 'barn' || key === 'pony' ? 640 : 384], ['Normal', 256], ['MetallicRoughness', 128]]) {
+    for (const [slot, wide] of [['BaseColor', ['barn', 'pony', 'farmhouse'].includes(key) ? 640 : 384], ['Normal', 256], ['MetallicRoughness', 128]]) {
       const texture = source[`get${slot}Texture`]();
       if (texture) material[`set${slot}Texture`](doc.createTexture(slot).setImage(new Uint8Array(await sharp(Buffer.from(texture.getImage())).resize(wide, wide, { fit: 'fill' }).webp({ quality: 76 }).toBuffer())).setMimeType('image/webp'));
     }

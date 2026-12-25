@@ -48,7 +48,8 @@ export function terrainAt(state, cell) {
 }
 /** Things that block the way but not shots, and shelter whoever is behind them. People can shoot between the machine's legs. */
 const LOW = new Set(['bale', 'cart', 'trough', 'barricade', 'machine', 'wagon']);
-const standable = (state, cell) => !LOW.has(terrainAt(state, cell)) && terrainAt(state, cell) !== 'wall' && terrainAt(state, cell) !== 'dark';
+const CLOSED = new Set([...LOW, 'wall', 'dark', 'pit']);
+const standable = (state, cell) => !CLOSED.has(terrainAt(state, cell));
 const isFree = (state, cell) => cell !== null && standable(state, cell) && !unitAt(state, cell);
 
 /** Everywhere a unit could walk now: cell -> { cost, from }. Allies let each other through. */
@@ -162,8 +163,8 @@ export function signatureCells(state, unit) {
 /** Every human that Curdle would catch if it landed on this hex. */
 const curdled = (state, cell) => active(state, 'humans').filter((u) => distance(u.cell, cell) <= 1);
 
-/** The mission's own job this hero could do from where they stand: { name, small }, or null. */
-export const jobFor = (state, unit) => (unit.acted || unit.out || sideOf(unit) !== 'fold' ? null : hooks(state).job?.(state, unit) ?? null);
+/** The mission's own job this hero could do from where they stand: { name, small }, or null. Humans have chores instead. */
+export const jobFor = (state, unit) => (unit.acted || unit.out ? null : hooks(state)[sideOf(unit) === 'fold' ? 'job' : 'chore']?.(state, unit) ?? null);
 
 export const canDream = (state) => state.turn === 'fold' && !state.over && !state.dreamed && state.light >= DREAM_COST && Boolean(state.lantern.carrier);
 
@@ -261,7 +262,9 @@ export function act(before, action) {
     }
   };
   const end = (result, why = null) => { state.over = result; state.why = why; say('over', { result }); };
-  const tell = { say, hurt, heal, end, join, clear };
+  /** Everyone still here on the human side goes home, with no Panic and no Light. */
+  const leave = () => { for (const unit of active(state, 'humans')) { unit.out = true; say('run', { unit: unit.id }); } };
+  const tell = { say, hurt, heal, end, join, clear, leave };
   /** Someone new steps onto the board, on this hex or the nearest free one. */
   function join(kind, cell, { ready: fresh = true } = {}) {
     const human = ROSTER[kind].side === 'humans';
