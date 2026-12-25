@@ -15,6 +15,11 @@ export const STAGES = {
   pockets: [['Cellar Ear', 'the-bell'], ['Burglar\'s Wrist', 'ring-it-yourself'], ['Honest Weight', 'the-low-road'], ['The Whole Rat', 'the-open-gate']],
   clarion: [['Bell Throat', 'the-deed'], ['Gale Spurs', 'black-smoke'], ['True Hour', 'the-last-furrow'], ['The Whole Dawn', 'the-farmhouse']],
   marrow: [['Quarry Shoes', 'timber-road'], ['Quiet Heart', 'the-count'], ['Listening Post', 'the-farmhouse'], ['The Whole Herd', 'the-farmhouse']],
+  // The Squire's men come to work in what they own, until the iron falls on his land as well. Everybody after them was issued with theirs.
+  hand: [['Squire\'s Iron', 'tool-yard']],
+  foreman: [['Squire\'s Iron', 'tool-yard']],
+  gateman: [['Squire\'s Iron', 'tool-yard']],
+  fowler: [['Squire\'s Iron', 'tool-yard']],
 };
 
 const ORDER = CAMPAIGNS.flatMap(({ missions }) => missions.map(({ id }) => id));

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STAGES, formIn } from '../src/battle/forms.js';
 import { GRAFTS } from '../src/battle/grafts.js';
+import { CHANGES } from '../src/missions/changes.js';
 import { CAMPAIGNS, missionOf } from '../src/campaign/missions.js';
 
 test('Boxer starts as a plain horse and only ever gains iron', () => {
@@ -27,11 +28,25 @@ test('The others are plain when the iron comes down, and change after each graft
 });
 
 test('everybody else, the title screen and the Night Rota show the last stage', () => {
-  assert.equal(formIn('hand', 'long-barn'), undefined);
+  assert.equal(formIn('navvy', 'long-barn'), undefined);
   assert.equal(formIn('boxer', null), undefined);
   assert.equal(formIn('boxer', 'night-20261225-1'), undefined);
 });
 
+test('the Squire\'s men have no iron until it has fallen', () => {
+  for (const kind of ['hand', 'foreman', 'gateman', 'fowler']) assert.deepEqual(['long-barn', 'falling-iron', 'tool-yard', 'the-deed'].map((id) => formIn(kind, id)), [0, 0, 1, 1]);
+});
+
 test('every stage starts at a real mission', () => {
   for (const [kind, stages] of Object.entries(STAGES)) for (const [name, from] of stages) assert.ok(name && missionOf(from), `${kind}: ${from}`);
+});
+
+test('each scene of a change shows a stage that the mission after it starts with', () => {
+  for (const [mission, { forms, beats }] of Object.entries(CHANGES)) {
+    const { id, form } = beats.find((b) => b.film);
+    assert.equal(formIn(id, mission), form, mission);
+    assert.equal(STAGES[id][form - 1][1], mission, `${id} changes in ${mission}`);
+    assert.deepEqual(forms, { [id]: form - 1 }, mission);
+  }
+  assert.equal(new Set(Object.values(CHANGES).map(({ beats }) => beats.find((b) => b.film).id)).size, 7, 'everyone has one');
 });

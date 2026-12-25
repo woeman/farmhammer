@@ -1,7 +1,14 @@
-/* The gothic look: iron plates, brass lines, and light from inside. The title wears it so far. */
+/* The gothic look: iron plates, brass lines, and light from inside. This comes last, over what the other style sheets lay out. */
 :root {
   --soot: #08090e; --iron: #23262e; --edge: #8d93a0; --brass: #a87a35; --blood: #4a0f0c; --bone: #e9dcc0; --ember: #ff6a1e;
   /* A long plate with pointed ends, and a small step before each point. */
+  --cut: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px);
+  /* A run of small pointed arches along the top of a panel, and the Furrow Arch in the middle of it. */
+  --frieze: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='20' viewBox='0 0 44 20'%3E%3Cpath d='M0 20V9L2 1L4 9Q13 8 22 0Q31 8 40 9L42 1L44 9V20Z' fill='%2314161c'/%3E%3Cpath d='M4 20Q5 13 12.5 10.5Q20 13 21 20ZM23 20Q24 13 31.5 10.5Q39 13 40 20Z' fill='%2308090e'/%3E%3Cpath d='M0 9.5L2 1.5L4 9.5Q13 8.5 22 .8Q31 8.5 40 9.5L42 1.5L44 9.5M4 20Q5 13 12.5 10.5Q20 13 21 20M23 20Q24 13 31.5 10.5Q39 13 40 20' fill='none' stroke='%23a87a35' stroke-width='1.1'/%3E%3C/svg%3E");
+  --crest: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='46' viewBox='0 0 60 46'%3E%3Cpath d='M0 46L8 34L16 30V22Q18 8 30 1Q42 8 44 22V30L52 34L60 46Z' fill='%2314161c' stroke='%23a87a35' stroke-width='1.4'/%3E%3Cpath d='M21 46V23Q22 13 30 7Q38 13 39 23V46Z' fill='%2308090e' stroke='%23a87a35'/%3E%3Cpath d='M30 41Q31.5 32 36.5 22L34.5 16H25.5L23.5 22Q28.5 32 30 41Z' fill='%235b606c'/%3E%3Cpath d='M30 38V17' stroke='%23ffb04a' stroke-width='2'/%3E%3C/svg%3E");
+  /* What the older rules are painted with. */
+  --barn: #23262e; --deep: #0c0d12; --lime: var(--bone); --night: var(--soot); --amber: #ffb04a;
+  --sheet: linear-gradient(#0000, #08090eb0), url("../../assets/ui/iron.webp") 0 0 / 256px local;
   --plate: polygon(0 50%, 12px 14%, 22px 14%, 28px 0, calc(100% - 28px) 0, calc(100% - 22px) 14%, calc(100% - 12px) 14%, 100% 50%, calc(100% - 12px) 86%, calc(100% - 22px) 86%, calc(100% - 28px) 100%, 28px 100%, 22px 86%, 12px 86%);
 }
 
@@ -24,4 +31,83 @@
 }
 @media (min-aspect-ratio: 6/5) and (max-height: 480px) {
   #title .row button { min-height: 50px; }
+}
+
+/* ---------- Buttons: a cut iron plate with a brass rim ---------- */
+:is(.row, #buttons, #levers, #story-answers) button, #play-skip, #play-auto, #play-on, #story-skip, #walk-skip, #door-skip, #the-end, #end-share {
+  --rim: linear-gradient(#8d93a0, #4b505c 30%, var(--brass) 60%, #4a3418); --face: linear-gradient(#0000, #08090e99), linear-gradient(#2f343f, #191b22);
+  isolation: isolate; background: none; border: 0; border-radius: 0; color: var(--bone);
+}
+:is(.row, #buttons, #levers, #story-answers) button { position: relative; }
+:is(.row, #buttons, #levers, #story-answers) button::before, :is(.row, #buttons, #levers, #story-answers) button::after,
+:is(#play-skip, #play-auto, #play-on, #story-skip, #walk-skip, #door-skip, #the-end, #end-share)::before, :is(#play-skip, #play-auto, #play-on, #story-skip, #walk-skip, #door-skip, #the-end, #end-share)::after { content: ""; position: absolute; inset: 0; z-index: -1; clip-path: var(--cut); background: var(--rim); }
+:is(.row, #buttons, #levers, #story-answers) button::after, :is(#play-skip, #play-auto, #play-on, #story-skip, #walk-skip, #door-skip, #the-end, #end-share)::after { inset: 2px; background: var(--face); }
+:is(.row, #buttons, #levers, #story-answers, #play, body) button.main {
+  --rim: linear-gradient(#ffe9b8, var(--brass) 45%, #7a4a1a); --face: radial-gradient(75% 130% at 50% 60%, #fff0c4, #ffbe5c 48%, #e2701c 88%, #a8430f);
+  background: none; color: #1d0a04; text-shadow: 0 1px 0 #ffe9b8a0; filter: drop-shadow(0 0 9px #ff7a1e66);
+}
+:is(.row, #buttons, #levers, #story-answers) button[aria-disabled=true] { --rim: #33363f; --face: #121319; background: none; color: #a39a8c; text-shadow: none; filter: none; }
+:is(.row, #buttons) button.main { font: 700 21px/1.05 "Grenze Gotisch", Georgia, serif; }
+:is(.row, #buttons) button.main small { font: 400 14px/1.1 Grenze, Georgia, serif; }
+#levers button { --rim: linear-gradient(#ffe0a0, var(--brass) 40%, #5a3412); --face: linear-gradient(#5a3a1c, #21160f); }
+#levers button.pulled { --rim: #4a3418; --face: #15110d; color: #ffd9a0; }
+#temper .row button::before, #temper .row button::after { display: none; } /* That screen has plates of its own. */
+
+/* ---------- Panels: sheet iron, with the frieze standing on the edge ---------- */
+#panel, #story .page, #mission, #pick > div, #choice > div { background: var(--sheet); border-top: 0; box-shadow: inset 0 1px 0 var(--brass), inset 0 3px 0 #08090e, inset 0 4px 0 #4b505c, 0 -14px 34px #08090ecc; }
+#panel::before, #story .page::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 46px; margin-bottom: -1px; background: var(--crest) 50% 100% / 60px 46px no-repeat, var(--frieze) 50% 100% / 44px 20px repeat-x; pointer-events: none; }
+#story.humans .page { background: linear-gradient(#26305066, #08090eb0), url("../../assets/ui/iron.webp") 0 0 / 256px; }
+#mission, #pick > div, #choice > div { padding-top: 40px; background: var(--crest) 50% 5px / 43px 33px no-repeat local, var(--sheet); }
+#pick .row { background: #0f1015; box-shadow: 0 0 0 14px #0f1015; }
+#card h2, #mission h2, #pick h2, #choice h2 { color: var(--bone); text-shadow: 0 2px 3px #000; }
+#card .role { color: #c9bda4; }
+#story .page { text-shadow: 0 1px 3px #000; }
+#story, #pick, #choice { background: linear-gradient(#08090e99, #08090e00 26% 50%, #08090ee0 78%); }
+#top { background: linear-gradient(#08090ef2, #08090eb3 60%, #08090e00); }
+#round, #light span { font: 600 21px/1 "Grenze Gotisch", Georgia, serif; }
+#banner { font-size: 42px; color: #ffe2ad; text-shadow: 0 0 18px #ff7a1e, 0 2px 4px #000; background: linear-gradient(90deg, #a87a3500, var(--brass) 30% 70%, #a87a3500) 0 0 / 100% 2px no-repeat, linear-gradient(90deg, #a87a3500, var(--brass) 30% 70%, #a87a3500) 0 100% / 100% 2px no-repeat, linear-gradient(90deg, #08090e00, #08090ef0 22% 78%, #08090e00); }
+#speech { border-radius: 0; clip-path: var(--cut); background: #e9dcc0f5; color: #14161c; }
+
+/* ---------- Things laid on a panel ---------- */
+#pick-list button, #choice .option, #campaign-list section, #graft-list section, #campaigns-more, #rota-page section {
+  background: linear-gradient(#262a34, #14161c); border: 1px solid #4b505c; border-radius: 0; box-shadow: inset 0 0 0 3px #0b0c11, inset 0 0 0 4px #33373f; color: var(--bone);
+}
+#campaign-list section, #graft-list section, #rota-page section { border-top: 2px solid var(--brass); }
+#campaign-list section:is(.locked, .coming) { background: #121319; border-color: #33363f; }
+#campaigns-more, #rota-page .still { border-color: #4b505c; border-top: 2px solid var(--cold); background: linear-gradient(#222a42, #12141d); }
+#rota-page .how { background: none; box-shadow: none; border: 0; }
+#pick-list button[aria-pressed=true], #pick-list button[aria-disabled=true], #choice .option[aria-pressed=true] { background: radial-gradient(90% 120% at 50% 110%, #7a2c0c, #0000 75%), linear-gradient(#2c303a, #16181f); border-color: var(--amber); box-shadow: inset 0 0 0 3px #0b0c11, inset 0 0 0 4px var(--brass), 0 0 14px #ff7a1e44; }
+#pick-list i { border-radius: 0; border-color: #8d93a0; }
+#pick-list .absent { border-color: #4b505c; border-radius: 0; }
+#pick-list .absent i { border-color: #4b505c; }
+#end-graft { background: #08090ed9; border-color: var(--brass); border-radius: 0; }
+#end { background: linear-gradient(#08090ef0, #08090e70 60%, #08090ef2); }
+.sign b, .tag .badge { border-radius: 0; }
+.sign:not(.warn, [data-tap]) b { background: #08090ed9; }
+dialog { border-radius: 0; background: var(--crest) 50% 9px / 43px 33px no-repeat local, var(--sheet); padding-top: 46px; box-shadow: inset 0 0 0 1px var(--brass), inset 0 0 0 4px #08090e, inset 0 0 0 5px #4b505c, 0 12px 50px #000; }
+#rota { background: radial-gradient(120% 40% at 50% 0, #4a1c0a88, #0000), linear-gradient(#08090e66, #08090ecc), url("../../assets/ui/iron.webp") 0 0 / 256px; }
+
+/* The seals on the map, and the nights of the week, are lancet windows: dark until won, and lit from inside after. */
+.seal .disc { width: 48px; height: 62px; }
+.seal .disc::before, .seal .disc::after, .week b { clip-path: polygon(50% 0, 68% 8%, 84% 21%, 95% 37%, 100% 54%, 100% 88%, 50% 100%, 0 88%, 0 54%, 5% 37%, 16% 21%, 32% 8%); }
+.seal .disc::before { background: linear-gradient(#8d93a0, #4b505c 40%, #33363f); }
+.seal .disc::after { background: linear-gradient(#23262e, #0c0d12); }
+.seal b { padding-top: 8px; color: #a39a8c; }
+.seal.open .disc::before { background: linear-gradient(#ffe9b8, var(--brass) 60%, #7a4a1a); }
+.seal.open .disc::after { background: radial-gradient(90% 70% at 50% 95%, #e2701c, #6b2208 55%, #1a0d0a); }
+.seal.open b { color: #fff0c4; }
+.seal.won .disc::before { background: linear-gradient(#ffe9b8, var(--brass)); }
+.seal.won .disc::after { background: radial-gradient(75% 65% at 50% 62%, #fff0c4, #ffbe5c 50%, #c85a14); }
+.seal.won b { color: #2a1206; }
+.seal .name { font: 600 19px/1 "Grenze Gotisch", Georgia, serif; }
+.week b { height: 50px; padding-top: 6px; background: linear-gradient(#4b505c, #1a1c23); }
+.week .held b { background: radial-gradient(75% 65% at 50% 62%, #fff0c4, #ffbe5c 50%, #c85a14); }
+.week .now:not(.held) b { background: linear-gradient(var(--brass), #2a1a0c); }
+
+/* On a wide screen the panels stand at the side. */
+@media (min-aspect-ratio: 6/5) {
+  #panel, #mission { box-shadow: inset 1px 0 0 var(--brass), inset 3px 0 0 #08090e, inset 4px 0 0 #4b505c, -14px 0 34px #08090ecc; }
+  #panel::before { display: none; }
+  #panel { padding-left: 18px; }
+  #mission { background: var(--crest) 50% calc(var(--t) + 16px) / 50px 38px no-repeat, var(--sheet); padding-top: calc(var(--t) + 64px); }
 }

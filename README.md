@@ -139,19 +139,22 @@ The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
 
 ### The gothic look
 
-Iron, brass and light from inside, for whatever is built, worn or pressed. The title screen and Boxer have it so far.
+Iron, brass and light from inside, for whatever is built, worn or pressed. The farm's burns amber and grew on its heroes. The other side was issued with theirs, and it burns cold blue.
 
 - `src/scene/forge.js` has the shapes: `lancet` arches, `spire`, `pipe`, `chain`, `banner`, `lightWindow`, `share` (a ploughshare) and `furrowArch`, the Fold's emblem. A `Forge` joins them into one mesh, so a richly made thing costs one draw.
-- `src/scene/regalia.js` is what the heroes wear: Boxer's harness and hammer, about 6,700 triangles together. He takes the harness off to sit or lie down.
+- Heroes go from a plain animal to a machine in stages: Boxer 0 to 5 (`src/scene/regalia.js`), the others 0 to 4 (`src/scene/augments.js`), where 1 to 3 follow the grafts they win. Each part has a stage, a name and a bone, and may have a `joint` it turns about.
+- `src/scene/wardrobe.js` joins whatever is worn into one mesh on the hero's bones, so it costs one draw. Across the field it is a simpler shape, and every rivet shows when the camera is close. `actor.wear(stage)`, `actor.pieces`, `actor.kindle(k)` and `actor.joints` are for scenes and moves.
+- `src/scene/liveries.js` has what each kind of enemy wears, from a few shared pieces fitted by a table of measurements. `src/scene/livery.js` joins it to the body, with one material that draws both, so an enemy still costs one draw. The Squire's men have none until the iron falls (`forms.js`), and the Masters' animals take theirs off when they are freed.
+- `src/scene/cathedral.js` is what the Thunderplough carries. It burns cold while the Masters have it.
 - `src/scene/places/title.js` is the cathedral behind the title.
-- `src/ui/gothic.css` has the colours and the plates that buttons are made of.
+- `src/ui/gothic.css` has the colours, the iron plates that panels and buttons are made of, and the lancet seals on the map. `tools/make-iron.py` makes the sheet of iron behind them.
 - `tools/make-lettering.py` forges the title's lettering from the game's own font.
 
 ### How the iron came
 
 The game starts on a plain farm. `src/battle/forms.js` lists the stages a creature goes through, and the mission each is first seen in, so a mission always shows them as they were at that point in the story and nothing about it is saved. Boxer has six, from a carthorse with a bad arm to the whole machine. The other heroes have five, which follow their grafts.
 
-Three filmed scenes tell it, in `src/scene/films`: `dusk` (the last ordinary evening, before The Long Barn), `fall` (the sky comes open, before Falling Iron) and `graft` (somebody puts the iron on: any hero, any stage). An acted scene hands over to one with a beat such as `{ film: 'graft', id: 'boxer', form: 1 }`. A tap goes to a film's next shot, Skip ends it, and with less movement asked for it plays as still pictures. The plain farm is `src/scene/places/home.js`, and the torn sky, gates and reliquary are `src/scene/places/thefall.js`.
+Three filmed scenes tell it, in `src/scene/films`: `dusk` (the last ordinary evening, before The Long Barn), `fall` (the sky comes open, before Falling Iron) and `graft` (somebody puts the iron on: any hero, any stage). An acted scene hands over to one with a beat such as `{ film: 'graft', id: 'boxer', form: 1 }`. A tap goes to a film's next shot, Skip ends it, and with less movement asked for it plays as still pictures. `src/missions/changes.js` has ten short scenes built round `graft`, each played before a mission: Boxer's four later stages and everybody else's first. The plain farm is `src/scene/places/home.js`, and the torn sky, gates and reliquary are `src/scene/places/thefall.js`.
 
 ### Places in close detail
 
@@ -175,6 +178,7 @@ Every battlefield is drawn this way. The files are in `src/scene/places/`, and t
 - **Models get lighter when they are small on the screen.** `tools/far-shapes.mjs`, which the squeezing does for you, puts three versions of every big shape in its file: whole, a lighter one for the board, and a very light one for its shadow. They share their points, so a file grows by about a tenth. `src/scene/levels.js` picks one each time a mesh is drawn, and makes light shadows for shapes built in the game. Wrap a new mesh in `thin()` to use it.
 - **The page asks for the title's models before the scripts run.** The list in `index.html` must match `NAMES` in `src/scene/models.js`, and a test checks it. Offline saving starts once the title shows, so it doesn't compete with the first download.
 - **A slow phone gets a smaller picture.** `src/render/pace.js` times moving frames and draws fewer pixels when they fall behind, and starts near there next time.
+- **Whoever is far away is drawn more simply.** `pared` in `src/scene/body.js` thins the iron, the enemies and the Thunderplough when the game starts, and `draw` in `src/scene/stage.js` swaps in the full shapes when the camera comes close.
 - **Limits for a battle:** about 13 men on the board at the start, 160,000 triangles and 90 draws for the picture, 8,000 triangles for a new figure, 1 MB of extra download for a mission, and no new lights.
 
 ## Music and sound

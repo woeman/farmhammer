@@ -4,6 +4,8 @@ import { spot } from '../battle/hex.js';
 import { floorAt, place } from './yard.js';
 import { poseBoxer } from './boxer.js';
 import { AUGMENTS, FULL, fleshOf } from './augments.js';
+import { Livery } from './livery.js';
+import { LIVERIES } from './liveries.js';
 import { BOXER_FULL } from './regalia.js';
 import { Wardrobe } from './wardrobe.js';
 
@@ -130,6 +132,10 @@ export class Actor {
         this.wardrobe = new Wardrobe(kit, unit.kind, holder, { parts: AUGMENTS[unit.kind], flesh: fleshOf(unit.kind) });
         this.full = FULL;
         this.dress = (stage, options) => { this.wardrobe.wear(stage, options); holder.scale.setScalar(1 + stage * 0.025); };
+      } else if (LIVERIES[unit.kind]) {
+        this.wardrobe = new Livery(kit, unit.kind, holder, tool);
+        this.full = 1;
+        this.dress = (stage) => this.wardrobe.wear(stage);
       }
       this.lean.add(holder);
       this.height = HEIGHT[unit.kind] ?? 2.15;
@@ -153,8 +159,8 @@ export class Actor {
     this.bones[bone].attach(this.lock.root); // So it goes where the graft goes.
   }
 
-  /** In a scene after the battle, nobody's graft has hold of them. */
-  wideAwake() { this.awake = true; this.lock?.open(1); }
+  /** In a scene after the battle, nobody's graft has hold of them, and nobody has to wear the iron that came with it. */
+  wideAwake() { this.awake = true; this.lock?.open(1); if (this.lock) this.wear(0); }
 
   /** Puts a hero at a stage, from 0, a farm animal, up. `pack` is whatever rides on their back, which comes off to sit or lie down. */
   wear(stage = this.full, { pack = true } = {}) {
