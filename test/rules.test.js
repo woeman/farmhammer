@@ -177,11 +177,11 @@ test('30 whole battles end, and neither side always loses', () => {
 });
 
 test('danger counts the humans who could hit a hero, and says when it is enough to bring them down', () => {
-  const state = createBattle([['nettle', 3, 7], ['hand', 2, 5], ['hand', 3, 5], ['hand', 4, 5], ['gateman', 3, 0]]);
+  const state = createBattle('tool-yard', [['nettle', 3, 7], ['hand', 2, 5], ['hand', 3, 5], ['hand', 4, 5], ['gateman', 3, 0]]);
   const hero = find(state, 'nettle'), far = cellAt(3, 8);
   const here = danger(state, hero, [hero.cell]).get(hero.cell);
   assert.deepEqual(here, { count: 3, down: true });
   assert.equal(danger(state, { ...hero, braced: true }, [hero.cell]).get(hero.cell).down, false);
-  const alone = createBattle([['nettle', 3, 8], ['gateman', 3, 0]]);
+  const alone = createBattle('tool-yard', [['nettle', 3, 8], ['gateman', 3, 0]]);
   assert.deepEqual(danger(alone, find(alone, 'nettle'), [far]).get(far), { count: 0, down: false });
 });
