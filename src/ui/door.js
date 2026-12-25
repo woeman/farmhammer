@@ -8,9 +8,9 @@ const DOOR_X = spot(3).x, STEP_Z = -6.1;
 /** The camera for each part, for a screen of any shape. `aspect` is its width over its height. */
 const wide = (fov, across, aspect) => across / (2 * Math.tan((fov * Math.PI) / 360) * aspect);
 export const LOOKS = {
-  pins: (aspect) => ({ x: DOOR_X - 0.2, y: 1.75, z: -7.7, turn: -9, tilt: 82, distance: Math.max(8.5, wide(34, 5.2, aspect)), fov: 34, ox: 0, oy: 0 }),
+  pins: (aspect) => ({ x: DOOR_X - 0.35, y: 1.75, z: -7.6, turn: -5, tilt: 68, distance: Math.max(6.6, wide(40, 2.7, aspect)), fov: 40, ox: 0, oy: 0 }),
   inside: (aspect, height) => ({ x: DOOR_X, y: 1.5, z: -7.7, turn: 10, tilt: 80, distance: Math.max(10, wide(34, 6, aspect)), fov: 34, ox: 0, oy: height * 0.16 }),
-  yard: (aspect) => ({ x: 0, y: 0, z: 0.6, turn: 0, tilt: 40, distance: Math.max(38, wide(26, 14.6, aspect)), fov: 26, ox: 0, oy: 0 }),
+  yard: (aspect) => ({ x: 0, y: 0, z: 1.4, turn: 0, tilt: 40, distance: Math.max(38, wide(26, 14.6, aspect)), fov: 26, ox: 0, oy: 0 }),
   post: (aspect, height) => ({ x: 5.2, y: 1.1, z: 5.4, turn: -24, tilt: 79, distance: Math.max(10, wide(34, 6.4, aspect)), fov: 34, ox: 0, oy: height * 0.18 }),
 };
 /** Those with no number of their own are called at these when Tallow counts by herself. */

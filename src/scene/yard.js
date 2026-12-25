@@ -298,7 +298,7 @@ export function backdrop(kit, between, { day = false, mill: standing = true } = 
   for (let i = 0; i < 16; i++) {
     const x = between(-44, 44), h = between(2.5, 5);
     if (Math.abs(x - mill[0]) < 4) continue;
-    far.add('far', new ConeGeometry(between(0.9, 1.6), h, 5), '#12131b', { at: [x, 2 + h / 2, -43] });
+    far.add('far', new ConeGeometry(between(0.9, 1.6), h, 5), day ? '#363d30' : '#12131b', { at: [x, 2 + h / 2, -43] });
   }
   const holder = new Group();
   far.build(kit, holder);

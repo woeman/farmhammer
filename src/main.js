@@ -6,6 +6,7 @@ import { MISSIONS, startWith } from './battle/missions.js';
 import { ROSTER } from './battle/roster.js';
 import { BLAST, DREAM_COST, SAVE_VERSION, act, active, approach, approachMachine, canAttack, canDream, canOpenStore, createBattle, danger, find, hasSkull, hooks, jobsFor, movesFor, pathTo, sheet, sideOf, signatureCells, terrainAt, threat, unitAt } from './battle/rules.js';
 import { bearer, handsFor, hasLamp } from './battle/lamp.js';
+import { CLAY } from './missions/the-last-furrow.js';
 import { DOORSTEP, YARD } from './missions/the-door.js';
 import { DOUBTING, DOWN, FUSE, LAYING, LEVIED, PANICKING, PANICKING_AS, RUNNING, STIRRING, WAKING, cues } from './missions/chatter.js';
 import { createPace } from './render/pace.js';
@@ -256,7 +257,7 @@ function leverForecast({ lever, direction }, events, after) {
   const ran = events.filter((e) => e.type === 'run').length, shaken = new Set(events.filter((e) => e.type === 'hurt').map((e) => e.unit)).size - ran;
   const result = lever === 'stand' ? `Strain falls to ${next}.` : ran ? `${ran} ${ran === 1 ? 'man runs' : 'men run'}!` : shaken ? `Shakes ${shaken}.` : 'Reaches no one.';
   const cost = next > STRAIN_CHOKE ? 'If the round ends like this, the furnace chokes and next round has no levers.' : next > STRAIN_SAFE ? `If the round ends like this, it takes ${STRAIN_COST} Grit from Boxer.` : '';
-  const clay = events.filter((e) => e.type === 'clay').length ? 'It breaks a main. The clay puts 2 more Strain on.' : '';
+  const clay = events.filter((e) => e.type === 'clay').length ? `It breaks a main. The clay puts ${CLAY} more Strain on.` : '';
   hud.forecast(`${name}.`, clay ? 'It cuts a furrow!' : result, [clay, cost].filter(Boolean).join(' ') || (aimed ? 'Tap another side of the machine to turn it.' : text));
   if (lever === 'thresh') return threshCells(state, direction).map((c) => [c, 'threat']);
   if (lever === 'drive') return [...driveSweep(state, direction).map((c) => [c, 'threat']), ...driveLine(state, direction).slice(1).map((c) => [c, 'path'])];
@@ -633,11 +634,14 @@ async function doorOut(id, glimpse = '') {
   if (!done) return false;
   story.hush();
   setScene(id, 'the-field', [['boxer', 2, 7], ['tallow', 4, 7]], { lantern: { carrier: null, cell: cellAt(3, 7) }, away: ['boxer', 'tallow'], sitting: ['boxer'] });
-  stage.look((aspect, height) => ({ x: spot(3).x, y: 2.1, z: 3.2, turn: 0, tilt: 81, distance: Math.max(12, 7.6 / (2 * Math.tan(0.32) * aspect)), fov: 36.7, ox: 0, oy: height * 0.12 }), 0);
+  stage.look((aspect, height) => ({ x: spot(3).x, y: 1.9, z: 3.2, turn: 0, tilt: 81, distance: Math.max(10, 6.2 / (2 * Math.tan(0.32) * aspect)), fov: 36.7, ox: 0, oy: height * 0.12 }), 0);
   let light = 1;
+  const { x, z } = spot(cellAt(4, 7)), beside = () => stage.walk('tallow', [[x, 0.16, z]], { pace: 170 }).then(() => { if (still()) { stage.face('tallow', cellAt(4, 0)); stage.sit('tallow', 700); } });
+  stage.put('tallow', x + 5, 0.16, z + 1);
   for (const { glow, say } of DOORSTEP) {
     const from = light;
     light = glow;
+    if (say === DOORSTEP[1].say) beside();
     stage.tween(3600, (t) => { if (still()) stage.keep(from + (glow - from) * t); });
     if (!(await story.scene(say, { last: 'Tap to go on' }))) return false;
     stage.keep(glow);

@@ -1096,6 +1096,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     },
     /** Where a point in the scene is on the screen. */
     screen: (x, y, z) => toScreen(new Vector3(x, y, z)),
+    sit: (id, ms) => actors.get(id).sit(ms),
+    put: (id, x, y, z) => actors.get(id).root.position.set(x, y, z),
     turnToPlayer: (id) => actors.get(id).face(0.1),
     /** For The Walk: whom the camera follows, someone going by [x, y, z] points, something to put round a neck, and the place itself. */
     stroll: (id) => { strolls = id; actors.get(id).arm.visible = false; },

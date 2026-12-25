@@ -1,6 +1,6 @@
 // The end of the story. First the farmyard at sunrise, with the whole farm in it and a white door that comes off its pins.
 // Then the doorstep, looking out over a field with no edges, which is where it all began.
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, Vector3 } from '../../../vendor/three.js';
+import { BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, Vector3 } from '../../../vendor/three.js';
 import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { CROWD } from '../../missions/the-door.js';
@@ -47,9 +47,9 @@ export function buildMorning(kit) {
 
   // The door, the light behind it, and what it turns out to have been guarding.
   const door = new Group(), leaf = new Pile(), pins = [];
-  leaf.add('wood', new BoxGeometry(1.5, 3.1, 0.14), '#f2eee4', { at: [0.75, 1.55, 0] });
-  for (const x of [0.4, 1.1]) for (const [y, h] of [[0.75, 0.95], [2.15, 1.25]]) leaf.add('wood', new BoxGeometry(0.52, h, 0.05), '#dcd6c8', { at: [x, y, 0.09] });
-  leaf.add('brass', new CylinderGeometry(0.07, 0.07, 0.12, 9), '#d8a855', { at: [1.34, 1.45, 0.13], turn: [Math.PI / 2, 0, 0] });
+  leaf.add('wood', new BoxGeometry(1.72, 3.4, 0.14), '#d5cfc0', { at: [0.86, 1.7, 0] });
+  for (const x of [0.45, 1.27]) for (const [y, h] of [[0.8, 1], [2.35, 1.5]]) leaf.add('wood', new BoxGeometry(0.6, h, 0.05), '#bfb8a8', { at: [x, y, 0.09] });
+  leaf.add('brass', new CylinderGeometry(0.07, 0.07, 0.12, 9), '#d8a855', { at: [1.55, 1.45, 0.13], turn: [Math.PI / 2, 0, 0] });
   leaf.build(kit, door);
   root.add(door);
   for (const y of PINS) {
@@ -88,7 +88,7 @@ export function buildMorning(kit) {
     /** Pulls out one pin: `t` goes from 0 to 1. */
     pull(i, t) { const pin = pins[i]; pin.position.set(doorX - 0.84 - t * 0.5, PINS[i] + t * 0.5 - t * t * (PINS[i] + 0.3), HOUSE_Z + 0.42 + t * 0.9); pin.rotation.z = t * 2.4; pin.visible = t < 1; },
     /** Lifts the door off and carries it out of the way. */
-    open(t) { door.position.set(doorX - 0.75 + t * 2.6, FLOOR + Math.sin(t * Math.PI) * 0.25, HOUSE_Z + 0.3 + t * 0.55); door.rotation.set(-t * 0.16, t * 0.12, 0); },
+    open(t) { door.position.set(doorX - 0.86 + t * 2.6, FLOOR + Math.sin(t * Math.PI) * 0.25, HOUSE_Z + 0.3 + t * 0.55); door.rotation.set(-t * 0.16, t * 0.12, 0); },
     run(t) { bouncing = t >= 1; calves.forEach((calf, i) => { const [x, y, z] = calf.userData.to, k = Math.min(1, Math.max(0, t * 1.3 - i * 0.3)); calf.visible = k > 0; calf.position.set(doorX + (x - doorX) * k + (1 - k) * (i ? -1.6 : 1.6), FLOOR + (y - FLOOR) * k + Math.abs(Math.sin(k * 14)) * 0.18, z + (1 - k) * 4.4); calf.rotation.y = k < 1 ? Math.PI : [0.3, -0.4][i]; }); },
     eat() { curtains.visible = false; },
     light(x, y, z) {
@@ -96,7 +96,7 @@ export function buildMorning(kit) {
       at.makeTranslation(x, y + 0.38, z); last.setMatrixAt(last.count++, at); last.instanceMatrix.needsUpdate = true;
     },
     reset() { PINS.forEach((_, i) => place.pull(i, 0)); place.open(0); place.run(0); curtains.visible = true; lamps.count = last.count = 0; },
-    lights: { shed: new Vector3(doorX, 2.2, HOUSE_Z + 1.6), lamps: [new Vector3(-5, 3, 2), new Vector3(post[0], 2.6, post[1])] },
+    lights: { shed: new Vector3(doorX + 1.5, 3.6, HOUSE_Z + 4.5), lamps: [new Vector3(-5, 3, 2), new Vector3(post[0], 2.6, post[1])] },
     wayOut: [[doorX, 9], [doorX, 18]],
     air: { sky: ['#6f9ccc', '#ffd9a8', '#fff0c0'], stars: 0, moon: ['#ffe6bc', 4.2], rim: ['#ffd08a', 3], fill: ['#d2dcf0', '#9a7c54', 1.7], fog: '#d8b996' },
     tick(dt, time) { if (bouncing) calves.forEach((calf, i) => { calf.position.y = calf.userData.to[1] + Math.abs(Math.sin(time * 5 + i * 1.3)) * 0.4; }); },
@@ -140,14 +140,17 @@ export function buildField(kit) {
     if (k % 3 === 0) pile.add('glow', new BoxGeometry(0.09, 0.04, 2.3), '#ffb04a', { at: [x + 0.5, 0.05, z], turn: [0, Math.cos(i * 0.5 + k) * 0.05, 0] });
     else if (i < 9) tufts(pile, between, x + 0.75, z, { count: 3, spread: 0.6, y: 0, tall: 0.3, color: '#a8a85a' });
   }
-  pile.add('stone', new BoxGeometry(6, 0.24, 2), '#b0a896', { at: [x0, 0.06, spot(cellAt(3, 7)).z + 0.6] });
+  pile.add('stone', new BoxGeometry(6, 0.24, 2), '#b0a896', { at: [x0, 0.06, spot(cellAt(3, 7)).z + 0.95] });
   // The stones where the wall came down in the snow, and a gate that is standing open.
   for (let i = 0; i < 30; i++) { const x = (i % 2 ? 1 : -1) * between(4.4, 16); pile.add('stone', new IcosahedronGeometry(between(0.16, 0.36), 0), pickFrom(['#8f8878', '#a39b8a'], between), { at: [x, 0.12, -7 + between(-0.7, 0.7)], turn: [x, i, 0], scale: [1.2, 0.7, 1] }); }
   for (const s of [-1, 1]) pile.add('wood', new CylinderGeometry(0.1, 0.12, 1.5, 7), '#8a7254', { at: [x0 + s * 3.2, 0.75, -7] });
   for (const y of [0.4, 0.8, 1.2]) pile.add('wood', new BoxGeometry(0.07, 0.11, 2.6), '#e9e4d6', { at: [x0 + 3.2, y, -8.4] });
   wheel(pile, x0 - 5.8, 0.5, -5.4, { r: 0.6, turn: [0.3, 0.5, 0] });
   pile.build(kit, root);
-  root.add(...backdrop(kit, between));
+  root.add(...backdrop(kit, between, { day: true, mill: false }));
+  const moon = new Pile();
+  moon.add('moon', new CircleGeometry(6.5, 48), '#e0b070', { at: [x0 - 5, 13.5, -60] });
+  moon.build(kit, root);
   // The flower. Nobody saw who brought it.
   const flower = new Group(), petals = new Pile(), at = spot(cellAt(3, 7));
   petals.add('wood', new CylinderGeometry(0.018, 0.018, 0.5, 5), '#5f7a3a', { at: [0, 0.25, 0], turn: [0, 0, 0.12] });

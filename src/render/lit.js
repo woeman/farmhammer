@@ -35,7 +35,7 @@ import { buildYard } from '../scene/yard.js';
  */
 const SCENERY = { 'long-barn': buildBarn, 'falling-iron': buildField, 'tool-yard': buildYard, 'market-wagon': buildLane, gatehouse: buildGate, 'the-bell': buildPasture, 'threshing-floor': buildThreshingFloor, 'the-deed': buildGarden, 'barn-awake': (kit) => buildBarn(kit, { awake: true }),
   'stakes-in-the-hill': buildHill, 'chalk-quarry': buildQuarry, 'timber-road': buildRoad, 'the-cap': buildCap,
-  'black-smoke': buildFrost, 'company-camp': buildCamp, 'ring-it-yourself': buildLongestNight, 'the-bill': buildMorningAfter, 'gate-road': buildGateRoad, 'farmhouse-snow': (kit) => buildGarden(kit, { snow: true }),
+  'black-smoke': buildFrost, 'company-camp': buildCamp, 'ring-it-yourself': buildLongestNight, 'the-bill': buildMorningAfter, 'gate-road': buildGateRoad, 'gate-road-dawn': (kit) => buildGateRoad(kit, { thawed: true }), 'farmhouse-snow': (kit) => buildGarden(kit, { snow: true }),
   'the-lamp-round': buildLowerYard, 'the-treadwheel': buildMillFloor, 'the-count': buildFarmhouse, 'the-low-road': buildLowRoad,
   'the-amber-wood': buildAmberWood, 'the-open-gate': buildOuterGate, 'the-last-furrow': buildLastFurrow, 'the-farmhouse': buildDiningRoom, 'the-door': buildMorning, 'the-field': buildLastField };
 

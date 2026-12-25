@@ -65,8 +65,8 @@ export const ROSTER = {
   // Pigs who took the jobs. Their minds are their own, so they have Nerve, and they run.
   trustee: { side: 'humans', animal: true, name: 'Trustee', role: 'A pig with a job and a coat', hp: 8, power: 4, guard: 1, stride: 3, reach: 2, orders: true, trait: ['By Order', 'He and enemies next to him ignore Panic and Waking.'] },
   // The two at the table. `shares` is one Nerve between them.
-  augusta: { side: 'humans', animal: true, shares: 'masters', name: 'Augusta Gilt', role: 'Sow. She has the key', hp: 32, power: 5, guard: 1, stride: 3, reach: 3, unmoved: true, levies: true, trait: ['Levy', 'When she hits a hero, the squad loses 1 Light. She and Slate share one Nerve, and others running does nothing to them.'] },
-  director: { side: 'humans', shares: 'masters', name: 'Director Slate', role: 'A tall woman with a folder', hp: 32, power: 4, guard: 1, stride: 3, reach: 3, unmoved: true, trait: ['Costs', 'Each Trustee who runs takes 3 off the Nerve she shares with Gilt. Nobody else running does anything to them.'] },
+  augusta: { side: 'humans', animal: true, shares: 'masters', name: 'Augusta Gilt', role: 'Sow. She has the key', hp: 40, power: 5, guard: 1, stride: 3, reach: 3, unmoved: true, levies: true, trait: ['Levy', 'When she hits a hero, the squad loses 1 Light. She and Slate share one Nerve, and others running does nothing to them.'] },
+  director: { side: 'humans', shares: 'masters', name: 'Director Slate', role: 'A tall woman with a folder', hp: 40, power: 4, guard: 1, stride: 3, reach: 3, unmoved: true, trait: ['Costs', 'Each Trustee who runs takes 3 off the Nerve she shares with Gilt. Nobody else running does anything to them.'] },
   // Figures in Old Major's dream. Nobody is in there, so nobody can panic.
   straw: { side: 'humans', hollow: true, name: 'Straw figure', role: 'Straw, and nothing else', hp: 5, power: 3, guard: 0, stride: 2, reach: 1 },
   tallstraw: { side: 'humans', hollow: true, name: 'Tall straw figure', role: 'In a landlord\'s hat', hp: 8, power: 4, guard: 1, stride: 2, reach: 1, trait: ['Stuffed', 'Guard takes 1 off each hit.'] },

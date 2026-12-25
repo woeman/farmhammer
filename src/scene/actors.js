@@ -257,12 +257,13 @@ export class Actor {
     this.root.visible = false;
   }
 
-  /** Sits down with both legs out in front, for scenes. */
-  sit() {
-    if (!this.bones) return;
+  /** Sits down on the edge of a step, for a scene that looks at their back. The step hides their legs. */
+  sit(ms = 0) {
+    this.arm.visible = this.ring.visible = false;
     this.lying = true;
-    this.bones.legL.rotation.x = this.bones.legR.rotation.x = -1.35;
-    this.lean.position.y = -this.height * 0.24;
+    const low = -this.height * 0.36;
+    if (!ms) { this.lean.position.y = low; return Promise.resolve(); }
+    return this.tween(ms, (t) => { this.lean.position.y = low * ease(t); });
   }
 
   /** Lies down on one side, for scenes. */

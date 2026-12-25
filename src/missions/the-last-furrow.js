@@ -22,7 +22,7 @@ const terrain = readPlan(`
 
 export const MILL_TOP = cellAt(3, 1);
 const MAINS = [[3, 7], [1, 5], [5, 5], [3, 3]], ALL = 3;
-const CLAY = 2; // Strain that each main puts on, as it breaks.
+export const CLAY = 3; // Strain that each main puts on, as it breaks.
 export const EASE = 2; // Strain that one hero on a rope takes off.
 const left = (state) => standing(state, 'main').length;
 
@@ -48,7 +48,7 @@ export const THE_LAST_FURROW = {
   bell: ({ plan }) => ({ round: 1, at: [3, 11], fire: 5, strain: 0, ease: plan !== 'store', mayRemain: -1 }),
   light: { start: 4, most: 6 },
   skull: false,
-  worn: { boxer: { hp: 12 } },
+  worn: { boxer: { hp: 8 } },
   squad: {
     fixed: ['boxer'], choose: 3, from: ['tallow', 'nettle', 'quill', 'pockets', 'clarion', 'marrow'], suggest: ['quill', 'clarion', 'marrow'], places: [[3, 12], [2, 8], [4, 8], [3, 8]],
     note: 'Boxer is in the harness.',
@@ -108,7 +108,7 @@ export const THE_LAST_FURROW = {
     help: [
       ['Drive through all 4 mains.', 'Only the Thunderplough can break them. The fire lasts 5 rounds.'],
       ['Pull with him.', 'A hero next to the machine can use their act to take a rope. Each one takes 2 Strain off, and any number can pull.'],
-      ['Each main puts 2 Strain on', 'as it breaks. They are a yard deep in clay.'],
+      ['Each main puts 3 Strain on', 'as it breaks. They are a yard deep in clay.'],
       ['Strain above 5', 'when a round ends takes 2 Grit from Boxer. Above 8, the furnace chokes and next round has no levers.'],
       ['Chains', 'make Drive shorter, one hex for each. A hero next to the machine can cut one.'],
       ['The mill stays up.', 'The machine won\'t walk over it, and nobody wants it to.'],

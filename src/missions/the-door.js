@@ -4,7 +4,7 @@ import { spot } from '../battle/hex.js';
 import { seeded } from '../battle/random.js';
 
 export const THE_ROAD = {
-  place: 'gate-road', cast: ['quill', 'gilt', 'slate'], stand: [[3, 7], [2, 7], [5, 6]], wear: ['gilt', 'scarf', 'puts it on'],
+  place: 'gate-road-dawn', cast: ['quill', 'gilt', 'slate'], stand: [[3, 7], [2, 7], [5, 6]], wear: ['gilt', 'scarf', 'puts it on'],
   scene: [
     'The road, at the first grey light. Two figures in good coats are walking away from the farm, down the same road, on opposite sides of it.',
     'Quill catches up with one of them at the gate. She has a scarf in her hands.',
@@ -43,7 +43,7 @@ export const SAY = {
 };
 
 /** The ones who stand on the board: [kind, col, row]. */
-export const YARD = [['tallow', 3, 4], ['boxer', 2, 1], ['clarion', 5, 1], ['quill', 4, 2], ['nettle', 1, 1], ['pockets', 0, 3], ['marrow', 5, 4], ['damson', 1, 5], ['deacon', 6, 2], ['hasp', 4, 0], ['tattle', 6, 5], ['calf', 5, 6]];
+export const YARD = [['tallow', 3, 4], ['boxer', 1, 1], ['clarion', 5, 1], ['quill', 4, 2], ['nettle', 1, 2], ['pockets', 0, 3], ['marrow', 5, 4], ['damson', 1, 5], ['deacon', 6, 2], ['hasp', 4, 0], ['tattle', 6, 5], ['calf', 5, 6]];
 
 /** Everybody else, sitting and standing about the yard with room to be tapped. The way to the door is left clear. */
 export const CROWD = (() => {
