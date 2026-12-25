@@ -6,7 +6,7 @@ import { COMPANY_CAMP } from '../../missions/company-camp.js';
 import { Pile, backdrop } from '../yard.js';
 import { FLOOR, board, hedge, lamp, land, pickFrom, stones, tufts, wheel } from './pieces.js';
 
-const CANVAS = ['#8d929c', '#9aa0a8', '#838892'];
+const CANVAS = ['#5a5f6a', '#646a74', '#525762'];
 
 /** A ridge tent, `long` from end to end, with a warm glow through its door if someone is in. */
 function tent(pile, x, z, { long = 2.7, wide = 1.7, high = 1.6, turn = 0, tone = CANVAS[0], lit = false }) {

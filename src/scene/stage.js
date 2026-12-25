@@ -18,6 +18,7 @@ const TITLE_FAR = 13;
 const VIEWS = {
   title: { x: 0.35, y: 2.9, z: 4, turn: 10, tilt: 84, distance: TITLE_FAR, ox: 0, oy: 0, fov: 34 },
   arrival: { x: 0, y: 2.6, z: 10, turn: 157, tilt: 80, distance: 16.5, ox: 0, oy: 0, fov: 40 },
+  walk: { x: -0.1, y: 1.1, z: 0, turn: 0, tilt: 70, distance: 13.5, ox: 0, oy: 0, fov: 34 },
   board: { x: 0, y: 0.6, z: 0.15, turn: 0, tilt: 37, distance: 0, ox: 0, oy: 0, fov: 20 },
 };
 const MARKS = {
@@ -161,7 +162,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     }
     plough?.snap(state);
     if (state.machine) Object.assign(engine, { choked: state.machine.choked, strain: state.machine.strain });
-    for (const actor of actors.values()) actor.root.visible = false;
+    for (const actor of actors.values()) actor.root.visible = actor.arm.visible = false; // Someone who ran may have dropped a tool.
     for (const [cell] of barricades) dropBarricade(cell);
     for (const unit of state.units) enlist(unit).snap(unit);
     for (const id of state.machine?.chains ?? []) plough.hook(id, actors.get(id));
@@ -779,6 +780,11 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   /** The title's camera, further off and looking lower, so that everyone in a scene stands above the words. */
   const sceneView = () => ({ ...VIEWS.title, x: 0.75, z: spot(COLS * 7 + 3).z, distance: titleFar() * 1.15, oy: box.height * 0.2 });
 
+  /** Behind whoever is walking, looking the way they go. `strolls` is their id. */
+  let strolls = null;
+  const walkView = () => ({ ...VIEWS.walk, z: strollAt(), distance: VIEWS.walk.distance * Math.max(1, 0.62 / (box.width / box.height)), oy: box.height * 0.12 });
+  const strollAt = () => Math.max(-10, (actors.get(strolls)?.root.position.z ?? 0) - 2.4);
+
   function resize(size, free) {
     box = size;
     safe = free;
@@ -786,8 +792,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     if (view === 'title') {
       goal.distance = titleFar();
       Object.assign(now, goal);
-    } else if (view === 'scene') {
-      Object.assign(goal, sceneView());
+    } else if (view === 'scene' || view === 'walk') {
+      Object.assign(goal, view === 'walk' ? walkView() : sceneView());
       Object.assign(now, goal);
     } else { Object.assign(goal, VIEWS.board); Object.assign(now, goal); }
   }
@@ -798,7 +804,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     zoom = 1; pan.x = pan.z = 0;
     const from = { ...now };
     frame();
-    const to = name === 'title' ? { ...VIEWS.title, distance: titleFar() } : name === 'scene' ? sceneView() : VIEWS.board;
+    const to = name === 'title' ? { ...VIEWS.title, distance: titleFar() } : name === 'scene' ? sceneView() : name === 'walk' ? walkView() : VIEWS.board;
     Object.assign(goal, to);
     if (atOnce) { Object.assign(now, to); return; }
     await tween(calm.matches ? 1 : 1500, (t) => {
@@ -879,7 +885,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     place?.tick?.(dt, time);
     for (const { ringPaint } of [looks.target, looks.power]) ringPaint.opacity = 0.75 + 0.25 * Math.sin(time * 5);
 
-    const sway = view !== 'board' && !calm.matches ? Math.sin(time * 0.3) * 5 : 0;
+    if (view === 'walk') now.z = goal.z += (strollAt() - goal.z) * (1 - Math.exp(-dt / 700));
+    const sway = !['board', 'walk'].includes(view) && !calm.matches ? Math.sin(time * 0.3) * 5 : 0;
     const spec = { ...now, turn: now.turn + sway, x: now.x + pan.x, z: now.z + pan.z, distance: now.distance * (view === 'board' ? zoom : 1) };
     if (shake > 0.01) { spec.x += Math.sin(time * 90) * 0.09 * shake; spec.z += Math.cos(time * 77) * 0.07 * shake; shake *= Math.exp(-dt / 70); }
     aim(spec);
@@ -902,6 +909,12 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     show, pose, play, labels,
     /** Whoever is talking gives a small hop. */
     speak: (id) => actors.get(id)?.bounce(0.14), mark,
+    /** For The Walk: whom the camera follows, someone going by [x, y, z] points, something to put round a neck, and the place itself. */
+    stroll: (id) => { strolls = id; actors.get(id).arm.visible = false; },
+    walk: (id, points, options) => actors.get(id).walk(points, options),
+    wear: (id, thing) => { const actor = actors.get(id); actor.lean.add(thing); thing.visible = true; actor.bounce(0.1); },
+    get scenery() { return place; },
+    tween,
     /** For one frame, the skull burns cold white. */
     flicker: () => { cold = true; }, ready, pick, above, cellPoint, resize, setView, advance, draw, wait, pinch, drag, turnToFoes,
     get moving() { return tweens.size > 0 || effects.busy || chase !== null; },

@@ -84,7 +84,7 @@ export const RING_IT_YOURSELF = {
     urgent: (state) => millOf(state).hp <= 2,
     hint: (state) => (state.machine ? null : state.round === 1 ? 'Keep them off the mill. Any man next to it can break something.'
       : state.round < 3 ? 'Blue rings show where more will come.' : null),
-    signs: (state) => [{ id: 'mill', kind: 'mill', cell: MILL, text: `Mill ${millOf(state).hp}` }],
+    signs: (state) => [{ id: 'mill', kind: 'mill', cell: MILL, high: 3.5, text: `Mill ${millOf(state).hp}` }],
   },
 
   words: {

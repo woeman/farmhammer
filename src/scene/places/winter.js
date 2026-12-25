@@ -3,8 +3,8 @@ import { BoxGeometry, BufferAttribute, BufferGeometry, Group, NormalBlending, Po
 import { Pile } from '../yard.js';
 
 /** Ground colours for pasture.js, by how cold it is. */
-export const FROST = { tones: ['#93a59a', '#9fb0a4', '#8a9c90', '#a9b8aa', '#97a893'], tuft: '#e3ece8', step: '#b9c6b4', dry: ['#c2bfa8', '#d8d9cc'], cut: '#33241a', earth: ['#5a4131', '#7d6552'] };
-export const SNOW = { tones: ['#c6d0de', '#d3dbe6', '#bcc8d8', '#dde4ec', '#cbd5e0'], tuft: '#a9a88c', step: '#e6ebf1', dry: ['#8d8566', '#a89f7c'], cut: '#3a2a1e', earth: ['#5d4230', '#8d7a6a'], cap: '#e9eef4' };
+export const FROST = { surface: 'snow', tones: ['#5c715b', '#637861', '#566b55', '#697e64', '#5e7357'], tuft: '#b9c6bf', step: '#858e81', dry: ['#c2bfa8', '#d8d9cc'], cut: '#33241a', earth: ['#5a4131', '#7d6552'] };
+export const SNOW = { surface: 'snow', tones: ['#808996', '#88919d', '#7a8491', '#8e96a1', '#838c99'], tuft: '#a9a88c', step: '#a4adbb', dry: ['#8d8566', '#a89f7c'], cut: '#3a2a1e', earth: ['#5d4230', '#8d7a6a'], cap: '#c3cbd6' };
 
 /** Snow falling over the board. It returns the flakes, and `fall(dt, time)` to move them. */
 export function snowfall(random, { count = 260, wide = 22, deep = 34, high = 13, middle = 0, strength = 0.8 } = {}) {
