@@ -47,6 +47,17 @@ Six of campaign 1's eight missions can be played: The Long Barn, Falling Iron, T
 - **To change the map or the men,** edit the drawing at the top, `start` and `waves`. `src/battle/plan.js` explains the letters.
 - **To add a mission,** write its file, list it in `src/battle/missions.js`, add its scenery to `SCENERY` in `src/render/lit.js`, set `built: true` in `src/campaign/missions.js`, and add the new files to `sw.js`. The rules a mission can bend are listed at the top of `src/battle/missions.js`.
 
+## The Bell, and the Thunderplough
+
+Campaign 1's seventh mission. The squad holds the pasture against more men than it can beat. When the farm bell tolls, after round 3 or once a hero falls from the end of round 2, the field opens up, Boxer is harnessed to the Thunderplough, and the battle changes:
+
+- Boxer stops taking normal turns. Pull two different levers each round. Drive walks up to 4 hexes and leaves a trench, Thresh clears the ground in front, Toll reaches every man on the map, and Stand eases the Strain and halves the harm.
+- Strain above 5 at the end of a round costs Boxer 2 Grit. Above 8 the furnace chokes and the next round has no levers.
+- Men chain the machine's legs. Each chain takes 1 hex off Drive until a hero beside the machine cuts it.
+- The fire lasts four rounds. Win by driving every man off, or by leaving 3 or fewer when it goes out. Lose if Boxer's Grit runs out.
+
+The machine lives in its own files: `src/battle/machine.js` (levers, chains and Strain), `src/battle/machine-ai.js` (what the men do about it), `src/battle/bell.js` (the mission), `src/scene/plough.js` and `src/ui/machine.css`. Another mission can use it by giving itself a `bell` like the one in `bell.js`.
+
 ## Layout
 
 | Path | What it holds |

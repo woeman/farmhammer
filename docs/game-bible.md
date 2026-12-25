@@ -46,7 +46,7 @@ Old Major is an ancient boar who dreams of the Fallow, tells the farm what he sa
 - **Look:** a heavy boar's skull with one broken tusk, hung in a lantern made from plough iron. Amber light comes from the eyes and the cracks. It is always carried, and never flies.
 - **Story:** it shows memories and glimpses, never instructions. Animals argue over what it meant. In campaign 3 Gilt claims that only she can hear it.
 - **In battle:** one hero carries it, and it feeds the squad's shared pool of **Light** (section 6). If the carrier goes down, the lantern drops on that hex and the squad earns no Light each round until an ally ends a move there.
-- **Major's Dream:** once per battle, spend 5 Light. Every ally recovers 3 Grit and every human loses 2 Nerve.
+- **Major's Dream:** once per battle, spend 5 Light. Every ally recovers 3 Grit and every human loses 1 Nerve.
 
 ## 5. The squad
 
@@ -137,9 +137,9 @@ Boxer's war machine: a walking plough-engine as tall as a barn, buried under Col
 
 | Lever | Effect | Strain |
 |---|---|---|
-| **Drive the Furrow** | Walks up to 4 hexes in a line, smashing walls. Humans in the way are thrown aside and lose 6 Nerve. It leaves a trench that gives the squad cover | +3 |
+| **Drive the Furrow** | Walks up to 4 hexes in a line, smashing walls. Humans in the way are thrown aside and lose 6 Nerve. It leaves a trench that gives the squad cover | +2 |
 | **Thresh** | Every human within 3 hexes in front loses 5 Nerve | +2 |
-| **Toll** | Every human on the map loses 2 Nerve, and every ally recovers 2 Grit | +2 |
+| **Toll** | Every human on the map loses 2 Nerve, and every ally recovers 2 Grit | +3 |
 | **Stand** | Takes half damage this round | −3 |
 
 4. **Strain.** It starts at 0. Above 8 the furnace chokes, the machine misses its next round, and Strain drops to 4. Each round that ends with Strain above 5 costs Boxer 2 Grit, so the player can win faster by hurting him.

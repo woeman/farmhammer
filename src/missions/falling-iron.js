@@ -90,7 +90,7 @@ export const FALLING_IRON = {
       ['Get the grafts.', 'End a move on one to pick it up. They land in rounds 1, 3 and 5, and the hex is lit one round before.'],
       ['Don\'t let one go.', 'A man who lifts a graft heads for the far edge. Make him run and he drops it.'],
       ['Mind the Light.', 'It pays for signatures. You gain some each round, and 1 for each man who runs.'],
-      ['Major\'s Dream', 'costs 5 Light, once a battle. Every ally recovers 3 Grit and every human loses 2 Nerve.'],
+      ['Major\'s Dream', 'costs 5 Light, once a battle. Every ally recovers 3 Grit and every human loses 1 Nerve.'],
     ],
     cast: ['boxer', 'tallow', 'nettle', 'quill'],
     before: [
