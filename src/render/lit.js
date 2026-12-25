@@ -11,6 +11,10 @@ import { buildGate } from '../scene/places/gate.js';
 import { buildHill } from '../scene/places/hill.js';
 import { buildLane } from '../scene/places/lane.js';
 import { buildFrost, buildLongestNight, buildMorningAfter } from '../scene/places/millhill.js';
+import { buildFarmhouse } from '../scene/places/farmhouse.js';
+import { buildLowRoad } from '../scene/places/lowroad.js';
+import { buildLowerYard } from '../scene/places/loweryard.js';
+import { buildMillFloor } from '../scene/places/millfloor.js';
 import { buildQuarry } from '../scene/places/quarry.js';
 import { buildRoad } from '../scene/places/road.js';
 import { buildPasture } from '../scene/pasture.js';
@@ -20,12 +24,14 @@ import { buildYard } from '../scene/yard.js';
  * What each mission is played on, by its id, and places that only scenes use (a state's `place`). A builder returns { root, lights: { shed, lamps }, wayOut },
  * and can add `air` to change any part of AIR below, and `warmer` with `warmth(state)`, from 0 to 1, to let the light change during a battle.
  * `dress(state)` hears whenever something has happened, and `tick(dt, time)` keeps things moving, such as rain.
+ * `lights.colors` is [shed, lamp, lamp], for lamps that aren't amber.
  * `exits` lists several ways out: [{ cell, points }]. It is called once, when the board already has the mission's size. If the ground can change in battle,
  * it also returns lay(terrain, added), rise(t) and reset(): see pasture.js.
  */
 const SCENERY = { 'long-barn': buildBarn, 'falling-iron': buildField, 'tool-yard': buildYard, 'market-wagon': buildLane, gatehouse: buildGate, 'the-bell': buildPasture, 'threshing-floor': buildThreshingFloor, 'the-deed': buildGarden, 'barn-awake': (kit) => buildBarn(kit, { awake: true }),
   'stakes-in-the-hill': buildHill, 'chalk-quarry': buildQuarry, 'timber-road': buildRoad, 'the-cap': buildCap,
-  'black-smoke': buildFrost, 'company-camp': buildCamp, 'ring-it-yourself': buildLongestNight, 'the-bill': buildMorningAfter, 'gate-road': buildGateRoad };
+  'black-smoke': buildFrost, 'company-camp': buildCamp, 'ring-it-yourself': buildLongestNight, 'the-bill': buildMorningAfter, 'gate-road': buildGateRoad,
+  'the-lamp-round': buildLowerYard, 'the-treadwheel': buildMillFloor, 'the-count': buildFarmhouse, 'the-low-road': buildLowRoad };
 
 /** The night everywhere unless a place says otherwise: colours from the top of the sky down, then each light as [colour, power]. */
 const AIR = { sky: ['#0c1222', '#26283f', '#5a3524'], stars: 1, moon: ['#a9bfff', 3.3], rim: ['#ffad5c', 1.6], fill: ['#7d8fc4', '#4a3420', 1.1], fog: '#1b1d2c' };
@@ -43,7 +49,7 @@ const SURFACES = {
 /** Materials the game makes itself. Anything else on a figure came with its model. */
 const STUFF = new Set(['soft', 'wood', 'iron', 'brass', 'glow']);
 /** How much each figure is lifted out of the night. The dark ones need more. */
-const BRIGHT = { tallow: 1.35, nettle: 2.1, quill: 1.7, pockets: 2.3, clarion: 2.4, marrow: 1.9, tractor: 2.3, clerk: 2.4, slate: 1.8, surveyor: 1.9 };
+const BRIGHT = { tallow: 1.35, nettle: 2.1, quill: 1.7, pockets: 2.3, clarion: 2.4, marrow: 1.9, tractor: 2.3, clerk: 2.4, slate: 1.8, surveyor: 1.9, ram: 1.5, ox: 1.9, crier: 2.4, trustee: 1.7 };
 const brighter = (base, shade, power) => { const material = base.clone(); material.color.set(shade).multiplyScalar(power); return material; };
 
 export function buildLitScene({ getModel, getFigure, getPiece, textures, settings }) {
@@ -68,6 +74,7 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
     stuff(kind) {
       return cache[kind] ??= (() => {
         if (kind === 'glow') return new MeshStandardMaterial({ color: '#000', emissive: '#ffb04a', emissiveIntensity: s.glow });
+        if (kind === 'cold') return new MeshStandardMaterial({ color: '#000', emissive: '#cfe0ff', emissiveIntensity: s.glow * 0.7 }); // Light that somebody has kept.
         if (kind === 'moon') return new MeshStandardMaterial({ color: '#000', emissive: '#ff9a3e', emissiveIntensity: s.moonGlow, emissiveMap: textures.moon, fog: false });
         if (kind === 'far') return new MeshStandardMaterial({ vertexColors: true, roughness: 1, fog: false });
         if (kind === 'soft') return new MeshStandardMaterial({ vertexColors: true, roughness: 0.88, color: new Color().setScalar(1.15) });
@@ -77,8 +84,8 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
     },
     surface(kind, geometry) {
       const mesh = new Mesh(geometry, kit.stuff(kind));
-      mesh.castShadow = !['mud', 'water', 'far', 'moon', 'glow'].includes(kind);
-      mesh.receiveShadow = !['far', 'moon', 'glow'].includes(kind);
+      mesh.castShadow = !['mud', 'water', 'far', 'moon', 'glow', 'cold'].includes(kind);
+      mesh.receiveShadow = !['far', 'moon', 'glow', 'cold'].includes(kind);
       return mesh;
     },
     sky(geometry) {
@@ -121,6 +128,7 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
     return light;
   };
   const skull = warm(new Vector3(0, 2, 0), 7, 8);
+  const flame = new Color('#ff9a3c');
   const shed = warm(new Vector3(), 26, 12), lamps = [warm(new Vector3(), 18, 9), warm(new Vector3(), 18, 9)];
   const places = {};
   let here = null, warmth = 0, wanted = 0; // `warmth` goes from a place's own air, at 0, to its warmer air, at 1.
@@ -138,7 +146,7 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
   }
 
   return {
-    scene, kit, skull, furnace: shed,
+    scene, kit, skull, furnace: shed, flame,
     /** Shows the scenery for a state's mission, building it the first time, with its light as it should be by now. */
     setPlace(state) {
       const place = places[state.place ?? state.mission] ??= SCENERY[state.place ?? state.mission](kit);
@@ -147,7 +155,9 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
         scene.add(place.root);
         here = place;
         shed.position.copy(place.lights.shed);
-        lamps.forEach((lamp, i) => lamp.position.copy(place.lights.lamps[i]));
+        lamps.forEach((lamp, i) => { lamp.position.copy(place.lights.lamps[i]); lamp.color.set(place.lights.colors?.[i + 1] ?? '#ff9a3c'); });
+        flame.set(place.lights.colors?.[0] ?? '#ff9a3c');
+        shed.color.copy(flame);
       }
       this.setMood(state);
       warmth = wanted;

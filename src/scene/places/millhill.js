@@ -11,7 +11,7 @@ import { FROST, SNOW, makeMill, snowfall } from './winter.js';
 const PINE = ['#24352f', '#2c4038', '#1f2e2a'];
 
 /** A fir, with snow on it if there is any about. */
-function fir(pile, x, z, tall, between, snowy = true) {
+export function fir(pile, x, z, tall, between, snowy = true) {
   pile.add('wood', new CylinderGeometry(0.12, 0.18, 0.8, 6), '#4a3a2a', { at: [x, 0.4, z] });
   for (let k = 0; k < 4; k++) {
     const r = tall * (0.32 - k * 0.065), y = tall * (0.24 + k * 0.2);

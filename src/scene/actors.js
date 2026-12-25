@@ -1,14 +1,20 @@
 // The people and animals on the board: how they stand, walk, swing, flinch, run and fall.
-import { Group, Mesh, MeshBasicMaterial, RingGeometry, ShapeGeometry, Shape } from '../../vendor/three.js';
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, ShapeGeometry, Shape, TorusGeometry } from '../../vendor/three.js';
 import { spot } from '../battle/hex.js';
 import { floorAt, place } from './yard.js';
 import { poseBoxer } from './boxer.js';
 
 /** How far each one's legs swing, and how the striking arm moves: [wound up, landed]. Whoever carries something upright tips it forward; a hanging arm lifts. */
-const STRIDE = { tallow: 0.28, marrow: 0.35, quill: 0.45, pockets: 0.4, clarion: 0.4, straw: 0, tallstraw: 0, tractor: 0, slate: 0.28 };
+const STRIDE = { tallow: 0.28, marrow: 0.35, quill: 0.45, pockets: 0.4, clarion: 0.4, straw: 0, tallstraw: 0, tractor: 0, slate: 0.28, ram: 0.4, ox: 0.35, crier: 0.4, trustee: 0.35, latchkeeper: 0.45, treadmarrow: 0.35 };
 const REACH = { nettle: [-0.5, 0.75], hand: [-0.5, 0.8], foreman: [-1.5, -0.35], pockets: [0.5, -0.7], clarion: [0.4, -0.9], quill: [0, -0.3], marrow: [0.25, -0.55], thrale: [0.3, -1], straw: [-0.5, 0.8], tallstraw: [-0.5, 0.8],
-  navvy: [0.25, -0.55], surveyor: [-0.2, 0.45], chainman: [0.6, -1.3], blaster: [0.3, -0.8], clerk: [0.2, -0.6], slate: [0.2, -0.7] };
-const HEIGHT = { tallow: 2.15, nettle: 2.35, quill: 2.05, pockets: 1.8, clarion: 2.25, foreman: 2.35, gateman: 2.25, marrow: 2.6, thrale: 2.55, tallstraw: 2.95, navvy: 2.25, surveyor: 2.3, chainman: 2.35, clerk: 2.25, slate: 2.35, gilt: 2.3, hasp: 2.15 };
+  navvy: [0.25, -0.55], surveyor: [-0.2, 0.45], chainman: [0.6, -1.3], blaster: [0.3, -0.8], clerk: [0.2, -0.6], slate: [0.2, -0.7],
+  ram: [0.4, -0.5], ox: [0.25, -0.7], trustee: [0.3, -0.9], latchkeeper: [0.5, -0.9], treadmarrow: [0.25, -0.55] };
+const HEIGHT = { tallow: 2.15, nettle: 2.35, quill: 2.05, pockets: 1.8, clarion: 2.25, foreman: 2.35, gateman: 2.25, marrow: 2.6, thrale: 2.55, tallstraw: 2.95, navvy: 2.25, surveyor: 2.3, chainman: 2.35, clerk: 2.25, slate: 2.35, gilt: 2.3, hasp: 2.15, ram: 2.55, ox: 2.9, crier: 2, trustee: 2.4, latchkeeper: 2.15, treadmarrow: 2.6 };
+/** Whose figure someone borrows. */
+export const FIGURE = { latchkeeper: 'hasp', treadmarrow: 'marrow' };
+/** Where the lock on a Wintered animal's graft sits: [bone, x, y, z]. */
+const LOCK = { ram: ['head', 0, 1.72, 0.27], ox: ['body', 0.02, 1.3, 0.44], crier: ['body', 0, 1.16, 0.36], latchkeeper: ['body', 0.02, 1.16, 0.3], treadmarrow: ['body', 0.02, 1.22, 0.46] };
+const COLD = '#cfe0ff', WARM = '#ffb04a';
 /** Hired Hands wear what they have. */
 const SHADES = ['#ffffff', '#c9d2e6', '#e8c9a0', '#b9c4a4'];
 const TURN = Math.PI * 2;
@@ -27,6 +33,15 @@ function base(side) {
     return shape;
   });
   return new ShapeGeometry(pieces, 6);
+}
+
+/** A small padlock, shut and burning white. `open` goes from 0 to 1: the hoop lifts off and the light turns amber. */
+function makeLock() {
+  const root = new Group(), light = new MeshStandardMaterial({ color: '#000', emissive: COLD, emissiveIntensity: 3.4 });
+  const hoop = new Mesh(new TorusGeometry(0.075, 0.026, 5, 10, Math.PI).translate(0.075, 0, 0), light);
+  hoop.position.set(-0.075, 0.08, 0);
+  root.add(new Mesh(new BoxGeometry(0.24, 0.18, 0.09), light), hoop);
+  return { root, open(k) { hoop.rotation.z = k * 0.9; hoop.position.y = 0.08 + k * 0.05; light.emissive.set(COLD).lerp(light.color.clone().set(WARM), k); } };
 }
 
 export class Actor {
@@ -50,11 +65,12 @@ export class Actor {
       this.lean.add(holder);
       this.height = 3;
     } else {
-      const { holder, bones, tool } = kit.figure(unit.kind, ['hand', 'navvy'].includes(unit.kind) ? SHADES[this.phase % SHADES.length] : undefined);
+      const { holder, bones, tool } = kit.figure(FIGURE[unit.kind] ?? unit.kind, ['hand', 'navvy', 'latchkeeper', 'ram'].includes(unit.kind) ? SHADES[this.phase % SHADES.length] : undefined);
       this.bones = bones;
       this.arm = tool ?? bones.arm.add(new Group()).children.at(-1); // Some hold on to what they carry.
       this.lean.add(holder);
       this.height = HEIGHT[unit.kind] ?? 2.15;
+      if (LOCK[unit.kind]) this.wearLock(holder, LOCK[unit.kind]);
     }
     this.rest = { position: this.arm.position.clone(), rotation: this.arm.rotation.clone(), parent: this.arm.parent };
     this.ring = new Mesh(base(side), new MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
@@ -66,9 +82,18 @@ export class Actor {
     this.glow(true);
   }
 
+  wearLock(holder, [bone, x, y, z]) {
+    this.lock = makeLock();
+    this.lock.root.position.set(x, y, z);
+    holder.add(this.lock.root);
+    holder.updateMatrixWorld(true);
+    this.bones[bone].attach(this.lock.root); // So it goes where the graft goes.
+  }
+
   /** Puts everything back where the rules say it is, with no movement. */
   snap(unit) {
-    this.lying = false;
+    this.lying = this.awake = false;
+    this.lock?.open(0);
     this.arm.visible = true;
     this.root.visible = !unit.out;
     this.lean.rotation.set(0, 0, 0);
@@ -90,7 +115,8 @@ export class Actor {
     this.ring.material.opacity = ready ? 0.95 : 0.6;
   }
 
-  face(angle) { if (angle !== null) this.wanted = angle; }
+  /** Whoever is in the treadwheel faces the way it turns. */
+  face(angle) { if (this.kind === 'treadmarrow') this.wanted = Math.PI / 2; else if (angle !== null) this.wanted = angle; }
   faceTo(x, z) { this.face(Math.atan2(x - this.root.position.x, z - this.root.position.z)); }
 
   update(time, dt) {
@@ -98,13 +124,15 @@ export class Actor {
     this.turn += off * (1 - Math.exp(-dt / 90));
     this.lean.rotation.y = this.turn;
     this.breathe?.(time + this.phase);
+    if (this.kind === 'treadmarrow' && !this.awake) this.step(time * 2.6);
     if (this.bones) {
       const { body, head } = this.bones, t = time + this.phase;
       body.rotation.x = Math.sin(t * 1.7) * 0.012;
       body.rotation.z = Math.sin(t * 0.8) * 0.014;
       body.scale.setScalar(1 + Math.sin(t * 1.7) * 0.006);
       if (this.wheels) { this.bones.hips.rotation.z = Math.sin(t * 23) * 0.006; return; } // The engine is running.
-      head.rotation.set(Math.sin(t * 0.75) * 0.03, Math.sin(t * 0.43) * 0.18, 0);
+      // Under a cold graft nobody looks round. They all look straight ahead.
+      if (this.lock && !this.awake) head.rotation.set(0.12, 0, 0); else head.rotation.set(Math.sin(t * 0.75) * 0.03, Math.sin(t * 0.43) * 0.18, 0);
     }
   }
 
@@ -134,7 +162,7 @@ export class Actor {
 
   /** Swings, stabs or fires. Resolves at the moment it lands; the follow-through carries on. */
   strike(far) {
-    const gun = ['quill', 'fowler', 'marrow'].includes(this.kind);
+    const gun = ['quill', 'fowler', 'marrow', 'treadmarrow'].includes(this.kind);
     const shove = far ? (gun ? -0.14 : 0.16) : 0.55;
     return new Promise((landed) => {
       let hit = false;
@@ -191,6 +219,20 @@ export class Actor {
       await this.tween(1100, (t) => { this.bones.body.rotation.x = arc(t) * 0.5; this.bones.head.rotation.x = arc(t) * 0.35; });
       await this.walk(points.slice(wall), { pace: 150, hop: 0.24 });
     }
+    this.root.visible = false;
+  }
+
+  /** The graft lets go: the lock opens, they shake themselves, look round, and walk home. Nobody vanishes. */
+  async wakeUp(points, stay = false) {
+    this.ring.visible = false;
+    const from = this.lean.position.y;
+    await this.tween(620, (t) => { this.lock?.open(ease(t)); this.lean.position.y = from - arc(t) * 0.12; this.lean.rotation.x = arc(t) * 0.16; });
+    this.awake = true;
+    await this.tween(520, (t) => { this.lean.rotation.z = Math.sin(t * 26) * 0.09 * (1 - t); });
+    this.lean.rotation.z = 0;
+    await this.tween(420, () => {});
+    if (stay) return;
+    await this.walk(points, { pace: 250, hop: 0.08 });
     this.root.visible = false;
   }
 

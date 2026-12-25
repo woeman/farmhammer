@@ -89,7 +89,7 @@ export const THE_TREADWHEEL = {
       : state.round === 1 ? 'Wake Marrow. Hit the iron, or stand by a belt and pull it off.' : null),
     signs: ({ goal, over, units }) => [
       { id: 'wheel', kind: 'treadwheel', cell: WHEEL, pace: over ? 0 : 0.25 + 0.75 * ((units.find((u) => u.kind === 'treadmarrow')?.hp ?? 0) / 36) },
-      ...BELTS.map((cell, i) => ({ id: `belt${i}`, kind: 'belt', cell, off: !goal.belts.includes(cell), text: goal.belts.includes(cell) ? 'Belt' : '' })),
+      ...BELTS.map((cell, i) => ({ id: `belt${i}`, kind: 'belt', cell, to: WHEEL, off: !goal.belts.includes(cell), text: goal.belts.includes(cell) ? 'Belt' : '' })),
       ...(goal.mark === null ? [] : [{ id: 'mark', kind: 'doom', cell: goal.mark, cells: within(goal.mark, 1).filter((c) => terrain[c] !== 'wall'), text: 'Lands next', warn: true }]),
     ],
   },
