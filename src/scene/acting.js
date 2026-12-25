@@ -20,6 +20,9 @@ export const POSES = {
   proud: { bx: -0.1, hx: -0.14, tall: 0.03 },
   sneak: { tall: -0.1, lx: 0.12, hx: -0.08 },
   bent: { bx: 0.3, hx: 0.12 }, // Over some work.
+  mourn: { bx: 0.1, hx: 0.42 },
+  rest: { tall: -0.24, bx: 0.3, hx: 0.24 }, // As good as lying down.
+  trudge: { bx: 0.1, hx: 0.12 }, // Walking and getting nowhere. The legs go too.
 };
 /** What somebody can do once: [milliseconds, how it looks from 0 to 1]. */
 export const DEEDS = {
@@ -40,12 +43,14 @@ export const DEEDS = {
   chew: [2100, (t) => ({ hx: Math.abs(Math.sin(t * TURN * 5)) * 0.13, hz: Math.sin(t * TURN * 5) * 0.07, tall: Math.abs(Math.sin(t * TURN * 5)) * 0.015 })],
   gulp: [700, (t) => ({ hx: t < 0.45 ? -ease(t / 0.45) * 0.35 : -0.35 * (1 - ease((t - 0.45) / 0.55)), tall: arc(t) * 0.05 })],
   honk: [1250, (t) => ({ tall: t < 0.14 ? -ease(t / 0.14) * 0.16 : held((t - 0.14) / 0.86, 0.08, 0.7) * 0.3, hx: -held(t, 0.2, 0.75) * 0.22, x: t > 0.2 && t < 0.8 ? Math.sin(t * 160) * 0.03 : 0, arm: -held(t, 0.2, 0.75) * 0.7 })],
+  laugh: [1100, (t) => ({ hx: -held(t) * 0.26, tall: Math.abs(Math.sin(t * TURN * 3)) * 0.05 * held(t), bx: -held(t) * 0.08 })],
+  bump: [700, (t) => ({ hx: arc(Math.min(1, t * 2.2)) * 0.45, tall: -arc(Math.min(1, t * 2.2)) * 0.13 })], // A head and a beam.
   whet: [1500, (t) => ({ arm: Math.sin(t * TURN * 3) * 0.28, bx: Math.sin(t * TURN * 3) * 0.05 })], // An edge against a stone.
 };
 
 export function createActing({ actors, scene, kit, effects, tween }) {
   const cast = new Map(); // Everyone who is acting, by id.
-  let paper = null, homeward = null;
+  let paper = null, homeward = null, clock = 0;
 
   const part = (id) => {
     if (!cast.has(id)) cast.set(id, { deeds: new Set(), pose: 'easy', from: { ...ZERO }, set: 1, eye: 0, dip: 0, beat: 0, looks: null, still: false, off: { ...ZERO } });
@@ -55,9 +60,11 @@ export function createActing({ actors, scene, kit, effects, tween }) {
   const face = (id) => { const { root, height } = actors.get(id); return new Vector3(root.position.x, root.position.y + height * 0.84, root.position.z); };
 
   function update(dt) {
+    clock += dt;
     for (const [id, p] of cast) {
       const actor = actors.get(id), { body, head } = actor.parts ?? actor.bones;
       const off = p.off, goal = POSES[p.pose];
+      if (p.pose === 'trudge') actor.step(clock * 0.0034, 0.8);
       p.set = Math.min(1, p.set + dt / 420);
       for (const key in ZERO) off[key] = p.from[key] + ((goal[key] ?? 0) - p.from[key]) * ease(p.set);
       p.held = { ...off };
@@ -126,10 +133,10 @@ export function createActing({ actors, scene, kit, effects, tween }) {
     update,
     /** Whether somebody holds quite still, without even breathing. */
     still: (id) => cast.get(id)?.still ?? false,
-    /** Everybody named takes a part. The rings under them go, and they stand where the scene says: { id: [x, z, facing] }. */
-    enter(places) {
+    /** Everybody named takes a part. The rings under them go, and they stand where the scene says: { id: [x, z, facing] }. `farm` puts the farm behind them. */
+    enter(places, farm = false) {
       cast.clear();
-      scene.add(homeward ??= buildHomeward(kit));
+      if (farm) scene.add(homeward ??= buildHomeward(kit));
       for (const [id, [x, z, facing]] of Object.entries(places)) {
         const actor = actors.get(id);
         part(id);
@@ -147,7 +154,7 @@ export function createActing({ actors, scene, kit, effects, tween }) {
       paper = null;
     },
     where: (id) => { const { root, height, turn } = actors.get(id); return { x: root.position.x, z: root.position.z, height, turn }; },
-    pose(id, name) { const p = part(id); if (p.pose === name) return; p.from = { ...(p.held ?? ZERO) }; p.pose = name; p.set = 0; },
+    pose(id, name) { const p = part(id); if (p.pose === name) return; p.from = { ...(p.held ?? ZERO) }; if (p.pose === 'trudge') actors.get(id).step(0); p.pose = name; p.set = 0; },
     /** Does something once. */
     async deed(id, name) {
       const [ms, now] = DEEDS[name], p = part(id), deed = { now: now(0) };
@@ -162,6 +169,16 @@ export function createActing({ actors, scene, kit, effects, tween }) {
     word(id) { if (cast.has(id)) part(id).beat = 1; },
     async walk(id, points, pace) { const p = part(id); p.walks = true; await actors.get(id).walk(points.map(([x, z]) => [x, 0.16, z]), { pace, hop: 0.1 }); p.walks = false; },
 
+    /** Something comes down out of the sky next to somebody. */
+    async fall(id) {
+      const { x, z, turn } = this.where(id), at = new Vector3(x - Math.cos(turn) * 1.5, 0.3, z + 0.5);
+      await effects.bolt(at.clone().add(new Vector3(5, 17, -9)), at, '#ffd27a', 260);
+      effects.flash(at.x, 1, at.z, 5, '#ffb04a', 140);
+      effects.sparks(at.x, 0.6, at.z, 60, [6, 2.8, 0.8]);
+      effects.chips(at.x, 0.4, at.z, 26, null, { size: 1.5, fast: 1.4 });
+      effects.smoke(at.x, 0.5, at.z, 16, 1.8, { size: 1.9, up: 2 });
+      effects.ring(at.x, 0.24, at.z, 6, 620, '#ffb04a');
+    },
     /** The plan comes out, in front of whoever drew it. */
     async unroll(id) {
       const { x, z, height, turn } = this.where(id);

@@ -701,7 +701,8 @@ let acted = null;
 async function perform(id, scene) {
   busy = true;
   hud.clear();
-  state = { ...createBattle(id, scene.cast), scene: true, ...(scene.place && { place: scene.place }) };
+  state = { ...createBattle(id, scene.cast), scene: true, bare: scene.bare, ...(scene.place && { place: scene.place }), ...(scene.holds !== undefined && { lantern: { carrier: Array.isArray(scene.holds) ? null : scene.holds, cell: Array.isArray(scene.holds) ? cellAt(...scene.holds) : null } }) };
+  if (state.machine) Object.assign(state, { machine: null, bell: null, terrain: MISSIONS[id].terrain }); // It is not up yet, or it has stopped.
   stage.show(state);
   stage.mark([]);
   acted = createPlay({ stage, sound, saved, scene });
@@ -801,7 +802,7 @@ async function play(id, resume) {
   if (MISSIONS[id].light?.plan && campaign.undecided && !((await fetchFor('timber-road', now)) && (await decide('timber-road', now)))) return;
   if (!(await fetchFor(id, now))) return;
   const { prologue } = wordsFor(id);
-  if (prologue && !(await tellElsewhere(id, prologue, { last: 'Tap to go on' }))) return;
+  if (prologue && !(await (prologue.beats ? perform(id, { last: 'Go on', ...prologue }) : tellElsewhere(id, prologue, { last: 'Tap to go on' })))) return;
   const last = squad ? 'Choose who goes' : 'To battle';
   if (before && !(await (before.beats ? perform(id, { last, ...before }) : tell(id, before, { last })))) return;
   if (!squad) return begin(null, id);

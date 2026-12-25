@@ -1,6 +1,7 @@
 // The Bell: campaign 1, mission 7. The battle where the Thunderplough wakes.
 // It starts on 11 rows. The last two are dark until the machine lights them.
 import { readPlan } from './plan.js';
+import { BELL_INTRO } from '../missions/intros-1.js';
 
 export const BELL = {
   id: 'the-bell',
@@ -34,16 +35,7 @@ export const BELL = {
   cast: ['boxer', 'tallow', 'nettle', 'pockets', 'clarion'],
   castAfter: ['boxer', 'tallow', 'nettle', 'quill', 'gilt', 'marrow'], lyingAfter: ['boxer'], standAfter: [[3, 7], [2, 7], [4, 7], [2, 5], [3, 5], [4, 5]],
   glimpse: 'A stall with a big horse asleep in it, and a harness on the wall. A stranger in a good coat is counting his hooves, and writing the number down.',
-  before: [
-    'The long pasture at night. The whole far hedge is lanterns. Behind the squad, the farm is awake and nobody is speaking.',
-    ['Clarion', 'I make it twenty-eight. I would like to make it fewer.'],
-    ['Pockets', 'He\'s sold the silver. He\'s sold the CHAIRS. He\'s standing up to eat.'],
-    ['Tallow', 'Boxer. You went down to it again last night.'],
-    ['Boxer', 'I tried the harness. It fits.'],
-    ['Tallow', 'Did it wake?'],
-    ['Boxer', 'No. I don\'t think it wakes for one.'],
-    ['Nettle', 'Then we do it the usual way. Shoulder to shoulder. Come on, big lad.'],
-  ],
+  before: BELL_INTRO,
   after: [
     'Dawn. The Thunderplough has stopped in the pasture with a long furrow behind it. The stable door in its chest is open. Boxer is on his knees in the harness.',
     ['Nettle', 'You did it! You enormous, wonderful... Boxer?'],

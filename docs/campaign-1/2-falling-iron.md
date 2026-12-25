@@ -23,28 +23,47 @@
 
 ## Scene 1: before the battle
 
-*Dusk in the top field. Boxer has dug the grave with one arm, and it is perfectly square. The farm stands round it. Nobody knows what to say.*
+An acted scene, in `src/missions/intros-1.js`. The farm stands round the grave with bowed heads. The skull and the iron arm arrive while Nettle is asking for a sign.
 
-- **Gilt:** He was the oldest of us, and he never once told us what to do. I found it very annoying.
-- **Gilt:** I'd give a year's dinners to be annoyed by him tomorrow.
+*Dusk, the top field. They have come to bury Old Major.*
 
-*Under the earth, a light comes on. It shines up through the soil in cracks. Boxer kneels and lifts out the skull. Amber burns in its eyes.*
+- **Tallow:** *(whispering)* Somebody should say something.
+- **Nettle:** *(whispering)* You say something.
+- **Tallow:** *(whispering)* I'm counting.
+- **Quill:** He weighed three hundred and four pounds.
+- **Nettle:** *(whispering)* That's your speech?
+- **Quill:** *(quietly)* I had more. It has gone. I liked him very much.
+- **Nettle:** He sat on my dinner once. For a day.
+- **Nettle:** *(quietly)* I'd let him do it again.
+- **Augusta Gilt:** He was the oldest of us, and he never once told us what to do. I found it very annoying.
+- **Augusta Gilt:** *(quietly)* I'd give a year's dinners to be annoyed by him tomorrow.
+- **Boxer:** *(quietly)* I dug it square. He liked things square.
+- **Tallow:** *(quietly)* It's a lovely hole, Boxer.
 
-- **Nettle:** Is he... is that him?
-- **Tallow:** No. That's a lamp somebody left on for us.
+*Under the earth, a light comes on. Boxer lifts out the skull. Amber burns in its eyes.*
 
-*Something falls out of the sky and hits the field like a dropped anvil. Black iron, brass, amber glass. It unfolds beside Boxer and waits, the way a good dog waits.*
+- **Nettle:** *(whispering)* Is he... is that him?
+- **Tallow:** *(quietly)* No. That's a lamp somebody left on for us.
+- **Nettle:** Well, if you can hear us, Major! Send us a sign! A small one will–
 
-- **Quill:** It is approximately the length of your arm, Boxer. It is exactly the length of your arm.
+*Something falls out of the sky and hits the field like a dropped anvil. Everyone jumps.*
+
+- **Nettle:** *(shouting)* I SAID SMALL!
+
+*Black iron, brass, amber glass. It unfolds beside Boxer, and waits the way a good dog waits.*
+
+- **Quill:** It is approximately the length of your arm, Boxer.
+- **Quill:** *(quietly)* It is exactly the length of your arm.
 - **Boxer:** Does it want something?
 - **Tallow:** I don't know. It doesn't say.
 - **Boxer:** Well. It came all this way.
-
-*He puts it on. The fingers close one at a time. He picks up an old ploughshare, bends it round the skull like a man folding a letter, and hands Tallow a lantern.*
-
+- **Nettle:** You can't just put on things that fall out of the–
+- **Boxer:** It's warm.
 - **Tallow:** More of it's coming down. And there are lights in the lane.
 - **Boxer:** How many?
-- **Tallow:** Fewer than us. More than two. Come on.
+- **Tallow:** Fewer than us. More than two.
+- **Nettle:** That's three.
+- **Tallow:** Then it's three. They'll want whatever falls. So we get to it first.
 
 ## In the battle
 

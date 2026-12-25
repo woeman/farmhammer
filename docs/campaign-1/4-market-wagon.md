@@ -24,14 +24,33 @@
 
 ## Scene 1: before the battle
 
-*Behind the hedge. Boxer has run all night, and the others have run to keep up with him.*
+An acted scene, in `src/missions/intros-1.js`. Everyone but Boxer is out of breath. The wagon is in the picture behind them all the way through, and at the chain's first rattle they all turn round.
 
-- **Tallow:** Seven of ours in that wagon. The hens from the end stall. Both calves. Old Bramble.
-- **Nettle:** What does Thrale get for them?
-- **Quill:** Going by last year's prices, slightly less than he owes for the wagon.
+*Sunrise, the sunken lane. Boxer has run all night.*
+
+- **Nettle:** Never. Again. My legs have gone. They've gone home.
+- **Boxer:** It was only nine miles.
+- **Quill:** Eleven point two.
+- **Nettle:** You didn't even run! He carried you!
+- **Quill:** I was carried at considerable speed.
+- **Boxer:** *(quietly)* You're very light.
+- **Quill:** *(quietly)* Thank you.
+- **Tallow:** *(whispering)* Seven of ours in there. The hens from the end stall. Both calves. Old Bramble.
+- **Nettle:** *(whispering)* Bramble owes me a turnip.
+- **Nettle:** What does Thrale even get for them?
+- **Quill:** *(quietly)* Going by last year's prices? Slightly less than he owes for the wagon.
+- **Nettle:** I'm going to bite him.
+- **Tallow:** *(quietly)* There's a queue, love.
 - **Boxer:** I'll stand in the road.
 - **Nettle:** That's the plan? Stand in the road?
 - **Boxer:** It's a narrow road.
+- **Quill:** I could draw a diagram–
+- **Tallow:** No.
+- **Nettle:** *(quietly)* I'm not even hungry.
+- **Nettle:** And when it hits you?
+- **Boxer:** It'll stop.
+- **Quill:** The wheels are held on by eight pins. I mention it because I hate that wagon.
+- **Tallow:** Boxer in front. The rest of us, pins. We're bringing home seven.
 
 ## In the battle
 
