@@ -24,7 +24,7 @@ const terrain = readPlan(`
 /** What Mr Penny's men pull, round by round, before anyone else on their side moves. */
 const ORDER = ['furrow', 'thresh', 'furrow', 'toll'];
 const LEVERS = { furrow: 'It walks here', thresh: 'It threshes here', toll: '' };
-const PACES = 2, BITE = 3, REACH = 3, RALLY = 2, BUCKLES = 8, BRIDGE = 1;
+const PACES = 2, BITE = 3, REACH = 3, RALLY = 2, BUCKLES = 8, A_ROUND = 2, BRIDGE = 1;
 const QUILL = { round: 3, at: cellAt(0, 8) };
 
 const lever = (round) => ORDER[(round - 1) % ORDER.length];
@@ -99,7 +99,7 @@ export const THE_LOW_ROAD = {
     fixed: ['tallow'], choose: 3, from: ['nettle', 'pockets', 'clarion', 'marrow'], suggest: ['nettle', 'clarion', 'marrow'], places: [[2, 11], [4, 11], [1, 12], [5, 12]],
     absent: ['boxer', 'In the harness. You are going to get him.'],
   },
-  goal: { at: cellAt(3, 8), buckles: BUCKLES, caught: false },
+  goal: { at: cellAt(3, 8), buckles: BUCKLES, undone: 0, caught: false },
 
   rules: {
     settle(state, { end, leave }) {
@@ -113,14 +113,16 @@ export const THE_LOW_ROAD = {
       if (!state.over && row(state.goal.at) <= BRIDGE) tell.end('lost', 'bridge');
     },
     newRound(state, { join, say }) {
+      state.goal.undone = 0;
       if (state.round === QUILL.round) say('join', { unit: join('quill', QUILL.at).id });
       if (row(state.goal.at) <= BRIDGE + 1) say('bridge');
     },
     inTheWay: ({ goal }) => footprint(goal.at),
     engine: ({ goal, over }) => ({ cell: goal.at, cold: over !== 'won' }),
-    job: (state, unit) => (state.goal.buckles && sideOf(unit) === 'fold' && beside(state, unit.cell) ? { id: 'buckle', name: 'Undo a buckle', small: `${state.goal.buckles} left` } : null),
+    job: (state, unit) => (state.goal.buckles && sideOf(unit) === 'fold' && beside(state, unit.cell) ? { id: 'buckle', name: 'Undo a buckle', small: state.goal.undone < A_ROUND ? `${state.goal.buckles} left` : 'No more this round', off: state.goal.undone >= A_ROUND } : null),
     work(state, unit, { say }) {
       state.goal.buckles--;
+      state.goal.undone++;
       say('buckle', { unit: unit.id, left: state.goal.buckles });
     },
     /** Men with nothing better to do stand between the squad and the harness. */
@@ -145,7 +147,7 @@ export const THE_LOW_ROAD = {
   words: {
     place: 'The low road', turn: 'The Company', enemies: 'Mr Penny\'s men are pulling a lever.',
     help: [
-      ['Undo 8 buckles.', 'A hero next to the machine can use their act to undo one. Several can do it in a round.'],
+      ['Undo 8 buckles.', 'A hero next to the machine can use their act to undo one. It never stands still, so only 2 will come undone in a round.'],
       ['It walks 2 hexes up the road', 'in rounds 1, 3, 5 and 7. In round 7 it reaches the bridge, and Boxer is gone.'],
       ['The striped hexes never lie.', `They show what its next lever will hit, for ${BITE} Grit. Beside it and behind it are always safe.`],
       ['Don\'t hit the machine.', 'There is only a friend in there.'],
