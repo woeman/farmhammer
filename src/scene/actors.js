@@ -5,9 +5,10 @@ import { floorAt, place } from './yard.js';
 import { poseBoxer } from './boxer.js';
 
 /** How far each one's legs swing, and how the striking arm moves: [wound up, landed]. Whoever carries something upright tips it forward; a hanging arm lifts. */
-const STRIDE = { tallow: 0.28, quill: 0.45, pockets: 0.4, clarion: 0.4, straw: 0, tallstraw: 0 };
-const REACH = { nettle: [-0.5, 0.75], hand: [-0.5, 0.8], foreman: [-1.5, -0.35], pockets: [0.5, -0.7], clarion: [0.4, -0.9], quill: [0, -0.3], straw: [-0.5, 0.8], tallstraw: [-0.5, 0.8] };
-const HEIGHT = { tallow: 2.15, nettle: 2.35, quill: 2.05, pockets: 1.8, clarion: 2.25, foreman: 2.35, gateman: 2.25, tallstraw: 2.95 };
+const STRIDE = { tallow: 0.28, quill: 0.45, pockets: 0.4, clarion: 0.4, straw: 0, tallstraw: 0, tractor: 0, slate: 0.28 };
+const REACH = { nettle: [-0.5, 0.75], hand: [-0.5, 0.8], foreman: [-1.5, -0.35], pockets: [0.5, -0.7], clarion: [0.4, -0.9], quill: [0, -0.3], straw: [-0.5, 0.8], tallstraw: [-0.5, 0.8],
+  navvy: [0.25, -0.55], surveyor: [-0.2, 0.45], chainman: [0.6, -1.3], blaster: [0.3, -0.8], clerk: [0.2, -0.6], slate: [0.2, -0.7] };
+const HEIGHT = { tallow: 2.15, nettle: 2.35, quill: 2.05, pockets: 1.8, clarion: 2.25, foreman: 2.35, gateman: 2.25, tallstraw: 2.95, navvy: 2.25, surveyor: 2.3, chainman: 2.35, clerk: 2.25, slate: 2.35 };
 /** Hired Hands wear what they have. */
 const SHADES = ['#ffffff', '#c9d2e6', '#e8c9a0', '#b9c4a4'];
 const TURN = Math.PI * 2;
@@ -34,6 +35,7 @@ export class Actor {
     this.kind = unit.kind;
     this.side = side;
     this.tween = tween;
+    this.wheels = unit.kind === 'tractor'; // It rolls, so nothing about it hops or leans.
     this.phase = [...unit.id].reduce((n, c) => n + c.charCodeAt(0), 0);
     this.root = new Group();
     this.lean = new Group();
@@ -48,7 +50,7 @@ export class Actor {
       this.lean.add(holder);
       this.height = 3;
     } else {
-      const { holder, bones, tool } = kit.figure(unit.kind, unit.kind === 'hand' ? SHADES[this.phase % SHADES.length] : undefined);
+      const { holder, bones, tool } = kit.figure(unit.kind, ['hand', 'navvy'].includes(unit.kind) ? SHADES[this.phase % SHADES.length] : undefined);
       this.bones = bones;
       this.arm = tool ?? bones.arm.add(new Group()).children.at(-1); // Some hold on to what they carry.
       this.lean.add(holder);
@@ -99,6 +101,7 @@ export class Actor {
       body.rotation.x = Math.sin(t * 1.7) * 0.012;
       body.rotation.z = Math.sin(t * 0.8) * 0.014;
       body.scale.setScalar(1 + Math.sin(t * 1.7) * 0.006);
+      if (this.wheels) { this.bones.hips.rotation.z = Math.sin(t * 23) * 0.006; return; } // The engine is running.
       head.rotation.set(Math.sin(t * 0.75) * 0.03, Math.sin(t * 0.43) * 0.18, 0);
     }
   }
@@ -119,8 +122,8 @@ export class Actor {
       if (far < 0.01) continue;
       if (look) this.faceTo(x, z);
       await this.tween((pace * far) / 1.73, (t) => {
-        this.root.position.set(from.x + (x - from.x) * t, from.y + (y - from.y) * ease(t) + arc(t) * hop, from.z + (z - from.z) * t);
-        this.lean.rotation.x = arc(t) * 0.12;
+        this.root.position.set(from.x + (x - from.x) * t, from.y + (y - from.y) * ease(t) + arc(t) * (this.wheels ? 0.03 : hop), from.z + (z - from.z) * t);
+        this.lean.rotation.x = this.wheels ? 0 : arc(t) * 0.12;
         this.step(Math.PI * (i + t));
       });
     }
@@ -179,6 +182,15 @@ export class Actor {
     });
     await this.tween(260, (t) => { this.lean.position.y = arc(t) * 0.5; });
     await this.walk(points, { pace: 135, hop: 0.24 });
+    this.root.visible = false;
+  }
+
+  /** A tractor lets off its steam, sags on its springs and is gone. Its driver runs for himself: see the stage. */
+  async stop() {
+    this.ring.visible = false;
+    await this.tween(700, (t) => { this.lean.rotation.z = Math.sin(t * 40) * 0.05 * (1 - t); this.lean.position.y = -0.16 * ease(t); });
+    await this.tween(900, () => {});
+    await this.tween(500, (t) => { this.lean.scale.setScalar(Math.max(0.001, 1 - ease(t))); });
     this.root.visible = false;
   }
 
