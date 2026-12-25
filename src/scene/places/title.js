@@ -1,7 +1,8 @@
 // Behind the title: the nave of an iron cathedral with no roof, a great wheel of light at the far end, and the Thunderplough awake in the middle of it.
-import { BoxGeometry, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group, PlaneGeometry, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from '../../../vendor/three.js';
+import { BoxGeometry, CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, Float32BufferAttribute, Group, Mesh, PlaneGeometry, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from '../../../vendor/three.js';
 import { seeded } from '../../battle/random.js';
-import { Forge, archFrame, banner, block, chain, lancet, lightWindow, share, slab, spire } from '../forge.js';
+import { ploughShape } from '../cathedral.js';
+import { Forge, archFrame, banner, block, chain, lancet, lightWindow, relicOf, share, slab, spire } from '../forge.js';
 import { embers, flames, halos, mist, rain, shafts } from '../weather.js';
 import { FLOOR, place } from '../yard.js';
 
@@ -33,6 +34,9 @@ export function buildTitle(kit) {
 
   // The machine stands square behind him, so its furnace door burns behind his head.
   const engine = place(kit.model('engine'), 9.4, MID + 0.15, -8.6, 0);
+  const cathedral = new Mesh(ploughShape(false), relicOf(kit, { value: 0.3 })); // What it carries, made for one 4.5 tall. Banked low, so that Boxer is the brightest.
+  cathedral.scale.setScalar(9.4 / 4.5);
+  engine.add(cathedral);
   root.add(engine);
   root.add(kit.sky(new SphereGeometry(85, 32, 20)));
 

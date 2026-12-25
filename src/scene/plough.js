@@ -1,7 +1,9 @@
 // The Thunderplough in 3D: how it walks, ploughs, tolls and chokes, and the chains on its legs.
-import { BoxGeometry, Group, Mesh, MeshStandardMaterial, TorusGeometry, Vector3, mergeGeometries } from '../../vendor/three.js';
+import { BoxGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, TorusGeometry, Vector3, mergeGeometries } from '../../vendor/three.js';
 import { spot } from '../battle/hex.js';
 import { heading } from '../battle/machine.js';
+import { ploughShape } from './cathedral.js';
+import { COLD_FIRE, FIRE, relicOf } from './forge.js';
 import { place } from './yard.js';
 
 const HEIGHT = 4.5;
@@ -24,6 +26,7 @@ export class Plough {
     this.stride = { value: 0 }; // How far through a pace the legs are, in radians.
     this.step = { value: 0 };   // How big the paces are, from 0 to 1.
     holder.traverse((node) => { if (node.isMesh) { this.body = node; this.walkLegs(node); } });
+    this.wearCathedral(kit, holder);
     this.glow = this.body.material.emissiveIntensity;
     this.warm = this.body.material.emissive.getHex();
     this.cold = false;
@@ -34,6 +37,28 @@ export class Plough {
     this.steel = new MeshStandardMaterial({ color: '#c3cbd8', roughness: 0.35, metalness: 0.7, emissive: '#5f6f9a', emissiveIntensity: 0.5 });
   }
 
+  /** The iron it carries is drawn in the model's own units, so that the plates on its legs swing with them. */
+  wearCathedral(kit, holder) {
+    this.lit = { value: 1 };
+    this.fire = { value: FIRE };
+    holder.updateMatrixWorld(true);
+    const into = new Matrix4().copy(this.body.matrixWorld).invert().multiply(holder.matrixWorld);
+const shapes = {};
+    this.shape = (near) => shapes[near] ??= ploughShape(near).clone().applyMatrix4(into);
+    this.iron = new Mesh(this.shape(false), relicOf(kit, this.lit, this.fire));
+    this.iron.castShadow = this.iron.receiveShadow = true;
+    this.iron.frustumCulled = false;
+    this.walkLegs(this.iron);
+    this.body.add(this.iron);
+  }
+
+  /** Every rivet for a camera that has come close. */
+  look(near) {
+    if (near === Boolean(this.near)) return;
+    this.near = near;
+    this.iron.geometry = this.shape(near);
+  }
+
   /** The model is one piece, so the legs swing in the vertex shader: opposite corners step together. */
   walkLegs(mesh) {
     const bend = `
@@ -41,13 +66,15 @@ export class Plough {
       float beat = stride + (transformed.x * (transformed.z + 0.12) > 0.0 ? 0.0 : 3.14159);
       transformed.z += sin(beat) * 0.2 * low * pace;
       transformed.y += max(0.0, cos(beat)) * 0.17 * low * pace;`;
-    const add = (shader) => {
+    const { onBeforeCompile: before, customProgramCacheKey: key } = mesh.material, name = key.call(mesh.material);
+    const add = (shader, renderer) => {
+      before.call(mesh.material, shader, renderer);
       shader.uniforms.stride = this.stride;
       shader.uniforms.pace = this.step;
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float stride, pace;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${bend}`);
     };
     mesh.material.onBeforeCompile = add;
-    mesh.material.customProgramCacheKey = () => 'plough';
+    mesh.material.customProgramCacheKey = () => `plough ${name}`;
   }
 
   /** Puts it where the rules say, with no movement. */
@@ -81,12 +108,13 @@ export class Plough {
   }
 
   update(time, { choked, strain, cold = false }) {
-    if (cold !== this.cold) { this.cold = cold; this.body.material.emissive.set(cold ? '#b4ccff' : this.warm); }
+    if (cold !== this.cold) { this.cold = cold; this.body.material.emissive.set(cold ? '#b4ccff' : this.warm); this.fire.value = cold ? COLD_FIRE : FIRE; }
     this.sway.rotation.y = this.turn;
     this.sway.position.y = choked ? -0.12 : Math.sin(time * 1.6) * 0.025;
     const want = choked ? 0.12 : 0.8 + strain * 0.16;
     this.heat += (want - this.heat) * 0.08;
     this.body.material.emissiveIntensity = this.glow * this.heat * (cold ? 2.4 : 1) * (1 + 0.15 * Math.sin(time * (5 + strain)) * Math.sin(time * 2.3));
+    this.lit.value = this.heat * (1 + 0.12 * Math.sin(time * 2.3));
     for (const chain of this.chains.values()) this.hang(chain);
   }
 

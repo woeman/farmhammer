@@ -86,24 +86,27 @@ function relic(kit) {
   return made.get(kit);
 }
 
-/** The same, for somebody whose light can be turned down: `lit.value` goes from 0, dark iron, to 1. */
-export function relicOf(kit, lit = { value: 1 }) {
+/** What burns in the iron: the Fold's amber, and the cold blue of those who have never sat up with a lamb. */
+export const FIRE = new Color(1, 0.44, 0.075), COLD_FIRE = new Color(0.3, 0.5, 1);
+
+/** The same, for somebody whose light can be turned down: `lit.value` goes from 0, dark iron, to 1. `fire.value` is its colour. */
+export function relicOf(kit, lit = { value: 1 }, fire = { value: FIRE }) {
   const material = new MeshStandardMaterial({ vertexColors: true, map: kit.textures.iron, bumpMap: kit.textures.plate, bumpScale: 1.5, side: DoubleSide });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { clock: kit.clock, lit });
+    Object.assign(shader.uniforms, { clock: kit.clock, lit, fire });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 looks; varying vec4 vLooks; uniform float clock;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vLooks = looks;
         transformed.z += looks.w * (0.10 * sin(clock * 1.7 + position.x * 5.0 - position.y * 4.0) + 0.05 * sin(clock * 2.9 + position.x * 9.0));
         transformed.x += looks.w * 0.05 * sin(clock * 1.3 - position.y * 3.0);`);
     // Metal is cut with fine panels and rivets, dirty in the grooves. Cloth, wood and stone are not.
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLooks; uniform float clock, lit;')
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLooks; uniform float clock, lit; uniform vec3 fire;')
       .replace('#include <map_fragment>', '#include <map_fragment>\nfloat groove = texture2D(bumpMap, vBumpMapUv).r; diffuseColor.rgb *= mix(1.0, 0.42 + 0.72 * smoothstep(0.08, 0.7, groove), step(0.6, vLooks.y));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vLooks.x + (0.62 - groove) * 0.45 * step(0.6, vLooks.y);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vLooks.y;')
       .replace('#include <normal_fragment_maps>', 'normal = perturbNormalArb(-vViewPosition, normal, dHdxy_fwd() * step(0.6, vLooks.y), faceDirection);')
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(1.1));') // Bright, but never brighter than the fires.
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(1.0, 0.44, 0.075) * vLooks.z * lit * (4.6 + 0.7 * sin(clock * 5.3) * sin(clock * 2.1));');
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += fire * vLooks.z * lit * (4.6 + 0.7 * sin(clock * 5.3) * sin(clock * 2.1));');
   };
   material.customProgramCacheKey = () => 'relic';
   return material;
