@@ -2,6 +2,7 @@
 //   terrain: one kind for each hex, from readPlan. Its length sets how tall the board is.
 //   start:   [who, column, row], and after that what is different about this one, such as { name: 'Deacon' }
 //   waves:   [{ round, units: [who, column, row] }], arriving as the humans' turn of that round begins
+//   reserves: more waves, only for a player who has found most of the grafts (see SEASONED in rules.js)
 //   before, after: scenes for src/ui/story.js
 //   lines:   what is said during the battle, by moment: [[speaker, line], ...]. Each is said once.
 //   ending:  { won, lost, why: {} } as [title, text], where `why` holds other endings by state.why

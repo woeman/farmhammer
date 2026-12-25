@@ -2,12 +2,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MISSIONS } from '../src/battle/missions.js';
-import { act, active, createBattle, find, hooks, jobsFor, movesFor, pathTo, sheet } from '../src/battle/rules.js';
+import { SEASONED, act, active, createBattle, find, hooks, jobsFor, movesFor, pathTo, sheet } from '../src/battle/rules.js';
 import { cellAt } from '../src/battle/hex.js';
+import { GRAFTS } from '../src/battle/grafts.js';
 import { CREAKS, FINDS } from '../src/missions/count.js';
 import { next } from '../src/missions/low-road.js';
 import { finished, fresh, recordWin, startOver, statusOf } from '../src/campaign/progress.js';
-import { THE_NEW_MASTERS } from '../src/campaign/missions.js';
+import { CAMPAIGNS, THE_NEW_MASTERS } from '../src/campaign/missions.js';
 
 const stage = (id, ...units) => createBattle(id, units);
 /** The rest of the round, with every enemy standing still. */
@@ -125,4 +126,10 @@ test('campaign 3 keeps its own progress and the farm\'s plan', () => {
   assert.equal(statusOf(again, 'the-treadwheel'), 'locked');
   assert.equal(again.farm.plan, 'store');
   assert.equal(sheet(createBattle('the-low-road').units[0]).side, 'fold');
+});
+
+test('the reserves only come for a player who has found most of the grafts', () => {
+  const wavesWith = (n) => createBattle('the-farmhouse', undefined, { grafts: Object.keys(GRAFTS).slice(0, n) }).waves.length;
+  assert.equal(wavesWith(SEASONED), wavesWith(0) + 1);
+  for (const { missions } of CAMPAIGNS) assert.ok(missions.filter((m) => GRAFTS[m.id]).length < SEASONED, 'one campaign is not enough');
 });

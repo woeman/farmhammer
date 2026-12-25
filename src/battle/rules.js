@@ -17,6 +17,7 @@ export { BLAST, PROPS, blastCells, canSmash, chargeNear, inBlast, propAt, standi
 export const SAVE_VERSION = 3;
 export const LIGHT_MAX = 6;
 export const DREAM_COST = 5;
+export const SEASONED = 12; // With this many grafts found, the squad meets a mission's reserves too. One campaign alone gives fewer.
 export const STORE = 4; // What the farm's store gives when it is opened.
 const HITCH = 2;
 const PANIC_REACH = 2;
@@ -53,13 +54,13 @@ const keeper = (units, light, skull) => (light === null || !skull ? null : (unit
  * `farm` is what earlier missions left: { plan: 'share' | 'store' | null, stone, beams, legs, grafts }.
  */
 export function createBattle(id = 'tool-yard', start = MISSIONS[id].start, farm = null) {
-  const { terrain, waves = [], bell = null, goal = null, light = 2, skull = true, lamp, props = [], worn = {}, rules } = MISSIONS[id];
+  const { terrain, waves = [], reserves = [], bell = null, goal = null, light = 2, skull = true, lamp, props = [], worn = {}, rules } = MISSIONS[id];
   farm = { ...FARM, ...farm };
   const suit = (part) => (typeof part === 'function' ? part(farm) : part); // Some parts of a mission depend on what the farm has.
   const fits = fitsFrom(farm.grafts, worn);
   const count = {};
   const units = start.map(([kind, col, row, own]) => muster(kind, cellAt(col, row), count[kind] = (count[kind] ?? 0) + 1, fits[kind], own));
-  const state = { version: SAVE_VERSION, mission: id, round: 1, turn: 'fold', ...startLight(light, farm), farm, dreamed: false, terrain: [...terrain], barricades: [], props: setOut(suit(props), cellAt), charges: [], waves, bell: suit(bell), machine: null, lantern: lamp === undefined ? { carrier: keeper(units, light, skull), cell: null } : firstBearer(units, lamp), units, goal: structuredClone(goal), over: null, why: null };
+  const state = { version: SAVE_VERSION, mission: id, round: 1, turn: 'fold', ...startLight(light, farm), farm, dreamed: false, terrain: [...terrain], barricades: [], props: setOut(suit(props), cellAt), charges: [], waves: farm.grafts.length >= SEASONED ? [...waves, ...reserves] : waves, bell: suit(bell), machine: null, lantern: lamp === undefined ? { carrier: keeper(units, light, skull), cell: null } : firstBearer(units, lamp), units, goal: structuredClone(goal), over: null, why: null };
   useBoard(state);
   // Some battles have already begun when the player arrives, so the mission has the first word.
   if (rules?.setUp) opening(state, rules);

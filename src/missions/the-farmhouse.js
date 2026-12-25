@@ -31,6 +31,7 @@ export const THE_FARMHOUSE = {
     { round: 3, units: [['trustee', 0, 0]] },
     { round: 5, units: [['clerk', 6, 0], ['navvy', 0, 0]] },
   ],
+  reserves: [{ round: 1, units: [['navvy', 0, 0], ['navvy', 6, 0]] }],
   light: { start: 3, most: 6 },
   lamp: null, // Gilt has it, in a glass case. See `work`.
   squad: { fixed: ['tallow', 'boxer'], choose: 2, from: ['nettle', 'quill', 'pockets', 'clarion', 'marrow'], suggest: ['clarion', 'marrow'], places: [[2, 8], [3, 7], [4, 8], [3, 8]] },
