@@ -1,6 +1,8 @@
 import { Box3, Group, GLTFLoader, TextureLoader, cloneSkinned } from '../../vendor/three.js';
 
 const NAMES = ['boxer', 'shed', 'skull', 'figures'];
+/** Big models that only some missions use. They are fetched when one of those begins. */
+const EXTRA = { 'the-bell': ['engine'] };
 
 /** Loads every model once. `onProgress` gets a number from 0 to 1. */
 export async function loadModels(onProgress) {
@@ -11,12 +13,12 @@ export async function loadModels(onProgress) {
     return { name: 'plain-images' };
   });
   let done = 0;
-  const loaded = await Promise.all(NAMES.map(async (file) => {
-    const gltf = await loader.loadAsync(`assets/models/${file}.glb`);
+  const scenes = {};
+  const fetchModel = async (file) => { scenes[file] ??= (await loader.loadAsync(`assets/models/${file}.glb`)).scene; };
+  await Promise.all(NAMES.map(async (file) => {
+    await fetchModel(file);
     onProgress(++done / NAMES.length);
-    return [file, gltf.scene];
   }));
-  const scenes = Object.fromEntries(loaded);
   const wear = (node, dress) => {
     if (!node.isMesh) return;
     node.frustumCulled = false;
@@ -39,5 +41,7 @@ export async function loadModels(onProgress) {
     copy.traverse((node) => wear(node, dress));
     return holder;
   };
-  return { getModel, getFigure };
+  /** Fetches the models a mission needs beyond the usual ones. */
+  const loadFor = (mission) => Promise.all((EXTRA[mission] ?? []).map(fetchModel));
+  return { getModel, getFigure, loadFor };
 }

@@ -1,6 +1,14 @@
 // Materials, lights and sky for the yard.
 import { BackSide, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PointLight, Scene, ShaderMaterial, Vector3 } from '../../vendor/three.js';
+import { buildPasture } from '../scene/pasture.js';
 import { buildYard } from '../scene/yard.js';
+
+/**
+ * What each mission is played on, by its id. A builder returns { root, lights: { shed, lamps }, wayOut }.
+ * It is called once, when the board already has the mission's size. If the ground can change in battle,
+ * it also returns lay(terrain, added), rise(t) and reset(): see pasture.js.
+ */
+const SCENERY = { 'tool-yard': buildYard, 'the-bell': buildPasture };
 
 const SURFACES = {
   stone: { texture: 'stone', roughness: 0.86, bump: 2.2 },
@@ -64,14 +72,11 @@ export function buildLitScene({ getModel, getFigure, textures, settings }) {
     },
   };
 
-  const yard = buildYard(kit);
-  scene.add(yard.root);
-
   const moon = new DirectionalLight('#a9bfff', 3.3);
   moon.position.set(9, 15, 11);
   moon.castShadow = true;
   moon.shadow.mapSize.set(2048, 2048);
-  Object.assign(moon.shadow.camera, { left: -13, right: 13, top: 14, bottom: -13, near: 1, far: 50 });
+  Object.assign(moon.shadow.camera, { left: -13, right: 13, top: 14, bottom: -13, near: 1, far: 50 }); // Wide enough for 13 rows too.
   moon.shadow.bias = -0.0006;
   moon.shadow.normalBias = 0.035;
   const rim = new DirectionalLight('#ffad5c', 1.6);
@@ -84,10 +89,24 @@ export function buildLitScene({ getModel, getFigure, textures, settings }) {
     return light;
   };
   const skull = warm(new Vector3(0, 2, 0), 7, 8);
-  const flames = [skull, warm(yard.lights.shed, 26, 12), ...yard.lights.lamps.map((at) => warm(at, 18, 9))].map((light) => ({ light, power: light.intensity }));
+  const shed = warm(new Vector3(), 26, 12), lamps = [warm(new Vector3(), 18, 9), warm(new Vector3(), 18, 9)];
+  const places = {};
+  let here = null;
+  const flames = [skull, shed, ...lamps].map((light) => ({ light, power: light.intensity }));
 
   return {
     scene, kit, skull,
+    /** Shows the scenery for a mission, building it the first time. */
+    setPlace(mission) {
+      const place = places[mission] ??= SCENERY[mission](kit);
+      if (place === here) return place;
+      if (here) scene.remove(here.root);
+      scene.add(place.root);
+      here = place;
+      shed.position.copy(place.lights.shed);
+      lamps.forEach((lamp, i) => lamp.position.copy(place.lights.lamps[i]));
+      return place;
+    },
     /** `surge` brightens the skull while its power is used. */
     update(time, surge = 0) {
       flames.forEach(({ light, power }, i) => { light.intensity = power * (1 + 0.12 * Math.sin(time * 7 + i * 2) * Math.sin(time * 3.1 + i)) * (light === skull ? 1 + surge * 26 : 1); });

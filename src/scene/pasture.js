@@ -1,0 +1,104 @@
+// The long pasture at night, where the Thunderplough wakes. Unlike the yard its ground changes:
+// the board grows when the machine arrives, and the plough leaves a furrow behind it.
+import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, PlaneGeometry, Vector3 } from '../../vendor/three.js';
+import { COLS, spot } from '../battle/hex.js';
+import { seeded } from '../battle/random.js';
+import { FLOOR, Pile, backdrop } from './yard.js';
+
+const FAR = -11.5;
+const LANTERNS = [[-4.6, FAR + 0.8], [4.4, FAR + 0.8]];
+
+export function buildPasture(kit) {
+  const root = new Group(), pile = new Pile(), random = seeded(77);
+  const between = (a, b) => a + random() * (b - a);
+  pile.add('mud', new PlaneGeometry(110, 110, 20, 20), '#2c3634', { turn: [-Math.PI / 2, 0, 0], at: [0, -0.1, -10] });
+  edges(pile, between);
+  pile.build(kit, root);
+  root.add(...backdrop(kit, between));
+
+  const early = new Group(), late = new Group();
+  root.add(early, late);
+  let lit = null;
+
+  return {
+    root,
+    lights: { shed: new Vector3(0, 4.5, 12.5), lamps: LANTERNS.map(([x, z]) => new Vector3(x, 2.6, z)) },
+    /** Where men run to: over the far hedge. */
+    wayOut: [[0, FAR + 0.6], [0.6, FAR - 5], [-3, -30], [-9, -44]],
+    /** Lays the ground again. `added` holds hexes that have only just joined the board, which `rise` lifts into place. */
+    lay(terrain, added = null) {
+      if (added) lit = new Set(added);
+      for (const [group, wanted] of [[early, (c) => !lit?.has(c)], [late, (c) => lit?.has(c)]]) {
+        for (const mesh of group.children) mesh.geometry.dispose();
+        group.clear();
+        const tiles = new Pile();
+        terrain.forEach((kind, cell) => { if (kind !== 'dark' && wanted(cell)) tile(tiles, kind, cell, terrain); });
+        if (Object.keys(tiles.parts).length) tiles.build(kit, group);
+      }
+    },
+    rise(t) { late.position.y = -0.7 * (1 - t) ** 2; },
+    reset() { lit = null; late.position.y = 0; },
+  };
+}
+
+const GRASS = ['#6f8a7c', '#66806f', '#7b9488', '#607a70', '#718c86'];
+
+function tile(pile, kind, cell, terrain) {
+  const { x, z } = spot(cell), random = seeded(cell * 97 + 5);
+  const between = (a, b) => a + random() * (b - a);
+  const tone = GRASS[Math.floor(between(0, GRASS.length))];
+  const tuft = (tx, tz, high, color = '#9db8b4') => {
+    for (let i = 0; i < 3; i++) pile.add('hay', new ConeGeometry(0.035, high * between(0.7, 1.2), 3), color, { at: [tx + between(-0.09, 0.09), FLOOR + high * 0.4, tz + between(-0.09, 0.09)], turn: [between(-0.4, 0.4), 0, between(-0.4, 0.4)] });
+  };
+  if (kind === 'trench') {
+    // Turned earth: a deep cut with a ridge thrown up on each side.
+    pile.add('mud', new CylinderGeometry(0.95, 0.98, 0.08, 6), '#3b2414', { at: [x, 0, z] });
+    for (let i = 0; i < 16; i++) {
+      const a = between(0, 6.3), r = between(0.55, 0.92);
+      pile.add('mud', new IcosahedronGeometry(between(0.13, 0.26), 0), i % 3 ? '#5d3a21' : '#7a5132', { at: [x + Math.cos(a) * r, 0.12, z + Math.sin(a) * r], turn: [a, r, i], scale: [1.1, 0.75, 1] });
+    }
+    return;
+  }
+  if (kind === 'step') {
+    pile.add('mud', new CylinderGeometry(0.72, 0.97, 0.6, 6), '#7f9a8c', { at: [x, 0.28, z] });
+    for (let i = 0; i < 6; i++) { const a = between(0, 6.3); tuft(x + Math.cos(a) * 0.8, z + Math.sin(a) * 0.8, 0.3); }
+    return;
+  }
+  pile.add('mud', new CylinderGeometry(0.94, 0.98, 0.18, 6), tone, { at: [x, 0.07 + between(-0.015, 0.015), z], turn: [between(-0.012, 0.012), 0, between(-0.012, 0.012)] });
+  if (kind === 'open') { for (let i = 0; i < 3; i++) { const a = between(0, 6.3), r = between(0.6, 0.85); tuft(x + Math.cos(a) * r, z + Math.sin(a) * r, 0.2); } }
+  if (kind === 'rough') {
+    for (let i = 0; i < 9; i++) { const a = between(0, 6.3), r = between(0.2, 0.8); tuft(x + Math.cos(a) * r, z + Math.sin(a) * r, 0.5, i % 2 ? '#8b8a5e' : '#a8a273'); }
+    for (let i = 0; i < 5; i++) { const a = between(0, 6.3); pile.add('stone', new IcosahedronGeometry(between(0.1, 0.2), 0), '#8b8a84', { at: [x + Math.cos(a) * 0.5, 0.16, z + Math.sin(a) * 0.5], turn: [a, i, 0] }); }
+  }
+  if (kind === 'bale') {
+    const turn = between(-0.3, 0.3);
+    pile.add('hay', new BoxGeometry(1.6, 0.85, 1), '#c79a45', { at: [x, FLOOR + 0.42, z], turn: [0, turn, 0] });
+    for (const o of [-0.42, 0.42]) pile.add('wood', new BoxGeometry(0.06, 0.89, 1.04), '#5a4326', { at: [x + Math.cos(turn) * o, FLOOR + 0.42, z - Math.sin(turn) * o], turn: [0, turn, 0] });
+  }
+  if (kind === 'wall') {
+    // What is left of a field wall.
+    for (let y = 0; y < 3; y++) for (let i = -1; i <= 1; i++) {
+      if (y === 2 && i === (cell % 2 ? 1 : -1)) continue;
+      pile.add('stone', new BoxGeometry(between(0.5, 0.6), 0.44, between(0.6, 0.75)), ['#8d8779', '#7a766c', '#979184'][(y + i + 1) % 3], { at: [x + i * 0.54 + (y % 2 ? 0.1 : -0.05), FLOOR + 0.22 + y * 0.45, z], turn: [0, between(-0.12, 0.12), 0] });
+    }
+  }
+}
+
+/** Hedges and fences round the field, with the men's lanterns along the far side. */
+function edges(pile, between) {
+  const bush = (x, z, size) => pile.add('hay', new IcosahedronGeometry(size, 1), ['#1f2d25', '#26352b', '#1a2620'][Math.floor(between(0, 3))], { at: [x, size * 0.55, z], turn: [between(0, 3), between(0, 3), 0], scale: [1.2, between(0.8, 1.1), 1] });
+  for (let x = -17; x < 17; x += 1.15) if (Math.abs(x) > 1.6) bush(x, FAR + between(-0.4, 0.3), between(0.85, 1.25));
+  for (const side of [-1, 1]) for (let z = -10.5; z < 13; z += 1.7) {
+    const x = side * (8.1 + between(-0.12, 0.12));
+    pile.add('wood', new BoxGeometry(0.2, 1.5, 0.2), '#6b5638', { at: [x, 0.6, z], turn: [between(-0.08, 0.08), 0, between(-0.08, 0.08)] });
+    for (const y of [0.55, 1.05]) if (between(0, 1) < 0.88) pile.add('wood', new BoxGeometry(0.08, 0.14, 1.75), '#5a472d', { at: [x, y, z + 0.85], turn: [between(-0.06, 0.06), 0, 0] });
+    if (between(0, 1) < 0.55) bush(side * between(9.4, 11), z, between(0.7, 1.3));
+  }
+  for (let i = 0; i < 9; i++) {
+    const x = -6.4 + i * 1.6;
+    if (Math.abs(x) < 1) continue;
+    pile.add('iron', new CylinderGeometry(0.04, 0.05, 2.2, 5), '#2d2f34', { at: [x, 1.1, FAR + 0.75] });
+    pile.add('glow', new CylinderGeometry(0.13, 0.1, 0.3, 6), '#ffb04a', { at: [x, 2.3, FAR + 0.75] });
+    pile.add('iron', new ConeGeometry(0.22, 0.2, 6), '#2d2f34', { at: [x, 2.55, FAR + 0.75] });
+  }
+}
