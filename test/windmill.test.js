@@ -1,17 +1,19 @@
-// Campaign 2, missions 5 to 8.
+// Campaign 2: charges, things that break, marks and chains, the farm's plan, and its first four missions.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cellAt, distance } from '../src/battle/hex.js';
-import { canRing } from '../src/battle/machine.js';
-import { act, active, createBattle, find, hooks, jobsFor } from '../src/battle/rules.js';
-import { JOBS, LAMPLIGHT } from '../src/missions/company-camp.js';
-import { millOf } from '../src/missions/ring-it-yourself.js';
+import { nextHumanAction } from '../src/battle/ai.js';
+import { cellAt } from '../src/battle/hex.js';
+import { seeded } from '../src/battle/random.js';
+import { act, active, createBattle, danger, find, jobsFor, sheet } from '../src/battle/rules.js';
+import { CAMPAIGNS } from '../src/campaign/missions.js';
+import { fresh, startOver } from '../src/campaign/progress.js';
 
-const stage = (id, ...units) => createBattle(id, units);
-const share = { plan: 'share' }, store = { plan: 'store' };
+const stage = (id, units, farm) => createBattle(id, units, farm);
+const end = (state) => act(state, { type: 'end' });
+const saw = (events, type) => events.filter((e) => e.type === type);
 /** The rest of the round, with every human standing still. */
 function pass(state) {
-  let next = state.turn === 'fold' ? act(state, { type: 'end' }).state : state;
+  let { state: next } = end(state);
   while (next.turn === 'humans' && !next.over) {
     const man = active(next, 'humans').find((u) => !u.acted);
     next = act(next, man ? { type: 'wait', unit: man.id } : { type: 'end' }).state;
@@ -19,89 +21,103 @@ function pass(state) {
   return next;
 }
 
-test('Black Smoke: the machine wakes in round 2, and the farm\'s plan sets its fire and its Strain', () => {
-  const wake = (farm) => pass(createBattle('black-smoke', undefined, farm));
-  const shared = pass(wake(share)), stored = pass(wake(store));
-  assert.ok(shared.machine && stored.machine);
-  assert.ok(stored.machine.fire > shared.machine.fire, 'a full store burns longer');
-  assert.ok(shared.bell.ease && !stored.bell.ease, 'a warm farm eases the Strain');
+test('a charge goes off when the squad ends its turn, on the stone and on everyone beside it', () => {
+  const state = stage('chalk-quarry', [['boxer', 3, 7], ['tallow', 1, 7], ['navvy', 3, 1]]);
+  state.charges = [{ cell: cellAt(3, 6) }];
+  const { state: after, events } = end(state);
+  assert.equal(saw(events, 'blast').length, 1);
+  assert.equal(after.goal.left, 2);
+  assert.equal(find(after, 'boxer').hp, find(state, 'boxer').hp - 3, 'Guard does not help');
+  assert.equal(find(after, 'tallow').hp, find(state, 'tallow').hp);
+  assert.deepEqual(after.charges, []);
 });
 
-test('Black Smoke: a tractor on the bottom row loses the hill', () => {
-  const state = pass(stage('black-smoke', ['boxer', 0, 5], ['tractor', 3, 12]));
-  assert.deepEqual([state.over, state.why], ['lost', 'mill']);
+test('a hero beside a charge can pull its fuse, and then nothing goes off', () => {
+  const state = stage('chalk-quarry', [['boxer', 3, 7], ['navvy', 3, 1]]);
+  state.charges = [{ cell: cellAt(3, 6) }];
+  assert.equal(jobsFor(state, find(state, 'boxer'))[0].id, 'fuse');
+  assert.ok(danger(state, find(state, 'boxer'), [cellAt(3, 7)]).get(cellAt(3, 7)).blast, 'and the warning shows the blast');
+  const { state: safe } = act(state, { type: 'use', unit: 'boxer', job: 'fuse' });
+  assert.equal(find(safe, 'boxer').acted, true);
+  assert.equal(end(safe).state.goal.left, 3);
 });
 
-test('Company Camp: jobs are done from beside them, and four and a way home win', () => {
-  let state = stage('company-camp', ['pockets', 0, 1], ['navvy', 6, 8]);
-  assert.deepEqual(jobsFor(state, find(state, 'pockets')).map((j) => j.id), ['powder']);
-  state = act(state, { type: 'use', unit: 'pockets', job: 'powder' }).state;
-  assert.deepEqual(state.goal.done, ['powder']);
-  assert.equal(state.over, null);
-  const last = stage('company-camp', ['pockets', 3, 7], ['navvy', 6, 0]);
-  last.goal.done = Object.keys(JOBS);
-  assert.equal(act(last, { type: 'move', unit: 'pockets', to: cellAt(3, 8) }).state.over, 'won');
+test('losing the last stack loses the quarry, and what stands is saved for later', () => {
+  const state = stage('chalk-quarry', [['boxer', 3, 8], ['navvy', 3, 1]]);
+  for (const prop of state.props.slice(1)) prop.hp = 0;
+  state.goal.left = 1;
+  state.charges = [{ cell: cellAt(1, 6) }];
+  const { state: lost } = end(state);
+  assert.equal(lost.over, 'lost');
+  assert.equal(lost.why, 'stone');
 });
 
-test('Company Camp: crossing the lamplight is safe, stopping in it is not', () => {
-  const dark = stage('company-camp', ['pockets', 3, 7], ['navvy', 6, 0]);
-  assert.equal(hooks(dark).careful(dark), null);
-  assert.equal(pass(dark).goal.alarm, null);
-  const at = LAMPLIGHT[0], lit = stage('company-camp', ['pockets', at % 7, Math.floor(at / 7)], ['navvy', 6, 0]);
-  assert.ok(hooks(lit).careful(lit), 'the player is warned first');
-  assert.equal(pass(lit).goal.alarm, 1);
+test('a stake takes a hero\'s hit to pull, and sunrise ends it', () => {
+  const state = stage('stakes-in-the-hill', [['quill', 1, 2], ['navvy', 6, 8]]);
+  const { state: pulled } = act(state, { type: 'use', unit: 'quill' });
+  assert.equal(pulled.goal.stakes.filter((s) => s.out).length, 1);
+  assert.throws(() => act(pulled, { type: 'use', unit: 'quill' }));
+  let late = pulled;
+  for (let i = 0; i < 6 && !late.over; i++) late = pass(late);
+  assert.equal(late.over, 'lost');
+  assert.equal(late.why, 'sunrise');
 });
 
-test('Company Camp: a man who runs from one hit says nothing, and one who stays shouts', () => {
-  const hit = (hp) => { const state = stage('company-camp', ['pockets', 3, 7], ['navvy', 3, 6]); active(state, 'humans')[0].hp = hp; return act(state, { type: 'attack', unit: 'pockets', target: 'navvy1' }).state; };
-  assert.equal(hit(1).goal.alarm, null);
-  assert.equal(hit(7).goal.alarm, 1);
+test('the wagon rolls only with a hero beside it, and stops for a man in the road', () => {
+  const alone = end(stage('timber-road', [['boxer', 0, 8], ['navvy', 6, 0]]));
+  assert.equal(alone.state.goal.at, 6);
+  const beside = end(stage('timber-road', [['boxer', 2, 7], ['navvy', 6, 0]]));
+  assert.equal(beside.state.goal.at, 5);
+  const blocked = end(stage('timber-road', [['boxer', 2, 7], ['chainman', 3, 5]]));
+  assert.equal(blocked.state.goal.at, 6);
+  assert.equal(saw(blocked.events, 'halt').length, 1);
 });
 
-test('Ring It Yourself: the rope works from round 3, and Boxer is stronger for each round he slept', () => {
-  let state = stage('ring-it-yourself', ['quill', 3, 7], ['navvy', 0, 0]);
-  assert.equal(canRing(state), false);
-  assert.throws(() => act(state, { type: 'ring' }));
-  const at = (round) => { const s = structuredClone(state); s.round = round; assert.ok(canRing(s)); return act(s, { type: 'ring' }).state; };
-  const early = at(3), late = at(6);
-  assert.ok(early.machine && late.machine);
-  assert.ok(find(late, 'boxer').hp > find(early, 'boxer').hp);
-  assert.equal(late.goal.woke, 6);
+test('a man at the wagon throws a beam off', () => {
+  const { state } = end(stage('timber-road', [['boxer', 0, 8], ['navvy', 4, 6]]));
+  const action = nextHumanAction(state, seeded(1));
+  assert.equal(action.type, 'meddle');
+  assert.equal(act(state, action).state.goal.beams, 5);
 });
 
-test('Ring It Yourself: before the bell the mill can\'t fall, and the blow that would do it wakes Boxer', () => {
-  const state = stage('ring-it-yourself', ['quill', 0, 8], ['navvy', 3, 5]);
-  millOf(state).hp = 1;
-  state.turn = 'humans';
-  const next = act(state, { type: 'smash', unit: 'navvy1', prop: millOf(state).id }).state;
-  assert.ok(next.machine);
-  assert.equal(next.over, null);
-  assert.ok(millOf(next).hp >= 2);
+test('Boxer hauls where he stands, and one hero beside him helps each round', () => {
+  const state = stage('the-cap', [['boxer', 3, 7], ['quill', 3, 6], ['tallow', 2, 7], ['navvy', 0, 0]], { plan: 'share' });
+  assert.throws(() => act(state, { type: 'move', unit: 'boxer', to: cellAt(3, 8) }));
+  let next = act(state, { type: 'use', unit: 'boxer' }).state;
+  next = act(next, { type: 'use', unit: 'quill' }).state;
+  assert.equal(next.goal.hauls, 2);
+  assert.throws(() => act(next, { type: 'use', unit: 'tallow' }), 'only one helper');
+  next.goal.hauls = 9;
+  assert.equal(act(pass(next), { type: 'use', unit: 'boxer' }).state.over, 'won');
 });
 
-test('Ring It Yourself: the sluice works once, empties the Strain and heals everyone', () => {
-  let state = stage('ring-it-yourself', ['quill', 3, 7], ['tallow', 2, 7], ['navvy', 0, 0]);
-  state.round = 4;
-  state = act(state, { type: 'ring' }).state;
-  state.machine.strain = 7;
-  const quill = find(state, 'quill');
-  Object.assign(quill, { cell: cellAt(3, 7), hp: 3, acted: false });
-  assert.equal(distance(quill.cell, millOf(state).cell), 1);
-  const job = jobsFor(state, quill)[0];
-  assert.equal(job.id, 'sluice');
-  const next = act(state, { type: 'use', unit: 'quill', job: 'sluice' }).state;
-  assert.equal(next.machine.strain, 0);
-  assert.equal(find(next, 'quill').hp, 7);
-  assert.equal(hooks(next).job(next, { ...find(next, 'quill'), acted: false }), null);
+test('the farm\'s plan sets the Light: shared starts at 4, stored at 2 with 4 more once', () => {
+  assert.equal(stage('the-cap', undefined, { plan: 'share' }).light, 4);
+  const stored = stage('the-cap', undefined, { plan: 'store' });
+  assert.equal(stored.light, 2);
+  const open = act(stored, { type: 'store' }).state;
+  assert.equal(open.light, 6);
+  assert.throws(() => act(open, { type: 'store' }));
+  assert.throws(() => act(stage('the-cap', undefined, { plan: 'share' }), { type: 'store' }));
 });
 
-test('The Bill: a tractor that stops costs Slate 4, Panic costs her nothing, and she ends it by leaving', () => {
-  const state = stage('the-bill', ['quill', 3, 5], ['slate', 3, 0], ['tractor', 3, 4], ['navvy', 2, 1]);
-  find(state, 'tractor1').hp = 1;
-  const next = act(state, { type: 'attack', unit: 'quill', target: 'tractor1' }).state;
-  assert.equal(find(next, 'slate1').hp, 16);
-  assert.equal(next.goal.stopped, 1);
-  const nearly = stage('the-bill', ['quill', 3, 2], ['slate', 3, 0], ['navvy', 0, 0]);
-  find(nearly, 'slate1').hp = 1;
-  assert.equal(act(nearly, { type: 'attack', unit: 'quill', target: 'slate1' }).state.over, 'won');
+test('before the vote, the squad starts dark and can hold only 4', () => {
+  for (const id of ['stakes-in-the-hill', 'chalk-quarry', 'timber-road']) {
+    const state = createBattle(id);
+    assert.deepEqual([state.light, state.lightMost, state.store], [0, 4, null], id);
+  }
+});
+
+test('a graft from one mission is worn in the next', () => {
+  const plain = createBattle('chalk-quarry'), better = createBattle('chalk-quarry', undefined, { grafts: ['stakes-in-the-hill'] });
+  assert.equal(sheet(find(plain, 'tallow')).reach, 2);
+  assert.equal(sheet(find(better, 'tallow')).reach, 3);
+});
+
+test('starting The Windmill again clears its wins and its plan, and nothing of campaign 1', () => {
+  const [first, second] = CAMPAIGNS;
+  const won = { [first.missions[0].id]: { rounds: 2 }, 'timber-road': { rounds: 5 } };
+  const again = startOver({ ...fresh(), won, farm: { ...fresh().farm, plan: 'store', beams: 5 } }, second);
+  assert.deepEqual(Object.keys(again.won), [first.missions[0].id]);
+  assert.equal(again.farm.plan, null);
 });

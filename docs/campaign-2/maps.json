@@ -69,9 +69,10 @@
     {"type":"blaster","at":[5,2]}
    ],
    "waves": [
-    {"round": 2, "enemies": [{"type":"blaster","at":[2,0]},{"type":"navvy","at":[4,0]}]},
-    {"round": 3, "enemies": [{"type":"clerk","at":[3,0]},{"type":"navvy","at":[2,0]}]},
-    {"round": 4, "enemies": [{"type":"blaster","at":[4,0]},{"type":"blaster","at":[2,0]},{"type":"navvy","at":[3,0]},{"type":"navvy","at":[3,1]}]}
+    {"round": 2, "enemies": [{"type":"blaster","at":[2,0]},{"type":"navvy","at":[4,0]},{"type":"surveyor","at":[3,0]}]},
+    {"round": 3, "enemies": [{"type":"clerk","at":[3,0]},{"type":"navvy","at":[2,0]},{"type":"blaster","at":[4,0]},{"type":"surveyor","at":[3,1]}]},
+    {"round": 4, "enemies": [{"type":"blaster","at":[4,0]},{"type":"blaster","at":[2,0]},{"type":"navvy","at":[3,0]},{"type":"navvy","at":[3,1]}]},
+    {"round": 5, "enemies": [{"type":"blaster","at":[3,0]},{"type":"surveyor","at":[4,0]}]}
    ],
    "marks": [
     {"type":"stone","at":[1,5],"blocks":true},
@@ -103,7 +104,8 @@
    ],
    "waves": [
     {"round": 2, "enemies": [{"type":"navvy","at":[0,3]},{"type":"navvy","at":[6,3]},{"type":"surveyor","at":[4,0]}]},
-    {"round": 3, "enemies": [{"type":"tractor","at":[3,0]}]},
+    {"round": 3, "enemies": [{"type":"tractor","at":[3,0]},{"type":"navvy","at":[2,0]}]},
+    {"round": 4, "enemies": [{"type":"navvy","at":[0,3]},{"type":"chainman","at":[6,3]}]},
     {"round": 5, "enemies": [{"type":"navvy","at":[0,5]},{"type":"navvy","at":[6,5]},{"type":"chainman","at":[3,0]}]}
    ],
    "marks": [
@@ -137,7 +139,7 @@
    "waves": [
     {"round": 2, "enemies": [{"type":"chainman","at":[0,3]},{"type":"surveyor","at":[6,3]}]},
     {"round": 3, "enemies": [{"type":"blaster","at":[5,0]},{"type":"navvy","at":[1,0]}]},
-    {"round": 4, "enemies": [{"type":"tractor","at":[3,0]}]},
+    {"round": 4, "enemies": [{"type":"tractor","at":[3,0]},{"type":"blaster","at":[1,0]}]},
     {"round": 5, "enemies": [{"type":"chainman","at":[0,5]},{"type":"navvy","at":[6,5]}]}
    ],
    "marks": [

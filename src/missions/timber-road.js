@@ -27,7 +27,8 @@ export const TIMBER_ROAD = {
   start: [['boxer', 2, 6], ['tallow', 4, 6], ['nettle', 2, 8], ['pockets', 4, 8], ['chainman', 2, 2], ['chainman', 4, 2], ['navvy', 3, 3]],
   waves: [
     { round: 2, units: [['navvy', 0, 3], ['navvy', 6, 3], ['surveyor', 4, 0]] },
-    { round: 3, units: [['tractor', 3, 0]] },
+    { round: 3, units: [['tractor', 3, 0], ['navvy', 2, 0]] },
+    { round: 4, units: [['navvy', 0, 3], ['chainman', 6, 3]] },
     { round: 5, units: [['navvy', 0, 5], ['navvy', 6, 5], ['chainman', 3, 0]] },
   ],
   light: { start: 0, most: 4 },

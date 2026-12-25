@@ -11,7 +11,7 @@ const EXTRA = {
   'threshing-floor': ['cast/fowler', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'engine'],
   'the-bell': ['cast/fowler', 'engine'],
   'stakes-in-the-hill': ['cast/navvy', 'cast/surveyor', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
-  'chalk-quarry': ['cast/navvy', 'cast/blaster', 'cast/clerk', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
+  'chalk-quarry': ['cast/navvy', 'cast/surveyor', 'cast/blaster', 'cast/clerk', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
   'timber-road': ['cast/navvy', 'cast/chainman', 'cast/surveyor', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'livestock'],
   'the-cap': ['cast/navvy', 'cast/chainman', 'cast/surveyor', 'cast/blaster', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
   'black-smoke': ['cast/navvy', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/gilt', 'mill', 'engine'],

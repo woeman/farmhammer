@@ -7,6 +7,7 @@ import { act, active, createBattle, find, hooks, jobFor } from '../src/battle/ru
 import { CAMPAIGNS } from '../src/campaign/missions.js';
 import { playBattle } from '../tools/autoplay.js';
 
+const built = Object.entries(MISSIONS).filter(([id]) => CAMPAIGNS.some((c) => c.missions.some((m) => m.id === id && m.built)));
 const heroNames = new Set(Object.values(ROSTER).filter((r) => r.side === 'fold').map((r) => r.name));
 /** A battle with these units, [kind, column, row], and nobody else. */
 const stage = (id, ...units) => createBattle(id, units);
@@ -37,13 +38,15 @@ test('every built mission has a battle, on a whole board, with everyone on their
 });
 
 test('the story only names people who exist, and every ending has words', () => {
-  for (const [id, { words }] of Object.entries(MISSIONS)) {
+  for (const [id, { words }] of built) {
     if (!words) continue;
     for (const kind of [...(words.cast ?? []), ...(words.castAfter ?? [])]) assert.ok(ROSTER[kind], `${id}: ${kind}`);
     // A scene may depend on how the battle went and on what the farm chose.
     const told = (scene) => (typeof scene === 'function' ? ['share', 'store'].flatMap((plan) => [{}, { alarm: 2, sluice: true }].flatMap((goal) => scene({ goal, farm: { plan }, burned: 2 }))) : scene ?? []);
     const good = (line) => (typeof line === 'string' ? line.length : Array.isArray(line) ? line.length === 2 && line.every((part) => part.length) : line.choose.length && line.options.length === 2);
-    for (const scene of [words.before, words.after, words.last]) for (const line of told(scene)) assert.ok(good(line), `${id}: ${JSON.stringify(line)}`);
+    const elsewhere = [words.prologue, words.epilogue].flat().filter((part) => part?.scene);
+    for (const { cast } of elsewhere) for (const kind of cast) assert.ok(ROSTER[kind], `${id}: ${kind}`);
+    for (const scene of [words.before, words.after, ...elsewhere.map((part) => part.scene)]) for (const line of told(scene)) assert.ok(good(line), `${id}: ${JSON.stringify(line)}`);
     assert.equal(words.won.length, 2, id);
     for (const line of words.lines) if (line.teaches) assert.ok(heroNames.has(line.say[0]), `${id}: only a hero's line can pass to another hero`);
   }

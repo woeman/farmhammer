@@ -22,9 +22,10 @@ export const CHALK_QUARRY = {
   squad: { fixed: ['boxer'], choose: 3, from: ['tallow', 'quill', 'pockets', 'nettle', 'clarion', 'marrow'], suggest: ['tallow', 'quill', 'pockets'], places: [[3, 4], [2, 6], [4, 6], [3, 7]], note: 'Anyone can pull a fuse. Fast heroes get to more of them.' },
   start: [['boxer', 3, 4], ['tallow', 2, 6], ['quill', 4, 6], ['pockets', 3, 7], ['navvy', 2, 2], ['navvy', 4, 2], ['blaster', 1, 2], ['blaster', 5, 2]],
   waves: [
-    { round: 2, units: [['blaster', 2, 0], ['navvy', 4, 0]] },
-    { round: 3, units: [['clerk', 3, 0], ['navvy', 2, 0]] },
+    { round: 2, units: [['blaster', 2, 0], ['navvy', 4, 0], ['surveyor', 3, 0]] },
+    { round: 3, units: [['clerk', 3, 0], ['navvy', 2, 0], ['blaster', 4, 0], ['surveyor', 3, 1]] },
     { round: 4, units: [['blaster', 4, 0], ['blaster', 2, 0], ['navvy', 3, 0], ['navvy', 3, 1]] },
+    { round: 5, units: [['blaster', 3, 0], ['surveyor', 4, 0]] },
   ],
   light: { start: 0, most: 4 },
   worn: { boxer: { hp: 12 } },
