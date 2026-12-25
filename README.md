@@ -148,7 +148,7 @@ Iron, brass and light from inside, for whatever is built, worn or pressed. The t
 
 The game starts on a plain farm. `src/battle/forms.js` lists the stages a creature goes through, and the mission each is first seen in, so a mission always shows them as they were at that point in the story and nothing about it is saved. Boxer has six, from a carthorse with a bad arm to the whole machine. The other heroes have five, which follow their grafts.
 
-Three filmed scenes tell it, in `src/scene/films`: `dusk` (the last ordinary evening, before The Long Barn), `fall` (the sky comes open, before Falling Iron) and `graft` (somebody puts the iron on: any hero, any stage). An acted scene hands over to one with a beat such as `{ film: 'graft', id: 'boxer', form: 1 }`. A tap goes to a film's next shot, Skip ends it, and with less movement asked for it plays as still pictures. The plain farm is `src/scene/places/home.js`, and the torn sky, gates and reliquary are `src/scene/places/thefall.js`.
+Three filmed scenes tell it, in `src/scene/films`: `dusk` (the last ordinary evening, before The Long Barn), `fall` (the sky comes open, before Falling Iron) and `graft` (somebody puts the iron on: any hero, any stage). An acted scene hands over to one with a beat such as `{ film: 'graft', id: 'boxer', form: 1 }`. A tap goes to a film's next shot, Skip ends it, and with less movement asked for it plays as still pictures. `src/missions/changes.js` has ten short scenes built round `graft`, each played before a mission: Boxer's four later stages and everybody else's first. The plain farm is `src/scene/places/home.js`, and the torn sky, gates and reliquary are `src/scene/places/thefall.js`.
 
 ### Places in close detail
 
