@@ -1,5 +1,5 @@
 // A hero's own body, taken apart so that iron can take its place: which triangles belong to which bones, mirrored limbs, and shapes hung on a skeleton.
-import { BufferGeometry, Float32BufferAttribute, Matrix4, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3, mergeGeometries } from '../../vendor/three.js';
+import { Bone, BufferGeometry, Float32BufferAttribute, Group, Matrix4, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3, mergeGeometries } from '../../vendor/three.js';
 
 /**
  * Reads a rigged model as it stands at rest, before anybody has posed it. `bones` is every bone by name and `at` is where each one is, in the
@@ -9,18 +9,29 @@ export function readBody(model) {
   model.updateMatrixWorld(true);
   const skin = [];
   model.traverse((node) => { if (node.isSkinnedMesh) skin.push(node); });
-  const own = skin[0], home = new Matrix4().copy(model.matrixWorld).invert(), list = own.skeleton.bones;
+  const own = skin[0], home = new Matrix4().copy(model.matrixWorld).invert(), list = [...own.skeleton.bones];
   const bones = Object.fromEntries(list.map((bone) => [bone.name, bone]));
   const rest = list.map((bone) => new Matrix4().multiplyMatrices(home, bone.matrixWorld));
   const at = Object.fromEntries(list.map((bone, i) => [bone.name, new Vector3().setFromMatrixPosition(rest[i])]));
-  return { skins: skin, list, bones, at, skeleton: () => new Skeleton(list, rest.map((m) => m.clone().invert())), geometryOf: (mesh) => plain(mesh, rest) };
+  /** One more joint, for something of ours that he can move: at a point, turning with the bone it hangs on. */
+  const joint = (name, parent, point) => {
+    const bone = new Bone(), here = rest[list.indexOf(bones[parent])];
+    const lie = new Group(); // Holds the turn that lines it up with the model, whichever way its parent lies, which leaves the joint's own at nothing.
+    bone.name = name;
+    here.clone().invert().multiply(new Matrix4().makeTranslation(...point)).decompose(lie.position, lie.quaternion, lie.scale);
+    lie.add(bone);
+    bones[parent].add(lie);
+    list.push(bone); rest.push(new Matrix4().makeTranslation(...point)); bones[name] = bone; at[name] = new Vector3(...point);
+    return bone;
+  };
+  return { skins: skin, list, bones, at, joint, skeleton: () => new Skeleton(list, rest.map((m) => m.clone().invert())), geometryOf: (mesh) => plain(mesh, rest) };
 }
 
 /** A skinned shape with its points where they are at rest and ordinary numbers in every attribute. */
 function plain(mesh, rest) {
   const from = mesh.geometry, n = from.attributes.position.count, out = new BufferGeometry(), v = new Vector3(), m = new Matrix4();
   const position = new Float32Array(n * 3), normal = new Float32Array(n * 3), uv = new Float32Array(n * 2), joints = new Uint16Array(n * 4), weights = new Float32Array(n * 4);
-  const lay = rest.map((r, i) => m.clone().multiplyMatrices(r, mesh.skeleton.boneInverses[i])); // Undoes the way the file squeezes its numbers.
+  const lay = mesh.skeleton.boneInverses.map((home, i) => m.clone().multiplyMatrices(rest[i], home)); // Undoes the way the file squeezes its numbers.
   const { position: p, normal: nn, uv: u, skinIndex: j, skinWeight: w } = from.attributes;
   for (let i = 0; i < n; i++) {
     let most = 0;
