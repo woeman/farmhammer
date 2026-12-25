@@ -23,6 +23,9 @@
 #levers button.pulled { background: #2f2415; border-top-color: #6b4a3a; color: #ffd9a0; }
 [data-machine] #panel { height: calc(232px + var(--b)); }
 [data-machine] #speech { top: calc(var(--t) + 106px); }
+/* A mission with a goal of its own keeps it above the bars. */
+[data-machine]:has(#goal:not(:empty)) #engine { top: calc(var(--t) + 72px); }
+[data-machine]:has(#goal:not(:empty)) #speech { top: calc(var(--t) + 122px); }
 /* Talk never swallows a tap meant for the board behind it. */
 #speech { pointer-events: none; }
 

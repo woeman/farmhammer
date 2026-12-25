@@ -42,6 +42,8 @@ The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill agains
 
 ## The missions
 
+To go straight to one, add its id to the address, such as `#ring-it-yourself`. `#the-walk` opens the end of campaign 2.
+
 All eight of campaign 1's missions can be played, from The Long Barn to The Deed. All but The Bell have one file in `src/missions/`: the map, who arrives and when, what makes the battle different, and every word of its story. The Tool Yard's file holds only its story, because its map is `src/battle/toolyard.js`.
 
 - **To change the words,** edit `words` in the mission's file. In a scene, a plain string is what we see and a pair is `[who speaks, what they say]`. `lines` are said during the battle, each once, the first time its `on` is true. A line marked `teaches` passes to another hero when its speaker isn't there.
@@ -56,6 +58,9 @@ Campaign 2's battles follow `docs/campaign-2/`. What is new in them:
 - **Charges and things that break** are in `src/battle/company.js` and drawn by `src/scene/props.js`. A charge goes off when the squad ends its turn, unless a hero beside it pulls the fuse.
 - **Jobs** are what a hero can do instead of hitting, such as pulling a stake or hauling. Each one gets its own button.
 - **The farm's plan** is chosen after The Timber Road, with `choice` in that mission's file. Sharing the light starts later battles with 4 Light. Storing it starts them with 2, and a store of 4 more to open once. The plan stays until the player starts The Windmill again.
+- **The bell rope** in Ring It Yourself is the player's: `bell.rope` in a mission is the first round it can be pulled, and `rest` is Boxer's Grit for each round he slept.
+- **A sleeping camp** has `quiet(state)`, which hides the danger marks, and `careful(state)`, which warns before a turn that would wake everyone.
+- **Scenes** can be functions of how the battle went, and can hold `{ choose, options }` for the player to answer. `epilogue` can be a list of scenes in other places. `{ walk: true }` in it plays The Walk, from `src/ui/walk.js`.
 - **Grafts** come from the first win of each mission and change one hero's numbers. They are listed in `src/battle/grafts.js`.
 
 ## The Bell, and the Thunderplough

@@ -16,6 +16,7 @@ function tent(pile, x, z, { long = 2.7, wide = 1.7, high = 1.6, turn = 0, tone =
   cloth.setAttribute('position', new BufferAttribute(new Float32Array(faces.flat()), 3));
   cloth.computeVertexNormals();
   pile.add('soft', cloth, tone, { at: [x, y, z], turn: [0, turn, 0] });
+  const seam = (dx, s) => { const [sx, sz] = at(dx, s * w * 0.5); pile.add('soft', new BoxGeometry(0.035, Math.hypot(w, high), 0.03), '#3c404a', { at: [sx, y + high / 2 + 0.01, sz], turn: [-s * Math.atan2(w, high), turn, 0] }); };
   const at = (dx, dz) => [x + dx * Math.cos(turn) + dz * Math.sin(turn), z - dx * Math.sin(turn) + dz * Math.cos(turn)];
   // Poles, guy ropes and pegs.
   for (const s of [-1, 1]) {
@@ -24,6 +25,7 @@ function tent(pile, x, z, { long = 2.7, wide = 1.7, high = 1.6, turn = 0, tone =
     for (const o of [-1, 1]) { const [gx, gz] = at(s * (l - 0.15), o * (w + 0.14)); pile.add('wood', new CylinderGeometry(0.025, 0.02, 0.24, 4), '#4d3820', { at: [gx, y + 0.08, gz], turn: [o * 0.4, turn, 0] }); }
   }
   pile.add('soft', new BoxGeometry(long + 0.06, 0.05, 0.1), '#5f646e', { at: [x, y + high, z], turn: [0, turn, 0] });
+  for (const dx of [-l * 0.36, l * 0.36]) for (const s of [-1, 1]) seam(dx, s);
   if (!lit) return;
   const [dx, dz] = at(0.35, w * 0.52);
   pile.add('glow', new ConeGeometry(0.22, 0.72, 3), '#ffb04a', { at: [dx, y + 0.42, dz + 0.06], turn: [-0.45, turn, 0], scale: [1, 1, 0.12] });
