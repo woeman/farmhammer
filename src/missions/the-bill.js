@@ -60,6 +60,7 @@ export const THE_BILL = {
       ['Costs, not fear.', 'Panic does nothing to her. Each tractor that stops takes 4 off her Nerve.'],
       ['Second shift.', 'The first time she falls below 10 Nerve, two more men come from the sides.'],
     ],
+    cast: ['quill', 'tallow', 'slate'], castAfter: ['quill', 'tallow', 'gilt', 'hasp'],
     before: [
       'Morning, and thin sun. Quill hasn\'t slept. She is up the mill with a pot of glue and a great deal of rope. Tallow is holding the ladder.',
       ['Tallow', 'Come down and eat something.'],

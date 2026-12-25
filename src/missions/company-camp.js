@@ -85,7 +85,7 @@ export const COMPANY_CAMP = {
       ['Stay out of the lamps.', 'Ending your turn on a striped hex raises the alarm. Walking across one is safe.'],
       ['Hit hard or not at all.', 'A man who runs from one hit goes home quietly. One who stays will shout.'],
     ],
-    cast: ['pockets', 'tallow', 'nettle', 'hasp'],
+    cast: ['pockets', 'tallow', 'nettle', 'hasp'], castAfter: ['pockets', 'tallow', 'gilt', 'hasp'],
     before: [
       'A ditch, with a view of the camp. Hasp, the ferret, is already in it. Nobody saw him arrive.',
       ['Hasp', 'Good evening. Miss Gilt thought you might like some company. In case of doors.'],
