@@ -20,6 +20,14 @@ Any static host can deploy `main` as it is, from the root of the repository. All
 - **iPhone:** open the site in Safari, tap Share, then Add to Home Screen.
 - **Android:** open the site in Chrome, then choose Install app from the menu.
 
+## The title and the campaign map
+
+The title leads to the farm map, which shows campaign 1's eight missions. Tap a seal to read about a mission, and to play it if it is built. Winning lights that part of the farm for good. Wins and a half-finished battle are kept in the browser's own storage on that device.
+
+- `src/campaign/missions.js` lists the missions. When a battle is ready, set `built: true` there and start it from `play(id)` in `src/main.js`.
+- A mission opens once every built mission before it is won. Missions that are not built yet hold nobody up.
+- The map is a 3D model of the farm, drawn ahead of time so that phones only have to show a picture. `node tools/campaign-map/draw.mjs` redraws both versions, dark and lit, and prints where the seals go.
+
 ## The first battle
 
 The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill against six of Squire Thrale's men. The rules follow the bible. These details were settled while building it:
@@ -36,10 +44,11 @@ The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill agains
 | Path | What it holds |
 | --- | --- |
 | `index.html`, `src/main.js` | The app: screens, taps and turn order |
+| `src/campaign/` | The mission list, and what has been won |
 | `src/battle/` | The rules, the map, the units and the human side's choices. No drawing, so it runs in tests |
 | `src/scene/` | The 3D yard, the figures and their movement |
 | `src/render/` | Materials, light and the finished picture |
-| `src/ui/` | Health tags, order card and sound |
+| `src/ui/` | The campaign map, health tags, order card and sound |
 | `assets/` | Icons, fonts and 3D models |
 | `vendor/` | three.js, bundled and checked in |
 | `tools/` | Scripts that prepare models, sculpt stand-ins and check balance; not needed to play |

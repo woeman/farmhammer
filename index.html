@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" href="assets/icons/iron-180.png">
 <link rel="icon" type="image/png" href="assets/icons/iron-192.png">
 <link rel="stylesheet" href="src/style.css">
+<link rel="stylesheet" href="src/ui/campaign.css">
 </head>
 <body data-screen="loading">
 <canvas id="view" aria-label="The Tool Yard, a hex board at night. Tap a hero, then tap where to go or whom to hit."></canvas>
@@ -33,15 +34,31 @@
 </section>
 
 <section id="title">
+  <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="words">
-    <h1>Farmhammer</h1>
-    <h2>The Tool Yard</h2>
-    <p>Squire Thrale's men lock the tools away at night. Tonight, the farm takes them back.</p>
+    <h1 aria-label="Farmhammer"><span>Farm</span><span>hammer</span></h1>
+    <p>The farm has had enough. Something far older has noticed.</p>
   </div>
   <div class="row">
-    <button id="resume" class="main" hidden>Carry on</button>
-    <button id="start" class="main">Take the yard</button>
+    <button id="start" class="main">Begin the Rebellion</button>
+    <button id="resume" class="main" hidden>Carry on the battle</button>
   </div>
+</section>
+
+<section id="map" aria-labelledby="map-name">
+  <div id="map-scroll">
+    <div id="land">
+      <img src="assets/map/held.webp" alt="" width="1080" height="2460">
+      <img id="map-won" src="assets/map/won.webp" alt="" width="1080" height="2460" hidden>
+      <ol id="map-seals"></ol>
+    </div>
+  </div>
+  <header id="map-top">
+    <button id="map-back" aria-label="Back to the title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
+    <h1 id="map-name"></h1>
+    <p id="map-count"></p>
+  </header>
+  <section id="mission" aria-live="polite" hidden></section>
 </section>
 
 <section id="end">
@@ -50,7 +67,7 @@
     <p id="end-text"></p>
     <dl id="end-facts"></dl>
   </div>
-  <div class="row"><button id="again" class="main">Play again</button></div>
+  <div class="row"><button id="again">Play again</button><button id="to-map">To the farm map</button></div>
 </section>
 
 <dialog id="menu" aria-labelledby="menu-title">
@@ -65,6 +82,7 @@
   <div class="row">
     <button id="mute"></button>
     <button id="restart">Start again</button>
+    <button id="leave">Leave for the map</button>
     <button id="close-menu" class="main">Back to the yard</button>
   </div>
 </dialog>

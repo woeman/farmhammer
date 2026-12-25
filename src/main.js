@@ -5,6 +5,7 @@ import { DREAM_COST, SAVE_VERSION, act, active, approach, canAttack, canDream, c
 import { loadModels } from './scene/models.js';
 import { createStage } from './scene/stage.js';
 import { makeTextures } from './scene/textures.js';
+import { createCampaign } from './ui/campaign.js';
 import { createHud, healthWord } from './ui/hud.js';
 import { sound } from './ui/sound.js';
 
@@ -25,6 +26,7 @@ let aiming = false;    // Choosing where to use that hero's signature.
 let plan = null;       // Orders shown as a forecast, waiting for a second tap: { actions, key }.
 let busy = true;       // Something is being played back.
 let sure = false;      // End turn was tapped once with heroes still able to act.
+let mission = 'tool-yard'; // The mission being fought, by its id in campaign/missions.js.
 let game = 0;          // Goes up with each new battle, so an old one stops playing.
 
 // Where everyone stands behind the title.
@@ -242,18 +244,25 @@ async function playBack(events) {
 }
 
 async function finish() {
+  const now = game, won = state.over === 'won';
   saved.set('battle', null);
+  justWon = won && campaign.win(mission, { rounds: state.round, standing: active(state, 'fold').length }) ? mission : null;
   clear();
   stage.mark([]);
   sound.play(state.over);
   await stage.wait(1300);
+  if (game !== now) return;
   hud.end(state);
+  $('#to-map').classList.toggle('main', won);
+  $('#again').classList.toggle('main', !won);
+  $('#again').textContent = won ? 'Play again' : 'Try again';
   hud.screen('end');
 }
 
 async function begin(from) {
   game++;
   state = from ?? createBattle();
+  justWon = null;
   undo = [];
   clear();
   busy = true;
@@ -270,6 +279,49 @@ async function begin(from) {
   if (state.turn === 'humans') return humansTurn();
   busy = false;
   refresh();
+}
+
+/* ---------- Between battles ---------- */
+
+let justWon = null; // A mission won for the first time, until the map has shown it.
+/** A battle that was left half done, if this version of the game can still read it. */
+const halfDone = () => { const old = saved.get('battle'); return old?.version === SAVE_VERSION && !old.over ? old : null; };
+const campaign = createCampaign({ saved, sound, calm, onPlay: play, unfinished: () => (halfDone() ? saved.get('mission') ?? 'tool-yard' : null) });
+
+/** Starts a mission from the map. Every mission with `built: true` needs a battle here. */
+function play(id, resume) {
+  mission = id;
+  saved.set('mission', id);
+  begin(resume ? halfDone() : null);
+}
+
+/** Stops the battle on screen. It was saved after the last order, so it can be carried on later. */
+function putDown() {
+  game++;
+  busy = true;
+  clear();
+  $('#menu').close();
+}
+
+function toMap() {
+  putDown();
+  campaign.open(justWon);
+  justWon = null;
+}
+
+function toTitle() {
+  putDown();
+  const half = halfDone();
+  $('#resume').hidden = !half;
+  $('#start').textContent = half ? 'Farm map' : campaign.started ? 'Continue' : 'Begin the Rebellion';
+  $('#start').classList.toggle('main', !half);
+  undo = [];
+  state = createBattle(LINE_UP);
+  stage.show(state);
+  stage.pose(state);
+  stage.mark([]);
+  stage.setView('title');
+  hud.screen('title');
 }
 
 /* ---------- Taps ---------- */
@@ -365,8 +417,11 @@ addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && plan && event.target === document.body) confirm();
 });
 
-$('#start').addEventListener('click', () => { sound.wake(); begin(); });
-$('#resume').addEventListener('click', () => { sound.wake(); begin(saved.get('battle')); });
+$('#start').addEventListener('click', () => { sound.wake(); sound.play('tap'); toMap(); });
+$('#resume').addEventListener('click', () => { sound.wake(); play(saved.get('mission') ?? 'tool-yard', true); });
+$('#map-back').addEventListener('click', toTitle);
+$('#to-map').addEventListener('click', toMap);
+$('#leave').addEventListener('click', toMap);
 $('#again').addEventListener('click', () => begin());
 $('#open-menu').addEventListener('click', () => $('#menu').showModal());
 $('#close-menu').addEventListener('click', () => $('#menu').close());
@@ -400,6 +455,7 @@ function loop(ms) {
   if (!running) return;
   requestAnimationFrame(loop);
   const step = Math.min(100, ms - last);
+  if (document.body.dataset.screen === 'map') { last = ms; return; } // The map is a picture, so the 3D can rest.
   // With nothing going on, half the frames are plenty, and kinder to the battery.
   if (!stage.moving && !fingers.size && step < 30) return;
   last = ms;
@@ -415,18 +471,11 @@ async function start() {
   const bar = $('#progress');
   const models = await loadModels((done) => { bar.value = done; });
   stage = createStage({ canvas, ...models, textures: makeTextures(), calm });
-  const old = saved.get('battle');
-  const resume = old?.version === SAVE_VERSION && !old.over;
-  $('#resume').hidden = !resume;
-  if (resume) { $('#start').textContent = 'Start again'; $('#start').classList.remove('main'); }
   sound.on = saved.get('sound') ?? true;
   showMute();
-  state = createBattle(LINE_UP);
-  stage.show(state);
-  stage.pose(state);
   measure();
+  toTitle();
   frame(0, 0);
-  hud.screen('title');
   requestAnimationFrame(loop);
 }
 

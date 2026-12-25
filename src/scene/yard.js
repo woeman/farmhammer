@@ -15,7 +15,7 @@ export const floorAt = (cell) => FLOOR + (TERRAIN[cell] === 'step' ? 0.42 : TERR
 export const WAY_OUT = [[1.5, -8.4], [1.1, -13], [-3, -24], [-9, -40]];
 
 /** Collects small shapes and joins the ones that share a surface, so the yard draws quickly. */
-class Pile {
+export class Pile {
   parts = {};
 
   add(surface, geometry, color, { at = [0, 0, 0], turn = [0, 0, 0], scale = 1 } = {}) {
