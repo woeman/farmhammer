@@ -83,7 +83,7 @@ export function canBatter(state, unit, cell = unit.cell) {
 }
 export const batterDamage = (state, unit) => {
   const { guard, blinkers } = sheet(driver(state));
-  const full = Math.max(1, sheet(unit).power - guard - (blinkers && !state.machine.struck ? 2 : 0) - (sheet(unit).machine ? 1 : 0)); // Tractors ram low, at the iron and not the harness.
+  const full = Math.max(1, sheet(unit).power - (unit.fumbles ? 2 : 0) - guard - (blinkers && !state.machine.struck ? 2 : 0) - (sheet(unit).machine ? 1 : 0)); // Tractors ram low, at the iron and not the harness.
   return state.machine.standing ? Math.ceil(full / 2) : full;
 };
 

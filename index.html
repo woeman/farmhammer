@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="src/ui/play.css">
 <link rel="stylesheet" href="src/ui/choice.css">
 <link rel="stylesheet" href="src/ui/machine.css">
+<link rel="stylesheet" href="src/ui/tempers.css">
 <link rel="stylesheet" href="src/ui/rota.css">
 <link rel="stylesheet" href="src/ui/gothic.css">
 </head>
@@ -52,6 +53,7 @@
 <div id="engine" role="group" aria-label="The Thunderplough"></div>
 
 <p id="banner" role="status"></p>
+<p id="feat" role="status"><b></b><span></span></p>
 
 <button id="speech" aria-live="polite" hidden></button>
 
@@ -161,6 +163,13 @@
     <p id="choice-small"></p>
     <div class="row"><button id="choice-back">Decide later</button><button id="choice-go" class="main"></button></div>
   </div>
+</section>
+
+<section id="temper" aria-labelledby="temper-title">
+  <h2 id="temper-title"></h2>
+  <p id="temper-text"></p>
+  <div id="temper-list"></div>
+  <div class="row"><button id="temper-back"></button><button id="temper-go" class="main"></button></div>
 </section>
 
 <section id="end">

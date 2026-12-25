@@ -12,6 +12,7 @@ import { Actor } from './actors.js';
 import { createBlows, weigh } from './blows.js';
 import { createCamerawork } from './camerawork.js';
 import { createEffects } from './effects.js';
+import { createFeats } from './feats.js';
 import { Plough } from './plough.js';
 import { createProps } from './props.js';
 import { createSigns } from './signs.js';
@@ -168,6 +169,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     tweens.clear();
     acting.leave();
     effects.clear();
+    feats.clear();
     cam.clear();
     frames = 0; // So the shadows are drawn afresh at once.
     surge = shake = 0;
@@ -716,6 +718,10 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     },
   };
 
+  // The heroes' signature moves, in feats.js. They lie over the plays above, and use them for everything else.
+  const feats = createFeats({ scene, tween, effects, cam, blows, actors, calm, hear, plays: { ...plays }, surge: surgeOnce, lantern: () => lantern.swing.getWorldPosition(new Vector3()) });
+  Object.assign(plays, feats.plays);
+
   /* ---------- Playing back the Thunderplough ---------- */
 
   /** When its feet land in the arrival music, in milliseconds after the bell. */
@@ -1150,7 +1156,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     // Shadows follow every second frame, and every fourth when all anyone does is breathe.
     if (frames++ % (tweens.size ? 2 : 4) === 0) renderer.shadowMap.needsUpdate = true;
     if (cold) lantern.chill(look.skull, true);
-    if (!warmed) { warmed = true; const done = effects.warm(); look.render(camera, time); done(); }
+    if (!warmed) { warmed = true; const done = [effects.warm(), feats.warm()]; look.render(camera, time); done.forEach((away) => away()); }
     look.render(camera, time);
     if (cold) { lantern.chill(look.skull, false); cold = false; }
   }
