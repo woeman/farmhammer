@@ -1,5 +1,5 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-const CACHE = 'farmhammer-v33';
+const CACHE = 'farmhammer-v35';
 const SHELL = [
   './',
   'src/battle/ai.js',
@@ -53,6 +53,7 @@ const SHELL = [
   'src/scene/textures.js',
   'src/scene/yard.js',
   'src/scene/floors.js',
+  'src/scene/life.js',
   'src/scene/ground.js',
   'src/scene/plants.js',
   'src/scene/weather.js',
@@ -185,6 +186,8 @@ const SHELL = [
   'assets/surfaces/rock-color.webp',
   'assets/surfaces/rock-shape.webp',
   'assets/models/livestock.glb',
+  'assets/models/relics.glb',
+  'assets/models/herd.glb',
   'assets/models/house.glb',
   'assets/models/cast/tallow.glb',
   'assets/models/cast/nettle.glb',

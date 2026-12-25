@@ -4,7 +4,7 @@ import { spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { CHALK_QUARRY } from '../../missions/chalk-quarry.js';
 import { Pile, backdrop } from '../yard.js';
-import { chain, front, sentinel, stack } from './gothic.js';
+import { chain, front, sentinel, stack, strew } from './gothic.js';
 import { FLOOR, lamp, pickFrom, risers, stones, tufts } from './pieces.js';
 import { setUp } from './setting.js';
 
@@ -49,6 +49,7 @@ export function buildQuarry(kit) {
   for (const s of [-1, 1]) { sentinel(pile, s * 7.2, 7.6, { turn: Math.PI - s * 0.7, k: 0.8, tones: ['#a59c8b', '#b8af9d', '#8d8575'] }); stack(pile, s * 9.6, -7.4, 8.4, { r: 0.7 }); chain(pile, [s * 8.4, 5.6, -8], [s * 2.6, 6.4, -9.6], { sag: 1.5, link: 0.36 }); }
   lamp(pile, -6.9, -8.2); lamp(pile, 7.3, 4.4);
   pile.add('stone', new IcosahedronGeometry(0.8, 0), '#d8d1c0', { at: [-7.6, 0.3, 4.6] });
+  strew(pile, [['mine', -6.6, -4.6, 0.5, 1.1], ['cliff', 8.8, -5, -0.4, 1.1], ['cliff', -12, -2, 0.9, 1.2], ['pot', -4.3, 2], ['lantern', 4.4, 2.2, -0.6, 0.85], ['crates', 5.4, 3, 0.4], ['stook', -5.6, 3.1, 1]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: { is: 'gravel', colors: ['#3a3230', '#5f5248'] }, tile: { is: 'chalk', colors: ['#5e5852', '#8c8172'] }, other: { is: 'gravel', colors: ['#4c433d', '#74675a'] }, cover: (cell, kind) => (kind === 'rough' ? 'other' : 'tile'), joint: 0.95, frames: 0.4, seal: 0.45, wet: 0.05,
       windows: [[0.6, -10, 1.6, 9]], windowColors: ['#ff6a30', '#ff6a30'], places: { dark: [[-8.6, 0, 1.6, 10, 0.55], [8.6, 0, 1.6, 10, 0.55], [0, -9.4, 9, 1.2, 0.5]] } },
@@ -58,6 +59,7 @@ export function buildQuarry(kit) {
   return {
     root,
     lights: { sun: [-14, 9, -7], shed: new Vector3(4.4, 4, -7), lamps: [new Vector3(-6.9, 3.4, -8.2), new Vector3(7.3, 3.4, 4.4)] },
+    wild: { herd: ['dog', 'goose', 'goose', 'hen', 'hen'], birds: { kind: 'rooks', count: 14 } },
     wayOut: [[0.6, -8.8], [0.6, -13], [-2, -24], [-6, -40]],
     air: { sky: ['#1a0c1c', '#7a1f1e', '#ff6a30'], clouds: 1, rift: 0.5, stars: 0, moon: ['#ff9c64', 3.4], rim: ['#7f98e8', 1.7], fill: ['#56648c', '#3a2824', 0.95], fog: '#341416', finish: { haze: 1.4, light: 1.25, contrast: 1.22, color: 1.05, shade: '#0e0206', glow: 0.75 } },
   };

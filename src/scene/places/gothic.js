@@ -1,9 +1,20 @@
 // The farm's old bones: black iron and dressed stone, built by nobody anyone remembers, with light still going round in them.
 // Lit fronts, spires, furnace stacks, the great mains that carry the light, and stone beasts that keep watch. Each adds to a Pile, and stands off the board.
 import { BoxGeometry, ConeGeometry, CylinderGeometry, Euler, ExtrudeGeometry, IcosahedronGeometry, Matrix4, Path, Shape, SphereGeometry, TorusGeometry } from '../../../vendor/three.js';
+import { ROWS } from '../../battle/hex.js';
 import { pickFrom } from './pieces.js';
 
 const STONE = ['#5f5d60', '#6d6a68', '#525156'], IRON = '#26282e', RUST = '#4a3226';
+
+const PROPS = new Set(['hay', 'cart', 'trough', 'drystone', 'fence', 'tree', 'crates', 'rack', 'plough', 'barn']);
+/**
+ * Stands old things all round the board: [name, x, away, turn, size, tint]. `away` counts from the edge of the board: above 0 towards the player, and below 0 beyond the far side.
+ * Names are those of relics.glb and of the props. What stands nearest the player should be low, or it hides the last row.
+ */
+export function strew(pile, list) {
+  const edge = ROWS * 0.75 + 0.25;
+  for (const [name, x, away, turn = 0, size = 1, tint = 1] of list) pile[PROPS.has(name) ? 'put' : 'relic'](name, x, 0, away < 0 ? away - edge : away + edge, turn, size, ...(PROPS.has(name) ? [] : [tint]));
+}
 
 /** A pointed arch, `half` wide each side and `high` to its tip. */
 function arch(path, x, y, half, high) {

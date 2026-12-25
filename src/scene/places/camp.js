@@ -4,7 +4,7 @@ import { colRow, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { COMPANY_CAMP } from '../../missions/company-camp.js';
 import { Pile, backdrop } from '../yard.js';
-import { banner, front, main, rib, sentinel } from './gothic.js';
+import { banner, front, main, rib, sentinel, strew } from './gothic.js';
 import { FLOOR, hedge, lamp, pickFrom, risers, stones, tufts, wheel } from './pieces.js';
 import { setUp } from './setting.js';
 
@@ -77,6 +77,7 @@ export function buildCamp(kit) {
   front(pile, 0.4, -13.4, { wide: 8, high: 10, light: 'cold' });
   for (const s of [-1, 1]) { sentinel(pile, s * 5.6, -12, { turn: -s * 0.3, k: 1.1, light: 'cold' }); rib(pile, s * 10.6, -4, s, { high: 8, light: 'cold' }); rib(pile, s * 10.6, 2, s, { high: 7.4, light: 'cold' }); main(pile, s * 7.6, -12.6, s * 16, -12.6, { light: 'cold' }); banner(pile, between, s * 6.8, -7.2, 5, { color: '#2c3346', long: 2.6 }); }
   const path = (cell, kind, col, row) => col === 3 && kind === 'open' && row < 7;
+  strew(pile, [['pot', -4.2, 2.1], ['well', 4.4, 2.3, 0.5], ['lantern', -1.8, 3, 2.2, 0.85], ['graves', 6.8, -2.2, -0.5], ['hangtree', -7.4, -2.4, 0.8]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: { is: 'grass', colors: ['#17202c', '#2c3836'] }, tile: { is: 'grass', colors: ['#28343c', '#45503f'] }, other: { is: 'planks', wide: 3.4, colors: ['#3c3026', '#665340'] }, cover: (cell, kind, col, row) => (path(cell, kind, col, row) ? 'other' : 'tile'), joint: 0.9, frames: 0.45, wet: 0.5, water: 0.1, outside: 0.7,
       windows: [[0.4, -12.4, 1.8, 8], [-2.7, -12.4, 0.5, 5], [3.5, -12.4, 0.5, 5]], windowColors: ['#8fb4ff', '#8fb4ff'], places: { other: [[0.4, -9, 0.9, 3.4, 1]], dark: [[-9, -1, 2, 7, 0.55], [9, -1, 2, 7, 0.55]] } },
@@ -86,6 +87,7 @@ export function buildCamp(kit) {
   return {
     root,
     lights: { shed: new Vector3(spot(24).x, 2.6, spot(24).z), lamps: [new Vector3(-6.4, 3.4, -3.4), new Vector3(6.5, 3.4, 2.3)] },
+    wild: { herd: ['dog', 'dog', 'hen', 'hen', 'goose', 'pig'], birds: { kind: 'rooks', count: 12 } },
     wayOut: [[0, -8.4], [0.8, -13], [4, -24], [9, -40]],
     air: { sky: ['#03060f', '#101d38', '#2c3048'], clouds: 1, rift: 0.4, moon: ['#8fb0ff', 3], rim: ['#ff9d4c', 1.6], fill: ['#46609c', '#2a281e', 1], fog: '#0e1628', finish: { haze: 1.5, light: 1.4, contrast: 1.2, color: 1.04, shade: '#02040a', glow: 0.8 } },
     // Every lamp in the camp goes up at once.

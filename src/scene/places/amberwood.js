@@ -4,7 +4,7 @@ import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { POSTS, THE_AMBER_WOOD } from '../../missions/the-amber-wood.js';
 import { Pile, backdrop } from '../yard.js';
-import { front, rib, sentinel } from './gothic.js';
+import { front, rib, sentinel, strew } from './gothic.js';
 import { fir } from './millhill.js';
 import { FLOOR, pickFrom, stones, tufts } from './pieces.js';
 import { setUp } from './setting.js';
@@ -35,6 +35,7 @@ export function buildAmberWood(kit) {
   // The nave the wood grew over. The far window still has amber in it.
   front(pile, 0, -11.6, { wide: 7.4, high: 9.4, door: true });
   for (const s of [-1, 1]) { for (const z of [-7, -2.4, 2.2, 6.8]) rib(pile, s * 8.3, z, s, { high: 7.8 }); sentinel(pile, s * 5.8, -9.4, { turn: -s * 0.3 }); }
+  strew(pile, [['crypt', -5.6, -2.6, 0.5, 1.1], ['hangtree', 6, -2.8, 2.2], ['hangtree', -8.4, 0.6, 0.6], ['rootree', -4.8, 2.8, 0.3, 0.62], ['graves', 4.4, 2.5, -0.3], ['rootree', 9, 0, 1.4, 0.9], ['lantern', 1.8, 3, 0.6, 0.85]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: { is: 'earth', colors: ['#2a1c14', '#4c3420'] }, tile: { is: 'grass', colors: ['#3a3620', '#66562c'] }, other: { is: 'slabs', colors: ['#3e3a3a', '#66605a'] }, cover: (cell, kind) => (kind === 'rough' ? 'land' : OLD_ROAD.has(cell) ? 'other' : 'tile'), joint: 0.9, frames: 0.4, wet: 0.5, water: 0.08, dapple: 0.9, outside: 0.75,
       windows: [[0, -10.8, 1.8, 11]], windowColors: ['#ff9a40', '#ffb04a'], places: { other: [[0, -10, 1.6, 4, 1]], dark: [[-8.4, 0, 1.6, 10, 0.55], [8.4, 0, 1.6, 10, 0.55]] } },
@@ -54,6 +55,7 @@ export function buildAmberWood(kit) {
     root,
     lights: { shed: new Vector3(at.x, 2, at.z + 0.6), lamps: [new Vector3(a.x, 3, a.z + 0.3), new Vector3(b.x, 3, b.z + 0.3)] },
     exits: [{ cell: cellAt(3, 0), points: [[spot(3).x, -8.4], [0.4, -13], [-2, -24]] }, { cell: cellAt(2, 0), points: [[spot(2).x, -8.4], [-1, -13], [-4, -24]] }],
+    wild: { herd: ['pig', 'pig', 'hen', 'hen', 'sheep', 'dog'], birds: { kind: 'rooks', count: 12, perch: [[6.2, 5.6, -9.4], [-5.6, 3.9, -9.6]] } },
     wayOut: [[spot(3).x, -8.4], [0.4, -13], [-2, -24]],
     air: { sky: ['#060810', '#241c2a', '#7a4424'], clouds: 1, stars: 0.3, moon: ['#9cbcf0', 2.8], rim: ['#ff9a45', 2.2], fill: ['#54709c', '#40301c', 1], fog: '#241a18', finish: { haze: 1.5, light: 1.35, contrast: 1.2, color: 1.05, shade: '#070405', glow: 0.8 } },
     // Each post lights the road a little more.

@@ -4,7 +4,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, SphereGeometry, Tor
 import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { Pile, backdrop } from '../yard.js';
-import { banner, main, rib, sentinel, spire } from './gothic.js';
+import { banner, main, rib, sentinel, spire, strew } from './gothic.js';
 import { tufts, wall } from './pieces.js';
 import { setUp } from './setting.js';
 
@@ -33,6 +33,7 @@ export function buildGateRoad(kit, { thawed = false } = {}) {
   for (const [x, z, k] of [[-6, -17, 1.1], [4.6, -19, 1], [9.4, -23, 1.2], [-11, -25, 1.3], [0.8, -29, 1.2]]) pile.put('tree', x, 0, z, x, k);
   // The way out was always meant to be seen from a long way off.
   for (const s of [-1, 1]) { spire(pile, gateX + s * 3.2, gateZ - 0.4, 9.6, { wide: 1.6 }); sentinel(pile, gateX + s * 5.6, gateZ + 1.6, { turn: -s * 0.3, k: 1.05 }); rib(pile, s * 8.6, -2, s, { high: 7.4 }); rib(pile, s * 8.6, 3, s, { high: 8 }); banner(pile, between, gateX + s * 2.1, gateZ + 0.5, 6, { long: 2.6 }); pile.lamps.push([gateX + s * 1.55, 2.62, gateZ]); main(pile, s * 7.9, -6.6, s * 7.9, 11, { r: 0.4, y: 1.7 }); }
+  strew(pile, [['tower', -11, -8, 0.5, 1.2]]);
   setUp(kit, root, pile, between, {
     floor: { terrain: Array(ROWS * 7).fill('open'), land: thawed ? { is: 'grass', colors: ['#2c3838', '#4c5344'] } : { is: 'snow', colors: ['#343d52', '#586580'] }, tile: thawed ? { is: 'grass', colors: ['#3f4c44', '#667054'] } : { is: 'snow', colors: ['#4c5670', '#7c879e'] }, other: { is: 'slabs', colors: ['#4c4650', '#77706e'] }, cover: (cell, kind, col) => (col > 1 && col < 5 ? 'other' : 'tile'),
       joint: 0.8, frames: 0.4, wet: 0.5, water: 0.1, glitter: thawed ? 0 : 1, places: { other: [[gateX, gateZ - 6, 1.8, 8, 1], [gateX, 11, 2.6, 4, 1]] } },
@@ -71,6 +72,7 @@ export function buildGateRoad(kit, { thawed = false } = {}) {
     lights: { shed: new Vector3(gateX, 2.6, 11), lamps: [new Vector3(gateX - 1.55, 2.6, gateZ + 0.5), new Vector3(gateX + 1.55, 2.6, gateZ + 0.5)] },
     /** Where she goes when the gate is behind her. */
     away: [[gateX, gateZ - 1.6], [gateX + 0.2, gateZ - 7], [gateX - 0.6, gateZ - 14], [gateX - 3, gateZ - 24]],
+    wild: { birds: { kind: 'rooks', count: 14 } },
     wayOut: [[gateX, gateZ - 2], [gateX, gateZ - 14]],
     reset() { swing(0); spanner.visible = scarf.visible = false; root.add(scarf); },
     air: thawed ? { sky: ['#232c50', '#8a5a78', '#ffae78'], clouds: 1, rift: 0.4, stars: 0.06, moon: ['#d0c4f0', 2.4], rim: ['#ff9c60', 3.4], fill: ['#7f86b8', '#50443c', 1.1], fog: '#5c4a64', finish: { haze: 1.3, light: 1.25, contrast: 1.18, color: 1.05, shade: '#080610', glow: 0.75 } }

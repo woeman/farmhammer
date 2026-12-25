@@ -4,7 +4,7 @@ import { spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { TIMBER_ROAD } from '../../missions/timber-road.js';
 import { Pile, backdrop } from '../yard.js';
-import { front, main, rib, sentinel } from './gothic.js';
+import { front, main, rib, sentinel, strew } from './gothic.js';
 import { FLOOR, hedge, lamp, pickFrom, risers, stones, tufts } from './pieces.js';
 import { setUp } from './setting.js';
 
@@ -48,6 +48,7 @@ export function buildRoad(kit) {
   pile.add('wood', new BoxGeometry(2.5, 0.95, 0.09), '#e8e2d2', { at: [-2.1, 1.85, -8.45] });
   for (const [y, w] of [[2.08, 1.9], [1.84, 1.5], [1.6, 2]]) pile.add('iron', new BoxGeometry(w, 0.09, 0.03), '#2f4a3a', { at: [-2.1, y, -8.38] });
   lamp(pile, 6.9, -8.4); lamp(pile, -6.9, 8.2);
+  strew(pile, [['hangtree', -5.8, -2.8, 0.4, 0.95], ['hangtree', 6.2, -3.4, 2.4, 0.9], ['rootree', -4.4, 2.8, 0.2, 0.62], ['graves', 4.4, 2.6, -0.3, 0.9], ['mossarch', 10, -6, -0.6, 1.3], ['hangtree', 9.6, 0.5, 1, 0.9]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: { is: 'earth', colors: ['#1f2620', '#353a2c'] }, tile: { is: 'grass', colors: ['#2b3a30', '#4c553c'] }, other: { is: 'planks', wide: 3.4, colors: ['#3a2c20', '#5f4832'] }, cover: (cell, kind) => (kind === 'rough' ? 'land' : onRoad(cell) ? 'other' : 'tile'), joint: 0.9, frames: 0.35, wet: 0.95, water: 0.45, rainfall: 1, outside: 0.75,
       windows: [[0.9, -11, 1.6, 9]], windowColors: ['#ff9a45', '#ff9a45'],
@@ -58,6 +59,7 @@ export function buildRoad(kit) {
   return {
     root,
     lights: { shed: new Vector3(0.6, 4, -8.6), lamps: [new Vector3(6.9, 3.4, -8.4), new Vector3(-6.9, 3.4, 8.2)] },
+    wild: { herd: ['pig', 'pig', 'hen', 'hen', 'rooster', 'goose'], birds: { kind: 'rooks', count: 14, perch: [[-5.4, 5.4, -9.4], [5.8, 5.2, -10], [-4.4, 2.8, 9.4]] } },
     wayOut: [[0.9, -8.6], [0.9, -13], [2, -24], [5, -40]],
     air: { sky: ['#070d12', '#1c2c30', '#4a4a3c'], clouds: 1, stars: 0, moon: ['#9cc4c8', 3.4], rim: ['#ff9a4a', 1.4], fill: ['#56807c', '#2c2a1c', 1.15], fog: '#16241f', finish: { haze: 1.7, light: 1.35, contrast: 1.2, color: 0.98, shade: '#030806', glow: 0.75 } },
   };

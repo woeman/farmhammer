@@ -3,7 +3,7 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, Vector3 } from '../../vendor/three.js';
 import { spot } from '../battle/hex.js';
 import { seeded } from '../battle/random.js';
-import { front, main, rib, sentinel, stack } from './places/gothic.js';
+import { front, main, rib, sentinel, stack, strew } from './places/gothic.js';
 import { tufts } from './places/pieces.js';
 import { setUp } from './places/setting.js';
 import { FLOOR, Pile, backdrop } from './yard.js';
@@ -24,6 +24,7 @@ export function buildPasture(kit) {
     rib(pile, s * 9.4, 0.4, s, { high: 7.4 }); rib(pile, s * 9.4, 4.6, s, { high: 8 }); rib(pile, s * 9.4, 9, s, { high: 7.4 });
     main(pile, s * 8.9, FAR + 1.4, s * 8.9, 13, { r: 0.36, y: 0.5 });
   }
+  strew(pile, [['rootree', -4.8, 2.8, 0.5, 0.62], ['stook', 4.6, 1.9, 0.4], ['stook', 5.5, 2.9, 1.3], ['well', 1.8, 2.9, 0.4], ['graves', -5.8, -1.6, 0.4], ['tower', -12, -7, 0.5, 1.15]]);
   const floor = setUp(kit, root, pile, between, {
     floor: { terrain: [], land: { is: 'grass', colors: ['#16261f', '#2a3c2a'] }, tile: { is: 'grass', colors: ['#28443a', '#46644a'] }, other: { is: 'earth', colors: ['#2c1c12', '#5a3a22'] }, cover: ploughed, joint: 0.95, frames: 0.3, wet: 0.6, water: 0.1, veins: 1, outside: 0.65,
       windows: [[0, FAR - 1.8, 1.9, 11]], windowColors: ['#ff9d45', '#ff9d45'], places: { other: [[0, FAR, 2, 3, 1], [0, 15, 4, 5, 1]], water: [[-5.6, -9.8, 1.4, 0.8, 0.8], [6.4, 3, 0.8, 1.6, 0.7]], dark: [[-8.6, 0, 1.4, 13, 0.55], [8.6, 0, 1.4, 13, 0.55]] } },
@@ -34,6 +35,7 @@ export function buildPasture(kit) {
   return {
     root,
     lights: { shed: new Vector3(0, 4.5, 12.5), lamps: LANTERNS.map(([x, z]) => new Vector3(x, 2.6, z)) },
+    wild: { herd: ['cow', 'calf', 'sheep', 'sheep', 'sheep', 'goose', 'hen'], birds: { kind: 'rooks', count: 16 } },
     /** Where men run to: over the far hedge. */
     wayOut: [[0, FAR + 0.6], [0.6, FAR - 5], [-3, -30], [-9, -44]],
     ...ground(kit, root, floor),

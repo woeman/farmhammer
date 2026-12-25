@@ -107,6 +107,7 @@ export function buildMorning(kit) {
     },
     reset() { PINS.forEach((_, i) => place.pull(i, 0)); place.open(0); place.run(0); curtains.visible = true; lamps.count = last.count = 0; },
     lights: { shed: new Vector3(doorX + 1.5, 3.6, HOUSE_Z + 4.5), lamps: [new Vector3(-5, 3, 2), new Vector3(post[0], 2.6, post[1])] },
+    wild: { birds: { kind: 'doves', count: 16 } },
     wayOut: [[doorX, 9], [doorX, 18]],
     air: { sky: ['#28406c', '#e08a54', '#ffd48a'], clouds: 1, stars: 0, moon: ['#ffc888', 4.4], rim: ['#ffb45c', 3.6], fill: ['#8494bc', '#5c4028', 1.3], fog: '#8a5c40', finish: { haze: 1.2, light: 1.25, contrast: 1.18, color: 1.05, shade: '#0c0608', glow: 0.8 } },
     tick(dt, time) { if (bouncing) calves.forEach((calf, i) => { calf.position.y = calf.userData.to[1] + Math.abs(Math.sin(time * 5 + i * 1.3)) * 0.4; }); },
@@ -177,6 +178,7 @@ export function buildField(kit) {
   return {
     root, flower,
     lights: { shed: new Vector3(x0, 3, 9), lamps: [new Vector3(x0 - 6, 2, -2), new Vector3(x0 + 6, 2, -2)] },
+    wild: { birds: { kind: 'doves', count: 14 } },
     wayOut: [[0, -8], [0, -20]],
     reset() { flower.visible = false; },
     air: { sky: ['#2c4878', '#e89058', '#ffd48a'], clouds: 1, stars: 0, moon: ['#ffc888', 3.8], rim: ['#ffb45c', 4], fill: ['#8494bc', '#6a4c2c', 1.25], fog: '#94643f', finish: { haze: 1.2, light: 1.25, contrast: 1.18, color: 1.05, shade: '#0c0608', glow: 0.8 } },
