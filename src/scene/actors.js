@@ -83,7 +83,9 @@ export class Actor {
     if (unit.kind === 'boxer') {
       const holder = place(kit.model('boxer'), 3.5, 0, 0, 0);
       holder.position.y = 0;
-      const { update, hammer, swing, parts } = poseBoxer(holder, kit);
+      const { update, hammer, swing, gear, parts } = poseBoxer(holder, kit);
+      this.gear = gear; // His harness. He takes it off to sit or lie down.
+      this.crest = 0.75; // How far its spire stands above his ears.
       this.grasp = swing;
       holder.scale.setScalar(0.84);
       this.breathe = update;
@@ -120,11 +122,14 @@ export class Actor {
   /** In a scene after the battle, nobody's graft has hold of them. */
   wideAwake() { this.awake = true; this.lock?.open(1); }
 
+  harness(on) { for (const mesh of this.gear ?? []) mesh.visible = on; }
+
   /** Puts everything back where the rules say it is, with no movement. */
   snap(unit) {
     this.lying = this.awake = false;
     this.lock?.open(0);
     this.arm.visible = true;
+    this.harness(true);
     this.root.visible = !unit.out;
     this.lean.rotation.set(0, 0, 0);
     this.lean.position.set(0, 0, 0);
@@ -401,6 +406,7 @@ export class Actor {
   /** Sits down on the edge of a step, for a scene that looks at their back. The step hides their legs. */
   sit(ms = 0) {
     this.arm.visible = this.ring.visible = false;
+    this.harness(false);
     this.lying = true;
     const low = -this.height * 0.36;
     if (!ms) { this.lean.position.y = low; return Promise.resolve(); }
@@ -413,6 +419,7 @@ export class Actor {
     this.lean.rotation.z = 1.42;
     this.lean.position.set(1.3, 0.38, 0);
     this.arm.visible = false; // The hammer is put away.
+    this.harness(false);
   }
 
   /** Straw has nothing to run away with, so it drops where it stood. */

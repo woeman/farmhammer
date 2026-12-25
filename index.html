@@ -17,6 +17,7 @@
 <link rel="modulepreload" href="vendor/three.js">
 <link rel="modulepreload" href="src/main.js">
 <link rel="preload" as="fetch" crossorigin href="assets/models/boxer.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/models/engine.glb">
 <link rel="preload" as="fetch" crossorigin href="assets/models/shed.glb">
 <link rel="preload" as="fetch" crossorigin href="assets/models/skull.glb">
 <link rel="preload" as="fetch" crossorigin href="assets/models/props.glb">
@@ -35,6 +36,7 @@
 <link rel="stylesheet" href="src/ui/choice.css">
 <link rel="stylesheet" href="src/ui/machine.css">
 <link rel="stylesheet" href="src/ui/rota.css">
+<link rel="stylesheet" href="src/ui/gothic.css">
 </head>
 <body data-screen="loading">
 <canvas id="view" aria-label="The Tool Yard, a hex board at night. Tap a hero, then tap where to go or whom to hit."></canvas>
@@ -62,7 +64,7 @@
 <section id="title">
   <div class="embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="words">
-    <h1 aria-label="Farmhammer"><span>Farm</span><span>hammer</span></h1>
+    <h1><picture><source media="(min-aspect-ratio: 6/5)" srcset="assets/title/farmhammer-wide.webp" width="1400" height="309"><img src="assets/title/farmhammer.webp" alt="Farmhammer" width="1080" height="591" fetchpriority="high"></picture></h1>
     <p>The farm has had enough. Something far older has noticed.</p>
   </div>
   <div class="row">

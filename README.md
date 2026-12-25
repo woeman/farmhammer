@@ -124,6 +124,16 @@ The look is realistic 3D at night. Boxer, the shed, the skull and the war machin
 
 The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
 
+### The gothic look
+
+Iron, brass and light from inside, for whatever is built, worn or pressed. The title screen and Boxer have it so far.
+
+- `src/scene/forge.js` has the shapes: `lancet` arches, `spire`, `pipe`, `chain`, `banner`, `lightWindow`, `share` (a ploughshare) and `furrowArch`, the Fold's emblem. A `Forge` joins them into one mesh, so a richly made thing costs one draw.
+- `src/scene/regalia.js` is what the heroes wear: Boxer's harness and hammer, about 6,700 triangles together. He takes the harness off to sit or lie down.
+- `src/scene/places/title.js` is the cathedral behind the title.
+- `src/ui/gothic.css` has the colours and the plates that buttons are made of.
+- `tools/make-lettering.py` forges the title's lettering from the game's own font.
+
 ### Places in close detail
 
 The Tool Yard is the first battlefield drawn this way, and the others can follow. Its file is `src/scene/places/toolyard.js`, and it uses:
