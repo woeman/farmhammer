@@ -77,7 +77,7 @@ export const COMPANY_CAMP = {
         const done = state.goal.done.includes(id);
         return { id, kind: done ? `${id}-done` : id, cell, text: done ? '' : sign };
       }),
-      ...(state.goal.alarm ? [] : LAMPLIGHT.map((cell) => ({ id: `lamp${cell}`, kind: 'lamplight', cell }))),
+      ...(state.goal.alarm ? [] : [{ id: 'lamplight', kind: 'lamplight', cell: LAMPLIGHT[0], cells: LAMPLIGHT }]),
     ],
   },
 
