@@ -30,14 +30,34 @@
 
 ## Scene 1: before the battle
 
-*Night. Boxer has pushed the wagon into the gap and is leaning on it. Lanterns are gathering on the road, many more than before.*
+An acted scene, in `src/missions/intros-1.js`. Boxer leans on the wagon. The others stand by the winch, which Pockets keeps looking at. Clarion is only a voice from above.
 
-- **Quill:** Nineteen of them, by my count. He has hired from two villages.
-- **Pockets:** On credit. I've seen his books. I've been IN his books. They're delicious and very sad.
-- **Tallow:** What do they do when the sun comes up?
-- **Pockets:** Paid by the night, aren't they? Sun's up, they go home.
-- **Tallow:** Then we don't have to beat them. We only have to be here.
-- **Clarion:** *(from the loft)* About the sunrise. There's something you should know.
+*The Gatehouse, that night. The gate is a wagon now.*
+
+- **Quill:** Nineteen of them. He has hired from two villages.
+- **Pockets:** On credit. I've seen his books.
+- **Pockets:** I've been in his books. They're delicious. And very sad.
+- **Quill:** You ate his accounts?
+- **Pockets:** Only the interest.
+- **Boxer:** I've parked the wagon.
+- **Tallow:** You've parked it in the gate, love.
+- **Boxer:** There wasn't a gate. Now there is.
+- **Pockets:** Speaking as a businessman? We're going to lose.
+- **Tallow:** *(quietly)* What do they do when the sun comes up?
+- **Pockets:** Go home. They're paid by the night. Nobody does mornings for Thrale. I've tasted the rates.
+- **Tallow:** Then we don't have to beat them.
+- **Tallow:** *(quietly)* We only have to be here.
+- **Boxer:** *(quietly)* I'm good at that.
+- **Quill:** Seven rounds until dawn. And nobody touches that winch. It opens everything.
+- **Pockets:** I wasn't touching it. I was valuing it.
+- **A voice in the loft:** *(quietly)* About the sunrise.
+- **Pockets:** *(whispering)* Who said that?
+- **A voice in the loft:** Nobody! An owl!
+- **Quill:** Owls do not say "an owl."
+- **A voice in the loft:** *(quietly)* ... There is something you should know. About the sunrise.
+- **Tallow:** It is coming?
+- **A voice in the loft:** Oh, yes! Yes. Broadly.
+- **Pockets:** *(shouting)* BROADLY?
 
 ## In the battle
 

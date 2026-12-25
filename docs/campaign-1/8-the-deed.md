@@ -23,17 +23,35 @@
 
 ## Scene 1: before the battle
 
-*The barn. Boxer is lying down, which nobody has seen before. Tallow is tying the lantern to her harness.*
+An acted scene, in `src/missions/intros-1.js`. Two places. In the barn, Boxer tries to stand and can't. At the farmhouse, Thrale is on his porch and Nettle takes one step.
 
-- **Boxer:** I'll be up in a minute.
+*The barn, the morning after.*
+
+- **Boxer:** *(quietly)* I'll be up in a minute.
 - **Tallow:** You'll be up on Thursday.
-- **Boxer:** Who'll stand at the front?
-- **Tallow:** We'll take turns. It turns out there's a lot of front. We never noticed.
-- **Boxer:** Don't be hard on him. He'll be frightened.
+- **Boxer:** *(quietly)* What's today?
+- **Tallow:** Friday.
+- **Boxer:** *(quietly)* Who'll stand at the front?
+- **Tallow:** *(quietly)* We'll take turns. It turns out there's a lot of front. We never noticed.
+- **Boxer:** I could stand near it.
+- **Tallow:** *(quietly)* You could lie near it. You're doing that beautifully.
+- **Boxer:** *(quietly)* Tallow? Don't be hard on him. He'll be frightened.
 
-*The farmhouse garden. Chairs and clocks in crates. Thrale stands on the porch in his best coat, with a rolled deed in his fist.*
+*The farmhouse. The last door on the farm.*
 
-- **Thrale:** Not one step further! I have it in writing!
+- **Squire Thrale:** *(shouting)* NOT ONE STEP FURTHER!
+- **Squire Thrale:** I have it in writing!
+- **Squire Thrale:** That was a step! I saw that!
+- **Nettle:** What, this one?
+- **Squire Thrale:** Stop it! I own that path! I own those hooves! I own the noise they make!
+- **Marrow:** Moo.
+- **Squire Thrale:** *(shouting)* And THAT!
+- **Quill:** I should like to see the paperwork.
+- **Tallow:** We were asked not to be hard on you. Boxer asked.
+- **Squire Thrale:** Boxer? Which one's Boxer?
+- **Tallow:** *(quietly)* He carried your coal for nine winters. You never learned his name.
+- **Nettle:** Now can I be hard on him?
+- **Tallow:** Yes, love. Off that porch, and off this farm.
 
 ## In the battle
 

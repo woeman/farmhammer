@@ -6,6 +6,7 @@ const all = (ids, what) => Object.fromEntries(ids.map((id) => [id, what]));
 const HEROES = ['boxer', 'tallow', 'nettle', 'quill'];
 /** The squad hides, badly. How a scene like this is written is explained in ui/play.js. */
 const HIDING = {
+  homeward: true,
   cast: [['boxer', 1, 8], ['tallow', 3, 8], ['nettle', 4, 8], ['quill', 5, 8], ['foreman', 3, 2], ['hand', 4, 2], ['hand', 5, 3]],
   stand: { boxer: [-2.15, 6.05, 2.65], tallow: [-0.45, 5.9, 2.7], nettle: [2, 5, 2.9], quill: [3.35, 5.1, 3.3], foreman1: [0.75, -3.5, 0.35], hand1: [2.1, -3.7, -0.35], hand2: [3.45, -3.4, -0.7] },
   beats: [
