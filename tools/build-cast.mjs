@@ -98,6 +98,22 @@ const CAST = {
     rigid: ([x, y, z]) => x > 0.33 && z > 0 && y < 1.2,
     stiff: ([x, , z]) => Math.abs(x) > 0.36 || z < -0.15 || z > 0.45,
   },
+  marrow: {
+    from: 'cow-highland', tall: 2.62, tris: 9000, hips: 0.5, waist: 0.95, neck: 1.44,
+    arm: { from: [-0.3, 1.36], to: [-0.52, 1.1], thick: 0.19 },
+    stiff: ([, y]) => y > 0.4,
+    // Her sword goes, and a milk churn that fires goes in its place.
+    tool: { is: (p) => (p[2] > 0.18 && p[0] < -0.26 && ((p[1] > 0.86 && p[1] < 1.03) || p[1] < 0.87)) || (p[1] > 1.19 && gap(p, [-0.54, 1.2, 0.29], [-0.58, 1.52, 0.27]) < 0.08), drop: true },
+    // The green cloth takes the Fold's red.
+    dye([r, g, b]) { const l = Math.max(r, g, b); return g > r + 1 && g >= b - 5 && l < 66 ? [l * 1.5, l * 0.5, l * 0.4] : [r, g, b]; },
+    own: [
+      { bone: 'arm', tool: [-0.53, 1.08, 0.36], kind: 'iron', color: IRON, rod: [[0, -0.34, -0.12], [0, 0.3, 0.1], 0.13, 0.15] },
+      { bone: 'arm', tool: true, kind: 'iron', color: '#4a4d54', rod: [[0, 0.3, 0.1], [0, 0.42, 0.14], 0.15, 0.1] },
+      { bone: 'arm', tool: true, kind: 'iron', color: '#4a4d54', rod: [[0, 0.42, 0.14], [0, 0.56, 0.19], 0.1, 0.145] },
+      { bone: 'arm', tool: true, kind: 'glow', color: AMBER, rod: [[0, 0.555, 0.188], [0, 0.566, 0.192], 0.11, 0.11] },
+      ...[[-0.3, -0.106], [-0.02, -0.01], [0.24, 0.079]].map(([y, z]) => ({ bone: 'arm', tool: true, kind: 'brass', color: BRASS, rod: [[0, y - 0.025, z - 0.009], [0, y + 0.025, z + 0.009], 0.162, 0.162] })),
+    ],
+  },
   hand: {
     ...HUMAN, from: 'farmhand-pitchfork', tall: 2.12,
     arm: { from: [-0.17, 1.42], to: [-0.33, 1.12], thick: 0.13 },
@@ -115,6 +131,16 @@ const CAST = {
     own: [
       { bone: 'arm', tool: [0.3, 0.88, 0.17], kind: 'wood', color: WOOD, rod: [[0, -0.12, 0], [0, 0.06, 0], 0.03, 0.026] },
       { bone: 'arm', tool: true, kind: 'brass', color: BRASS, rod: [[0, -0.3, 0], [0, -0.11, 0], 0.11, 0.045] },
+    ],
+  },
+  thrale: {
+    ...HUMAN, from: 'squire-gentleman', tall: 2.55, tris: 9000, neck: 1.62,
+    arm: { from: [-0.2, 1.45], to: [-0.39, 0.86], thick: 0.11, front: -0.06 },
+    stiff: ([x, , z]) => Math.abs(x) > 0.24 || z < -0.1,
+    // The deed, rolled up in his fist. He lets go of it when he runs.
+    own: [
+      { bone: 'body', tool: [0.07, 1.03, 0.33], kind: 'soft', color: '#efe3c2', rod: [[-0.17, -0.06, 0], [0.2, 0.07, 0.02], 0.045, 0.045] },
+      { bone: 'body', tool: true, kind: 'soft', color: '#b03024', rod: [[-0.015, -0.005, 0], [0.03, 0.011, 0.002], 0.051, 0.051] },
     ],
   },
   straw: {

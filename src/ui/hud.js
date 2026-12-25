@@ -154,7 +154,7 @@ export function createHud() {
       const about = s.trait ? el('p', { className: 'sum' }, el('b', {}, `${s.trait[0]}: `), s.trait[1]) : null;
       $('#card').replaceChildren(
         el('div', { className: 'head' }, el('h2', {}, s.name), el('span', { className: 'role' }, s.role)),
-        el('div', { className: 'stats' }, stat(healthWord(unit), unit.hp), stat('Power', s.power), stat('Guard', guardOf(unit)), stat('Stride', state ? strideOf(state, unit) : s.stride), stat('Reach', s.reach)),
+        el('div', { className: 'stats' }, stat(healthWord(unit), unit.hp), stat('Power', s.power), stat('Guard', guardOf(unit)), stat('Stride', state ? strideOf(state, unit) : s.stride), stat('Reach', s.near ? `${s.near} to ${s.reach}` : s.reach)),
         extra ? el('p', { className: 'sum' }, extra) : about,
       );
     },

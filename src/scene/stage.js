@@ -84,7 +84,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   const lantern = makeLantern(kit);
   const barricades = new Map();
   scene.add(lantern.crook);
-  const SIDE = { boxer: [-1.0, 0.1], tallow: [-0.62, 0.32], nettle: [-0.66, 0.3], quill: [-0.72, 0.3] };
+  const SIDE = { boxer: [-1.0, 0.1], tallow: [-0.62, 0.32], nettle: [-0.66, 0.3], quill: [-0.72, 0.3], marrow: [0.95, 0.2] };
 
   function hangLantern(state) {
     const { carrier, cell } = state.lantern;
@@ -92,7 +92,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     if (!lantern.crook.visible) return;
     if (carrier) {
       actors.get(carrier).lean.add(lantern.crook);
-      const [x, z] = SIDE[find(state, carrier).kind];
+      const [x, z] = SIDE[find(state, carrier).kind] ?? SIDE.nettle;
       lantern.crook.position.set(x, 0, z);
       lantern.crook.rotation.set(0, 0, 0);
     } else {
@@ -214,10 +214,10 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       await wait(110);
       await actor.strike(far);
       if (far) {
-        const color = { quill: '#ffb04a', tallow: '#ffd27a', fowler: '#e8ecff' }[actor.kind] ?? '#ffd9b0';
+        const color = { quill: '#ffb04a', tallow: '#ffd27a', fowler: '#e8ecff', marrow: '#fff3d0' }[actor.kind] ?? '#ffd9b0';
         from.lerp(to, 0.28);
         effects.sparks(from.x, from.y, from.z, 6);
-        await effects.bolt(from, to, color, 130);
+        if (actor.kind === 'marrow') await effects.lob(from, to, color); else await effects.bolt(from, to, color, 130);
       }
       effects.sparks(to.x, to.y, to.z, heavy ? 34 : 18);
       if (!calm.matches) shake = heavy || actor.kind === 'boxer' ? 1 : 0.4;
@@ -311,6 +311,17 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       effects.motes(p.x, p.y + 1, p.z, 36);
       await effects.ring(p.x, p.y + 0.1, p.z, 5.6, 620);
       for (const id of units) actors.get(id).shake();
+    },
+    async curdle({ unit, cell, units }) {
+      const actor = actors.get(unit), { x, z } = spot(cell), y = floorAt(cell);
+      actor.faceTo(x, z);
+      await wait(110);
+      await actor.strike(true);
+      await effects.lob(chest(actor), new Vector3(x, y + 0.3, z), '#fff3d0', 620);
+      if (!calm.matches) shake = 1;
+      effects.motes(x, y + 0.2, z, 60, [2.4, 2.3, 1.9]);
+      effects.ring(x, y + 0.06, z, 2.8, 520, '#fff3d0');
+      for (const id of units) actors.get(id).flinch(x, z);
     },
     async panic({ from, reach = 2 }) { const { x, z } = spot(from); await effects.ring(x, floorAt(from) + 0.06, z, reach * 1.8, 380, '#9fb4ff'); },
     async down({ unit }, state) { if (state.lantern.carrier !== unit) hangLantern(state); actors.get(unit).fall(); await wait(620); },

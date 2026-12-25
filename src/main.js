@@ -129,7 +129,7 @@ function showHero(hero) {
     : near + reach ? `Tap a red ${figures ? 'figure' : 'human'} to see the hit.${reach && !near ? ` ${sheet(hero).name} will walk up first.` : ''}`
       : hero.moved ? 'No one in reach from here.' : `Tap an amber hex to move.${hooks(state).unfallen ? '' : ' Red triangle: humans could hit you there.'}`;
   const here = hero.moved || hero.acted ? riskText(state, hero) : '';
-  hud.unit(hero, here || (state.round === 1 || hero.acted ? todo : ''));
+  hud.unit(hero, here || (state.round === 1 || hero.acted ? todo : ''), state);
   const { signature } = sheet(hero);
   const cells = signatureCells(state, hero), job = jobFor(state, hero);
   hud.buttons([
@@ -215,7 +215,7 @@ function planCut(hero) {
 }
 
 const WHY = {
-  braces: 'No one is next to him.', dawn: 'No human is within 3 hexes.', warm: 'No one within 2 hexes needs it.', headlong: 'No human stands in a clear straight line within 5 hexes.', barricade: 'There is no empty hex within 3.' };
+  braces: 'No one is next to him.', dawn: 'No human is within 3 hexes.', warm: 'No one within 2 hexes needs it.', headlong: 'No human stands in a clear straight line within 5 hexes.', barricade: 'There is no empty hex within 3.', curdle: 'No human is 2 to 5 hexes away.' };
 
 function startSignature(hero, cells) {
   const { signature } = sheet(hero);
@@ -240,7 +240,7 @@ function showAiming(hero) {
 
 function showStranger(unit) {
   stage.mark([[unit.cell, 'select'], ...[...threat(state, unit)].filter((c) => c !== unit.cell).map((c) => [c, 'threat'])]);
-  hud.unit(unit, sideOf(unit) === 'humans' && sheet(unit).trait === undefined ? 'Red hexes are what he can hit next turn.' : '');
+  hud.unit(unit, sideOf(unit) === 'humans' && sheet(unit).trait === undefined ? 'Red hexes are what he can hit next turn.' : '', state);
 }
 
 /* ---------- Forecasts: the rules are run on a copy, so the numbers are always right ---------- */
@@ -293,11 +293,11 @@ function forecast(actions, hero) {
     hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: 'Wake the skull', small: `${DREAM_COST} Light`, main: true, onClick: confirm }]);
   } else {
     const { signature } = sheet(hero);
-    const lit = events.find((e) => e.type === 'dawn');
+    const lit = events.find((e) => e.type === 'dawn' || e.type === 'curdle');
     if (lit) marks.push(...lit.units.map((id) => [find(state, id).cell, 'target']));
     const healed = events.find((e) => e.type === 'heal'), braced = events.find((e) => e.type === 'brace');
     if (braced) marks.push(...braced.units.map((id) => [find(state, id).cell, 'power'])); else marks.push([last.cell, 'power']);
-    hud.forecast(`${signature.name}.`, lit ? `Shakes ${lit.units.length}${running.length ? `, and ${running.length} will run` : ''}.` : healed ? `${sheet(find(state, healed.unit)).name} recovers ${healed.amount} Grit.` : braced ? `Covers ${braced.units.map((id) => sheet(find(state, id)).name).join(', ')}.` : '', signature.text);
+    hud.forecast(`${signature.name}.`, lit ? `${lit.type === 'dawn' ? 'Shakes' : 'Hits'} ${lit.units.length}${running.length ? `, and ${running.length} will run` : ''}.` : healed ? `${sheet(find(state, healed.unit)).name} recovers ${healed.amount} Grit.` : braced ? `Covers ${braced.units.map((id) => sheet(find(state, id)).name).join(', ')}.` : '', signature.text);
     hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: signature.name, small: `${signature.cost} Light`, main: true, onClick: confirm }]);
   }
   stage.mark(marks);
@@ -398,10 +398,10 @@ async function playBack(events) {
     const unit = event.unit && find(state, event.unit);
     const noise = {
       move: 'step', push: 'step', heal: 'heal', brace: 'brace', build: 'build', run: 'run', panic: 'panic', down: 'down', dream: 'dream', lantern: 'heal',
-      take: 'heal', lift: 'panic', drop: 'hit', land: 'heavy', roll: 'step', halt: 'brace', pin: 'build', join: 'heal', dawn: 'dream', winch: 'panic', rise: 'step', heap: 'hit', step: 'heal', bare: 'build', sunrise: 'won',
+      take: 'heal', lift: 'panic', drop: 'hit', land: 'heavy', roll: 'step', halt: 'brace', pin: 'build', join: 'heal', dawn: 'dream', winch: 'panic', rise: 'step', heap: 'hit', step: 'heal', bare: 'build', sunrise: 'won', curdle: 'heavy',
     }[event.type];
     if (noise) sound.play(noise);
-    if (event.type === 'strike') setTimeout(() => sound.play(event.heavy || unit.kind === 'boxer' ? 'heavy' : ['quill', 'fowler'].includes(unit.kind) ? 'shot' : 'hit'), 380);
+    if (event.type === 'strike') setTimeout(() => sound.play(event.heavy || unit.kind === 'boxer' ? 'heavy' : ['quill', 'fowler', 'marrow'].includes(unit.kind) ? 'shot' : 'hit'), 380);
     if (event.type === 'light') hud.top({ ...state, light: event.value });
     if (event.type === 'hurt' || event.type === 'heal') {
       hud.tag(unit, { hp: event.hp, out: false });
@@ -644,7 +644,7 @@ function tap(x, y) {
   if (plan?.key === JSON.stringify(actions[0])) return confirm();
   if (!canAttack(state, hero, unit)) {
     const from = approach(state, hero, unit);
-    if (from === null) { plan = null; refresh(); return hud.unit(unit, `${sheet(hero).name} cannot reach him this round.`); }
+    if (from === null) { plan = null; refresh(); return hud.unit(unit, `${sheet(hero).name} cannot reach him this round.`, state); }
     actions.unshift({ type: 'move', unit: hero.id, to: from });
   }
   forecast(actions, hero);
