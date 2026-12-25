@@ -9,7 +9,7 @@ import { playBattle } from '../tools/autoplay.js';
 const events = (result, type) => result.events.filter((e) => e.type === type);
 /** A battle with only these units: [kind, col, row, hp?]. */
 function set(...list) {
-  const state = createBattle(list.map(([kind, col, row]) => [kind, col, row]));
+  const state = createBattle('tool-yard', list.map(([kind, col, row]) => [kind, col, row]));
   list.forEach(([, , , hp], i) => { if (hp) state.units[i].hp = hp; });
   if (!find(state, 'tallow')) state.lantern = { carrier: state.units[0].id, cell: null };
   return state;

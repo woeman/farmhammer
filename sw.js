@@ -3,7 +3,12 @@ const CACHE = 'farmhammer-v5';
 const SHELL = [
   './',
   'src/battle/ai.js',
+  'src/battle/bell.js',
   'src/battle/hex.js',
+  'src/battle/machine-ai.js',
+  'src/battle/machine.js',
+  'src/battle/missions.js',
+  'src/battle/plan.js',
   'src/battle/random.js',
   'src/battle/roster.js',
   'src/battle/rules.js',

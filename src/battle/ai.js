@@ -1,5 +1,6 @@
 // How the humans think. They look one turn ahead and choose the best hit they can see.
 import { around, distance, spot } from './hex.js';
+import { planAtMachine } from './machine-ai.js';
 import { act, active, canAttack, damage, find, reachable, sheet, sight, terrainAt, unitAt } from './rules.js';
 
 const ORDER = ['fowler', 'hand', 'gateman', 'foreman'];
@@ -10,7 +11,7 @@ function walkMap(state, goals) {
   while (open.length) {
     const here = open.shift();
     for (const next of around(here)) {
-      if (far.has(next) || !['open', 'rough', 'step'].includes(terrainAt(state, next))) continue;
+      if (far.has(next) || !['open', 'rough', 'step', 'trench'].includes(terrainAt(state, next))) continue;
       far.set(next, far.get(here) + 1);
       open.push(next);
     }
@@ -24,6 +25,10 @@ export function nextHumanAction(state, random = null) {
   if (!waiting.length) return { type: 'end' };
   // Finish the one who has walked before starting another.
   const unit = waiting.find((u) => u.moved) ?? waiting[0];
+  if (state.machine) {
+    const { cell, action } = planAtMachine(state, unit, walkMap, random);
+    return cell !== unit.cell ? { type: 'move', unit: unit.id, to: cell } : action ?? { type: 'wait', unit: unit.id };
+  }
   const plan = choose(state, unit, random);
   if (plan.cell !== unit.cell) return { type: 'move', unit: unit.id, to: plan.cell };
   return plan.target ? { type: 'attack', unit: unit.id, target: plan.target } : { type: 'wait', unit: unit.id };
