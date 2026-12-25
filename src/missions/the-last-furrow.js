@@ -4,6 +4,7 @@ import { cellAt, colRow, step } from '../battle/hex.js';
 import { besideMachine, toll } from '../battle/machine.js';
 import { standing } from '../battle/company.js';
 import { readPlan } from '../battle/plan.js';
+import { FURROW_INTRO } from './intros-3.js';
 
 const terrain = readPlan(`
   . . . . . . .
@@ -115,23 +116,7 @@ export const THE_LAST_FURROW = {
     ],
     cast: ['boxer', 'tallow', 'quill', 'nettle', 'deacon'],
     stand: [[3, 6], [2, 7], [4, 7], [2, 5], [4, 5]],
-    before: [
-      'Dusk. The yard. Every lamp is dark. On the hill, the mill is so bright that it hurts to look at. All its light runs down four pipes into the farmhouse windows.',
-      ['Quill', 'She\'s pulled all of it into the house. All of it, for the whole farm. It\'ll go white by morning.'],
-      ['Deacon', 'It\'s starting again. I can hear it. It says to go home and lie down.'],
-      ['Quill', 'Every graft on the farm will do what that house wants. Ours as well.'],
-      ['Nettle', 'So we smash the mill.'],
-      ['Quill', 'No! ...No. It\'s a good mill. It\'s the pipes. If we cut them, the light goes in the ground.'],
-      ['Quill', 'It came out of the ground. It would go everywhere. But they\'re a yard deep in clay.'],
-      'Everybody has the same thought. Nobody wants to say it. They are all careful not to look at Boxer.',
-      ['Boxer', 'You\'d want a plough.'],
-      ['Tallow', 'No.'],
-      ['Boxer', 'I\'d like to, Tallow. It\'s been a fort and it\'s been a gun. Nobody\'s ever let it plough.'],
-      ['Tallow', 'It\'ll take whatever you give it.'],
-      ['Boxer', 'Then don\'t let me give it on my own.'],
-      'He holds out a rope. Tallow looks at it. Behind her, the whole farm is already picking up the others.',
-      'Boxer reaches up and rings the bell himself. One clear note.',
-    ],
+    before: FURROW_INTRO,
     lines: [
       { on: (e) => e.type === 'start', always: true, say: ['Boxer', 'Right. Shall we?'] },
       { on: (e) => e.type === 'heave', always: true, say: ['Boxer', 'Oh. Who\'s that? That\'s a lot better.'] },

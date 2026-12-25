@@ -3,6 +3,7 @@
 import { COLS, cellAt, colRow, distance } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { active } from '../battle/units.js';
+import { LAMP_INTRO } from './intros-3.js';
 
 const terrain = readPlan(`
   . . # . # . .
@@ -94,22 +95,7 @@ export const THE_LAMP_ROUND = {
     ],
     cast: ['tallow', 'nettle', 'marrow', 'hasp'],
     stand: [[3, 5], [2, 7], [4, 7], [3, 6]], // So that nobody hides behind the last to come.
-    before: [
-      'A bright, cold morning, six weeks after Quill left. Tattle is on the barn roof. Every line of the news is a number, and every number has gone up.',
-      ['Tattle', 'Good morning, Coldharrow! Light is up a tenth! Warmth is up a fifth! All sixty-three are well!'],
-      ['Nettle', 'I\'ve got ice in my beard. Is that up a fifth as well?'],
-      ['Tattle', 'And on this day, brave Augusta Gilt faced Squire Thrale on his own front steps!'],
-      ['Marrow', 'That was us.'],
-      ['Tattle', '...It\'s been a very good story for us!'],
-      'Night. Tallow is walking past the stalls. She has a hand on each door as she counts.',
-      ['Tallow', 'Fifty-seven. Fifty-eight. Fifty-nine.'],
-      ['Tallow', 'Thimble\'s stall is empty. And Bramble\'s. And little Pip\'s.'],
-      ['Hasp', 'Moved, madam. To somewhere more suitable. It\'s in the book.'],
-      ['Tallow', 'Nobody told me.'],
-      ['Hasp', 'No, madam. It\'s in the book.'],
-      'Across the yard, a lamp goes out. A big ram is walking away with it. His horns are cased in new iron, and the light in it is white.',
-      ['Nettle', 'That\'s Deacon. Oi! Deacon! He\'d say grace over a bucket. Why won\'t he look round?'],
-    ],
+    before: LAMP_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Deacon', 'Lamps are collected for cleaning. Return to your stall.'] },
       { on: (e) => e.type === 'start', say: ['Tallow', 'That\'s not him talking. Deacon, love, it\'s Tallow. I count you eleventh.'] },

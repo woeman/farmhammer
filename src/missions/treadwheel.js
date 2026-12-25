@@ -4,6 +4,7 @@ import { cellAt, distance, within } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { active } from '../battle/units.js';
 import { RATIONS } from './lamp-round.js';
+import { TREADWHEEL_INTRO } from './intros-3.js';
 
 const terrain = readPlan(`
   # # . . . # #
@@ -105,16 +106,7 @@ export const THE_TREADWHEEL = {
     ],
     cast: ['tallow', 'nettle', 'clarion', 'pockets', 'trustee'],
     stand: [[3, 6], [2, 7], [4, 7], [3, 8], [5, 6]],
-    before: [
-      'The mill door. No wind at all. Snow is falling perfectly straight. From inside comes a slow, heavy, even tread.',
-      ['Tallow', 'She said she\'d do an hour. That was Monday.'],
-      ['Pockets', 'It\'s Thursday.'],
-      ['Nettle', 'She HATES that wheel. Eleven years she walked one for Thrale. Why would she offer?'],
-      ['Tallow', 'Because Gilt asked who could. And everyone looked at the floor.'],
-      ['Clarion', 'Marrow! It\'s us! You can get down now!'],
-      'The tread doesn\'t change. A Trustee opens the door a little. He is wearing a coat with a very shiny button.',
-      ['Trustee', 'She\'s doing marvellously. We\'d rather she wasn\'t distracted.'],
-    ],
+    before: TREADWHEEL_INTRO,
     lines: [
       { on: (e) => e.type === 'start', always: true, say: ['Marrow', 'Round.'] },
       { on: (e) => e.type === 'start', say: ['Tallow', 'Marrow. You can stop. Nobody\'s cross.'] },

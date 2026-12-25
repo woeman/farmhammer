@@ -30,25 +30,35 @@
 
 ## Scene 1: before the battle
 
-*A bright, cold morning, six weeks after Quill left. Tattle is on the barn roof. Every line of the news is a number, and every number has gone up.*
+An acted scene, in `src/missions/intros-3.js`. Tattle is practising the morning news at midnight. Deacon walks across the back with the lamp and never turns his head.
 
-- **Tattle:** Good morning, Coldharrow! Light is up a tenth! Warmth is up a fifth! All sixty-three are well!
-- **Nettle:** I've got ice in my beard. Is that up a fifth as well?
-- **Tattle:** And on this day, brave Augusta Gilt faced Squire Thrale on his own front steps!
+*Midnight in the yard. Six weeks since Quill left.*
+
+- **Tattle:** *(shouting)* Good morning, Coldharrow! Light is up a tenth! Warmth is up a fifth!
+- **Nettle:** It's midnight.
+- **Tattle:** I'm practising for the morning. Night is up a half!
+- **Nettle:** I've got ice in my beard!
+- **Tattle:** Ice is up a third! We've never had so much!
+- **Tattle:** And brave Augusta Gilt faced Squire Thrale on his own front steps!
 - **Marrow:** That was us.
-- **Tattle:** ...It's been a very good story for us!
-
-*Night. Tallow is walking past the stalls. She has a hand on each door as she counts.*
-
-- **Tallow:** Fifty-seven. Fifty-eight. Fifty-nine.
-- **Tallow:** Thimble's stall is empty. And Bramble's. And little Pip's.
-- **Hasp:** *(from the dark)* Moved, madam. To somewhere more suitable. It's in the book.
+- **Tattle:** *(quietly)* It's been a very good story for us.
+- **Tallow:** *(quietly)* Fifty-seven. Fifty-eight. Fifty-nine.
+- **Tattle:** And all sixty-three are well!
+- **Tallow:** I've got to fifty-nine.
+- **Tattle:** *(whispering)* Then fifty-nine is up to sixty-three!
+- **Tallow:** Thimble's stall is empty. And Bramble's. And little Pip's. Where have they–
+- **Hasp:** Moved, madam. To somewhere more suitable.
 - **Tallow:** Nobody told me.
-- **Hasp:** No, madam. It's in the book.
+- **Hasp:** *(quietly)* No, madam. It's in the book.
+- **Tallow:** *(quietly)* I've said good night to every one of them since they were born. I don't need a book.
 
-*Across the yard, a lamp goes out. A big ram is walking away with it. His horns are cased in new iron, and the light in it is white.*
+*Across the yard, a lamp goes out. A big ram is carrying it away.*
 
-- **Nettle:** That's Deacon. Oi! Deacon! He'd say grace over a bucket. Why won't he look round?
+- **Nettle:** That's Deacon! He once said grace over a puddle. It took ten minutes!
+- **Nettle:** *(shouting)* OI! DEACON! PUT THAT DOWN!
+- **Nettle:** *(quietly)* Why won't he look round?
+- **Marrow:** Iron's got him.
+- **Tallow:** Then we wake him up. Gently. That's number eleven, that is.
 
 ## In the battle
 

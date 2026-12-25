@@ -5,6 +5,7 @@ import { passTo } from '../battle/lamp.js';
 import { readPlan } from '../battle/plan.js';
 import { active } from '../battle/units.js';
 import { THE_ROAD } from './the-door.js';
+import { FARMHOUSE_INTRO } from './intros-3.js';
 
 const terrain = readPlan(`
   . . . . . . .
@@ -83,20 +84,7 @@ export const THE_FARMHOUSE = {
     ],
     cast: ['boxer', 'tallow', 'hasp', 'gilt', 'slate'],
     stand: [[4, 7], [3, 7], [2, 6], [2, 2], [3, 2]],
-    before: [
-      'The white front door. Hasp is standing in front of it with a ring of keys. Behind him is another ferret, asleep on his feet, with amber light creeping up his collar.',
-      ['Hasp', 'I was told to keep this door shut, sir. Madam. Nobody told me who for.'],
-      ['Boxer', 'Morning, Hasp.'],
-      ['Hasp', '...Good morning, sir.'],
-      'He looks at the keys for a while. Then he turns round and unlocks it.',
-      ['Hasp', 'I\'ve never opened one before. Isn\'t that funny? I\'ve only ever done the other thing.'],
-      'The dining room. Two figures at the table look up.',
-      ['Director Slate', 'Do wipe your feet. We\'re nearly finished.'],
-      ['Augusta Gilt', 'Tallow. Boxer. Oh, you\'re up. You look so much better.'],
-      ['Augusta Gilt', 'It\'s a good agreement. Nobody would have to be cold again. I got it down to twelve clauses.'],
-      ['Tallow', 'Who does it say we belong to?'],
-      'Nobody answers. Slate turns over a page.',
-    ],
+    before: FARMHOUSE_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Director Slate', 'Clause one. The livestock.'] },
       { on: (e) => e.type === 'start', say: ['Nettle', 'She did NOT just say livestock.'], teaches: true },
