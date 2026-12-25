@@ -5,7 +5,7 @@ import { seeded } from '../battle/random.js';
 import { Forge, along, archFrame, banner, bent, block, cable, chain, drum, lancet, lightWindow, pipe, piston, share, slab, spire, turned } from './forge.js';
 
 /** What comes off to sit or lie down. */
-const PACK = new Set(['chapel', 'pipes', 'arch', 'cloak', 'buttress', 'rays']);
+const PACK = new Set(['chapel', 'pipes', 'arch', 'cloak', 'buttress', 'talon', 'rays']);
 const MIRROR = new Matrix4().makeScale(-1, 1, 1);
 /**
  * Boxer, about 1.9 tall with his feet at -0.95, facing +Z. His graft is on +X. Returns [{ stage, name, bone, pack, forge }], in the order they go on,
@@ -16,8 +16,8 @@ const MIRROR = new Matrix4().makeScale(-1, 1, 1);
 export const BOXER_FULL = 5;
 export function boxerParts() {
   const parts = [], random = seeded(11);
-  const part = (stage, name, bone, draw) => { const forge = new Forge(); draw(forge); parts.push({ stage, name, bone, forge, pack: PACK.has(name.split('-')[0]) }); };
-  const both = (stage, name, bones, draw) => { part(stage, `${name}-right`, bones[0], draw); part(stage, `${name}-left`, bones[1], (f) => f.within(MIRROR, () => draw(f))); };
+  const part = (stage, name, bone, draw, joint) => { const forge = new Forge(); draw(forge); parts.push({ stage, name, bone, joint, forge, pack: PACK.has(name.split('-')[0]) }); };
+  const both = (stage, name, bones, draw, joint) => { part(stage, `${name}-right`, bones[0], draw, joint); part(stage, `${name}-left`, bones[1], (f) => f.within(MIRROR, () => draw(f)), joint && [-joint[0], joint[1], joint[2]]); };
   const SHOULDER = [0.25, 0.37, -0.112], ELBOW = [0.41, 0.13, -0.131], WRIST = [0.625, -0.095, -0.012];
   // Along each half of his arm: X is out from the body, and Z is the front.
   const upper = along(SHOULDER, [0.16, -0.24, -0.019]).multiply(MIRROR), fore = along(ELBOW, [0.215, -0.225, 0.119]).multiply(MIRROR);
@@ -216,18 +216,21 @@ export function boxerParts() {
   /* ---------- 5: everything ---------- */
 
   // Two more arms, folded up out of the chapel like flying buttresses, each ending in three ploughshares.
+  const HIP = [0.23, 0.42, -0.47], KNEE = [0.66, 0.92, -0.5];
   both(5, 'buttress', ['chest', 'chest'], (f) => {
-    const a = [0.23, 0.42, -0.47], b = [0.66, 0.92, -0.5];
-    drum(f, 0.16, 0.085, { at: a, turn: [Math.PI / 2, 0, 0] });
-    const first = [0.43, 0.5, -0.03], second = [0.24, -0.42, 0.4];
-    f.within(along(a, first, [0, 0, 1]), () => {
+    drum(f, 0.16, 0.085, { at: HIP, turn: [Math.PI / 2, 0, 0] });
+    const first = [0.43, 0.5, -0.03];
+    f.within(along(HIP, first, [0, 0, 1]), () => {
       for (const s of [-1, 1]) f.add('iron', block(0.03, 0.58, 0.075, 0.008), { at: [s * 0.055, 0.33, 0], worn: true });
       for (const y of [0.16, 0.3, 0.44]) f.add('iron', archFrame(0.1, 0.13, 0.02, 0.05, 0.004, 3), { at: [0, y, 0] });
       piston(f, [0, 0.05, -0.07], [0, 0.55, -0.07], 0.036);
       for (const [y, l] of [[0.18, 0.16], [0.33, 0.2], [0.48, 0.24]]) spire(f, l, 0.05, { at: [0.075, y, 0], turn: [0, 0, -0.9], tip: 'brass' });
     });
-    drum(f, 0.15, 0.075, { at: b, turn: [Math.PI / 2, 0, 0] });
-    f.within(along(b, second, [1, 0, 0]), () => {
+    cable(f, [[0.2, 0.3, -0.5], [0.45, 0.45, -0.62], [0.68, 0.75, -0.62], [0.72, 0.9, -0.5]], 0.024, { steps: 16 });
+  }, HIP);
+  both(5, 'talon', ['buttress-right', 'buttress-left'], (f) => {
+    drum(f, 0.15, 0.075, { at: KNEE, turn: [Math.PI / 2, 0, 0] });
+    f.within(along(KNEE, [0.24, -0.42, 0.4], [1, 0, 0]), () => {
       f.add('iron', turned([[0.04, 0.05], [0.07, 0.1], [0.075, 0.28], [0.05, 0.42], [0.06, 0.46]], 8));
       f.add('brass', new TorusGeometry(0.072, 0.009, 4, 12), { at: [0, 0.12, 0], turn: [Math.PI / 2, 0, 0] });
       lightWindow(f, 0.06, 0.16, { at: [0, 0.14, 0.078], bars: 1 });
@@ -242,8 +245,7 @@ export function boxerParts() {
       }
       f.add('light', new SphereGeometry(0.042, 8, 6), { at: [0, 0.48, 0] });
     });
-    cable(f, [[0.2, 0.3, -0.5], [0.45, 0.45, -0.62], [0.68, 0.75, -0.62], [0.72, 0.9, -0.5]], 0.024, { steps: 16 });
-  });
+  }, KNEE);
   // Blades standing out behind the arch, like light round a head.
   part(5, 'rays', 'chest', (f) => {
     for (const [i, a] of [-1.25, -0.95, -0.65, -0.35, 0.35, 0.65, 0.95, 1.25].entries()) {

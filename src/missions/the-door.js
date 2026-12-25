@@ -43,7 +43,7 @@ export const SAY = {
 };
 
 /** The ones who stand on the board: [kind, col, row]. */
-export const YARD = [['tallow', 3, 4], ['boxer', 1, 1], ['clarion', 5, 1], ['quill', 4, 2], ['nettle', 1, 2], ['pockets', 0, 3], ['marrow', 5, 4], ['damson', 1, 5], ['deacon', 6, 2], ['hasp', 4, 0], ['tattle', 6, 5], ['calf', 5, 6]];
+export const YARD = [['tallow', 3, 4], ['boxer', 0, 1], ['clarion', 5, 1], ['quill', 4, 2], ['nettle', 1, 2], ['pockets', 0, 3], ['marrow', 5, 4], ['damson', 1, 5], ['deacon', 6, 2], ['hasp', 4, 0], ['tattle', 6, 5], ['calf', 5, 6]];
 
 /** Everybody else, sitting and standing about the yard with room to be tapped. The way to the door is left clear. */
 export const CROWD = (() => {
