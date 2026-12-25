@@ -61,7 +61,7 @@ export function createHud() {
         if (tag) tag.node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       }
     },
-    float({ x, y }, text, { color = '', words = false } = {}) {
+    float({ x, y }, text, { color = '', words = false, size = 0 } = {}) {
       const half = words ? Math.min(text.length * 4.4, 112) + 10 : 14;
       const inside = Math.min(innerWidth - half - 4, Math.max(half + 4, x));
       const node = el('div', { className: `float${words ? ' words' : ''}` }, el('b', {}, text));
@@ -77,6 +77,7 @@ export function createHud() {
       }
       node.style.transform = `translate(${inside}px, ${down}px)`;
       if (color) node.style.color = color;
+      if (size) { node.classList.add('blow'); node.style.fontSize = `${Math.min(48, 26 + size * 2.5)}px`; } // A harder blow gets a bigger number.
       layer.append(node);
       setTimeout(() => node.remove(), words ? 1850 : 950);
     },

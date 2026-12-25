@@ -75,6 +75,17 @@ Campaign 1's seventh mission. The squad holds the pasture against more men than 
 
 The machine lives in its own files: `src/battle/machine.js` (levers, chains and Strain), `src/battle/machine-ai.js` (what the men do about it), `src/battle/bell.js` (the mission), `src/scene/plough.js` and `src/ui/machine.css`. Another mission can use it by giving itself a `bell` like the one in `bell.js`.
 
+## Making a hit feel heavy
+
+Everything a blow looks and sounds like is in four files, made to be used again for new moves. None of it touches the rules.
+
+- `src/scene/blows.js` has a list of styles, such as `slam`, `butt` and `gun`. `weigh()` works out how big a moment a blow is, `blows.follow()` sends the camera to watch, and `blows.land()` does the flash, splinters, dust, jolt and pause.
+- `src/scene/camerawork.js` moves the camera and holds time still: `cam.shot()`, `cam.knock()`, `cam.freeze()`, `cam.slow()`. A shot always finds its own way back. Nobody who asks their device for less movement gets any of it.
+- `src/scene/effects.js` has the pieces: `flash`, `sparks`, `chips`, `smoke`, `streak`, `crack`, `ring`, `bolt` and `lob`.
+- `src/scene/actors.js` has `BODY`, which is how a body moves for each style, and how people take fright and run.
+
+Heroes' blows bring the camera a little closer, and driving somebody off brings it closer still. Enemies' ordinary blows don't move it, so their turn stays easy to follow. `farmhammer.stage.cam.shot({ x: 0, z: 0, see: 6 })` tries a shot from the browser's console.
+
 ## Layout
 
 | Path | What it holds |

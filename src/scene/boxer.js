@@ -43,16 +43,50 @@ export function poseBoxer(holder, kit) {
   const chest = bone('chest'), head = bone('head');
   const graftRest = bone('graftArm').quaternion.clone(), armRest = bone('arm').quaternion.clone();
   const sway = new Quaternion(), X = new Vector3(1, 0, 0);
+
+  /* Both hands on the hammer, for a swing. The arms are worked out from where the hammer is. */
+  const inside = (point) => holder.worldToLocal(point);
+  const spotOf = (name) => inside(bone(name).getWorldPosition(new Vector3()));
+  const ARMS = [['graftArm', 'graftForearm', 'graftFingers', 1.45, v(1, -0.5, -0.5)], ['arm', 'forearm', 'fingers', 0.85, v(-1, -0.5, -0.3)]].map(([top, low, hand, grip, out]) => ({
+    top, low, grip, out, long: spotOf(top).distanceTo(spotOf(low)), short: spotOf(low).distanceTo(spotOf(hand)), lowRest: bone(low).quaternion.clone(),
+  }));
+  const reach = new Vector3(), side = new Vector3(), elbow = new Vector3(), free = [new Quaternion(), new Quaternion()];
+  let grasp = 0, bend = 0;
+  function holdOn() {
+    holder.updateMatrixWorld(true);
+    for (const { top, low, grip, out, long, short, lowRest } of ARMS) {
+      const shoulder = spotOf(top);
+      reach.set(0, grip, 0).applyMatrix4(hammer.matrix).sub(shoulder);
+      const far = Math.min(reach.length(), (long + short) * 0.995), along = reach.normalize();
+      const cos = Math.min(1, Math.max(-1, (long * long + far * far - short * short) / (2 * long * far)));
+      side.copy(out).addScaledVector(along, -out.dot(along)).normalize();
+      elbow.copy(along).multiplyScalar(cos).addScaledVector(side, Math.sqrt(1 - cos * cos)).normalize();
+      free[0].copy(bone(top).quaternion);
+      const turned = aim(top, elbow.clone(), 0, chest.quaternion);
+      aim(low, along.clone().multiplyScalar(far).addScaledVector(elbow, -long).normalize(), 0, turned);
+      free[1].copy(bone(top).quaternion);
+      bone(top).quaternion.copy(free[0]).slerp(free[1], grasp);
+      free[1].copy(bone(low).quaternion);
+      bone(low).quaternion.copy(lowRest).slerp(free[1], grasp);
+    }
+  }
+  /** `k` is how firmly both hands have the hammer, from 0 to 1, and `stoop` bends his chest forward. */
+  const swing = (k, stoop = 0) => {
+    if (grasp && !k) for (const { low, lowRest } of ARMS) bone(low).quaternion.copy(lowRest);
+    grasp = k; bend = stoop;
+  };
+
   const update = (time) => {
     const breath = Math.sin(time * 1.5);
-    chest.rotation.x = breath * 0.014;
+    chest.rotation.x = breath * 0.014 + bend;
     chest.scale.setScalar(1 + breath * 0.006);
     head.rotation.set(0.05 + Math.sin(time * 0.75) * 0.035, Math.sin(time * 0.43) * 0.16, 0);
     // The graft arm cancels the breathing, so the hand stays on the hammer.
     bone('graftArm').quaternion.copy(sway.setFromAxisAngle(X, -breath * 0.014)).multiply(graftRest);
     bone('arm').quaternion.copy(sway.setFromAxisAngle(X, Math.sin(time * 1.5 - 0.6) * 0.03)).multiply(armRest);
+    if (grasp) holdOn();
   };
-  return { update, hammer, parts: { body: chest, head } };
+  return { update, hammer, swing, parts: { body: chest, head } };
 }
 
 function makeHammer(kit) {
