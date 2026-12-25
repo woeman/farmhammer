@@ -42,7 +42,7 @@ export const BLACK_SMOKE = {
   ],
   waves: [
     { round: 3, units: [['tractor', 3, 0], ['chainman', 1, 0]] },
-    { round: 4, units: [['clerk', 2, 0], ['navvy', 4, 0]] },
+    { round: 4, units: [['clerk', 2, 0], ['navvy', 4, 0], ['navvy', 2, 0], ['navvy', 0, 0]] },
   ],
   bell: ({ plan }) => ({ round: 2, earliest: 1, at: [3, 11], fire: plan === 'store' ? 5 : 4, ease: plan !== 'store', mayRemain: 0, counts: 'tractor' }),
   light: { plan: true },

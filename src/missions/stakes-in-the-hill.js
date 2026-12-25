@@ -23,9 +23,10 @@ export const STAKES = {
   id: 'stakes-in-the-hill',
   terrain,
   squad: { fixed: ['quill'], choose: 3, from: ['tallow', 'nettle', 'boxer', 'pockets', 'clarion', 'marrow'], suggest: ['tallow', 'nettle', 'boxer'], places: [[3, 7], [2, 7], [4, 7], [3, 8]], note: 'Fast heroes reach the far stakes sooner.' },
-  start: [['quill', 3, 7], ['tallow', 2, 7], ['nettle', 4, 7], ['boxer', 3, 8], ['surveyor', 2, 2], ['surveyor', 4, 2], ['navvy', 1, 4], ['navvy', 5, 4], ['navvy', 3, 3]],
+  start: [['quill', 3, 7], ['tallow', 2, 7], ['nettle', 4, 7], ['boxer', 3, 8], ['surveyor', 2, 2], ['surveyor', 4, 2], ['navvy', 1, 4], ['navvy', 5, 4], ['navvy', 3, 3], ['chainman', 3, 1]],
   waves: [
     { round: 2, units: [['navvy', 2, 0], ['surveyor', 4, 0]] },
+    { round: 3, units: [['navvy', 0, 3], ['navvy', 6, 3]] },
     { round: 4, units: [['navvy', 1, 0], ['navvy', 5, 0]] },
   ],
   light: { start: 0, most: 4 },

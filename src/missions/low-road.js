@@ -91,7 +91,7 @@ export const THE_LOW_ROAD = {
   id: 'the-low-road',
   terrain,
   start: [['tallow', 2, 11], ['nettle', 4, 11], ['clarion', 1, 12], ['marrow', 5, 12], ['navvy', 1, 9], ['navvy', 5, 9], ['chainman', 1, 6], ['chainman', 5, 6], ['latchkeeper', 3, 5]],
-  waves: [{ round: 2, units: [['navvy', 0, 4], ['navvy', 6, 4]] }, { round: 4, units: [['tractor', 3, 0], ['chainman', 1, 0]] }],
+  waves: [{ round: 2, units: [['navvy', 0, 4], ['navvy', 6, 4], ['chainman', 0, 6]] }, { round: 3, units: [['navvy', 0, 4], ['navvy', 6, 4], ['surveyor', 3, 1]] }, { round: 4, units: [['tractor', 3, 0], ['chainman', 1, 0]] }],
   joins: ['quill'],
   light: RATIONS,
   skull: false,

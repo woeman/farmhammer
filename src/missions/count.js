@@ -48,7 +48,7 @@ function rouse(state, { say, arrivals }) {
 export const THE_COUNT = {
   id: 'the-count',
   terrain,
-  start: [['pockets', 3, 8], ['tallow', 2, 8], ['clarion', 4, 8], ['latchkeeper', 0, 3], ['latchkeeper', 6, 5], ['crier', 4, 4], ['trustee', 2, 2], ['ox', 3, 1]],
+  start: [['pockets', 3, 8], ['tallow', 2, 8], ['clarion', 4, 8], ['latchkeeper', 0, 3], ['latchkeeper', 6, 5], ['crier', 4, 4], ['trustee', 2, 2], ['ox', 3, 1], ['latchkeeper', 5, 2], ['latchkeeper', 1, 6]],
   light: RATIONS,
   skull: false,
   squad: {

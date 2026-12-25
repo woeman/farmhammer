@@ -8,7 +8,7 @@
 |---|---|
 | **Place** | Harrow Hill before dawn: a bare round top, wet grass, white survey poles with little flags. The whole farm lies below, with too few lamps lit |
 | **Squad** | 1 Quill, plus 3 picks. Suggested: Tallow, Nettle and Boxer |
-| **Enemies** | Two Surveyors and three Navvies, then waves |
+| **Enemies** | Two Surveyors, three Navvies and a Chainman, then waves |
 | **Win** | Pull all 6 stakes |
 | **Lose** | A stake is still standing at the end of round 6, or every hero is down |
 | **Extra goal** | Pull all 6 stakes by the end of round 4 |
@@ -19,6 +19,7 @@
 | Round | Arriving at the top |
 |---|---|
 | 2 | A Navvy and a Surveyor |
+| 3 | A Navvy from each side |
 | 4 | Two Navvies |
 
 ## Special rules

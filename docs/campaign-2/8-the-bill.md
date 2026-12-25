@@ -8,7 +8,7 @@
 |---|---|
 | **Place** | The top of Harrow Hill in thin sun, with trampled snow. The cracked mill stands behind the squad with one sail loose, knocking in the wind |
 | **Squad** | 1 Quill and 2 Tallow, plus 2 picks. Suggested: Nettle and Marrow. Boxer is not available |
-| **Enemies** | Director Slate and a steam tractor. A Navvy and a Clerk arrive in round 2, and a second tractor in round 3 |
+| **Enemies** | Director Slate and a steam tractor. A Navvy, a Clerk and a Chainman arrive in round 2, and a second tractor and a Navvy in round 3 |
 | **Win** | Make Slate leave. Anyone still with her goes too |
 | **Lose** | Every hero is down |
 | **Extra goal** | Both tractors are stopped before Slate leaves |

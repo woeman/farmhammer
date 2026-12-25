@@ -8,7 +8,7 @@
 |---|---|
 | **Place** | A white bowl of chalk under a low red sun. Three stacks of cut stone, ready to load. Everyone is covered in white dust by the end |
 | **Squad** | 1 Boxer, plus 3 picks. Suggested: Tallow, Quill and Pockets |
-| **Enemies** | Two Navvies and two Blasters, then waves |
+| **Enemies** | Three Navvies and two Blasters, then waves |
 | **Win** | At least 1 stack is standing at the end of round 6 |
 | **Lose** | All 3 stacks are broken, or every hero is down |
 | **Extra goal** | Save all 3 stacks |

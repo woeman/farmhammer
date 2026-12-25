@@ -20,7 +20,7 @@ export const CHALK_QUARRY = {
   id: 'chalk-quarry',
   terrain,
   squad: { fixed: ['boxer'], choose: 3, from: ['tallow', 'quill', 'pockets', 'nettle', 'clarion', 'marrow'], suggest: ['tallow', 'quill', 'pockets'], places: [[3, 4], [2, 6], [4, 6], [3, 7]], note: 'Anyone can pull a fuse. Fast heroes get to more of them.' },
-  start: [['boxer', 3, 4], ['tallow', 2, 6], ['quill', 4, 6], ['pockets', 3, 7], ['navvy', 2, 2], ['navvy', 4, 2], ['blaster', 1, 2], ['blaster', 5, 2]],
+  start: [['boxer', 3, 4], ['tallow', 2, 6], ['quill', 4, 6], ['pockets', 3, 7], ['navvy', 2, 2], ['navvy', 4, 2], ['blaster', 1, 2], ['blaster', 5, 2], ['navvy', 3, 1]],
   waves: [
     { round: 2, units: [['blaster', 2, 0], ['navvy', 4, 0], ['surveyor', 3, 0]] },
     { round: 3, units: [['clerk', 3, 0], ['navvy', 2, 0], ['blaster', 4, 0], ['surveyor', 3, 1]] },

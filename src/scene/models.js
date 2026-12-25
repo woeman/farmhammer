@@ -10,7 +10,7 @@ const EXTRA = {
   gatehouse: ['cast/gilt', 'cast/fowler', 'cast/pockets', 'cast/clarion'],
   'threshing-floor': ['cast/gilt', 'cast/fowler', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'engine'],
   'the-bell': ['cast/gilt', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/fowler', 'engine'],
-  'stakes-in-the-hill': ['cast/gilt', 'cast/navvy', 'cast/surveyor', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
+  'stakes-in-the-hill': ['cast/gilt', 'cast/navvy', 'cast/chainman', 'cast/surveyor', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
   'chalk-quarry': ['cast/gilt', 'cast/navvy', 'cast/surveyor', 'cast/blaster', 'cast/clerk', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
   'timber-road': ['cast/gilt', 'cast/navvy', 'cast/chainman', 'cast/surveyor', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'livestock'],
   'the-cap': ['cast/gilt', 'cast/hasp', 'cast/navvy', 'cast/chainman', 'cast/surveyor', 'cast/blaster', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
@@ -21,7 +21,7 @@ const EXTRA = {
   'the-lamp-round': ['cast/ram', 'cast/crier', 'cast/hasp', 'cast/gilt', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
   'the-treadwheel': ['cast/ram', 'cast/trustee', 'cast/hasp', 'cast/gilt', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
   'the-count': ['cast/ox', 'cast/crier', 'cast/trustee', 'cast/hasp', 'cast/gilt', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
-  'the-low-road': ['cast/navvy', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/hasp', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'engine'],
+  'the-low-road': ['cast/navvy', 'cast/chainman', 'cast/surveyor', 'cast/clerk', 'cast/tractor', 'cast/hasp', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'engine'],
   'the-deed': ['cast/gilt', 'cast/fowler', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/thrale', 'house'],
 };
 
