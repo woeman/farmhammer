@@ -3,6 +3,7 @@ import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Ring
 import { spot } from '../battle/hex.js';
 import { floorAt, place } from './yard.js';
 import { poseBoxer } from './boxer.js';
+import { BOXER_FULL } from './regalia.js';
 
 /** How far each one's legs swing, and how the striking arm moves: [wound up, landed]. Whoever carries something upright tips it forward; a hanging arm lifts. */
 const STRIDE = { tallow: 0.28, marrow: 0.35, quill: 0.45, pockets: 0.4, clarion: 0.4, straw: 0, tallstraw: 0, tractor: 0, slate: 0.28, ram: 0.4, ox: 0.35, crier: 0.4, trustee: 0.35, latchkeeper: 0.45, treadmarrow: 0.35, damson: 0.28, director: 0.28, deacon: 0.4, tattle: 0.4 };
@@ -14,6 +15,8 @@ const HEIGHT = { tallow: 2.15, nettle: 2.35, quill: 2.05, pockets: 1.8, clarion:
 export const FIGURE = { latchkeeper: 'hasp', treadmarrow: 'marrow', tattle: 'crier', deacon: 'ram', augusta: 'gilt', director: 'slate' };
 /** Where the lock on a Wintered animal's graft sits: [bone, x, y, z]. */
 const LOCK = { ram: ['head', 0, 1.72, 0.27], ox: ['body', 0.02, 1.3, 0.44], crier: ['body', 0, 1.16, 0.36], latchkeeper: ['body', 0.02, 1.16, 0.3], treadmarrow: ['body', 0.02, 1.22, 0.46] };
+/** Boxer grows with every stage. */
+const BOXER_SIZE = [0.8, 0.82, 0.84, 0.86, 0.9, 0.96];
 const COLD = '#cfe0ff', WARM = '#ffb04a';
 /** Hired Hands wear what they have. */
 const SHADES = ['#ffffff', '#c9d2e6', '#e8c9a0', '#b9c4a4'];
@@ -83,16 +86,15 @@ export class Actor {
     if (unit.kind === 'boxer') {
       const holder = place(kit.model('boxer'), 3.5, 0, 0, 0);
       holder.position.y = 0;
-      const { update, hammer, swing, gear, parts } = poseBoxer(holder, kit);
-      this.gear = gear; // His harness. He takes it off to sit or lie down.
-      this.crest = 0.75; // How far its spire stands above his ears.
+      const { update, hammer, swing, wardrobe, wear, parts } = poseBoxer(holder, kit);
+      this.wardrobe = wardrobe;
+      this.full = BOXER_FULL;
+      this.dress = (stage, options) => { wear(stage, options); holder.scale.setScalar(BOXER_SIZE[stage]); this.height = 3.57 * BOXER_SIZE[stage]; this.crest = stage < 3 ? 0 : 0.75; };
       this.grasp = swing;
-      holder.scale.setScalar(0.84);
       this.breathe = update;
       this.parts = parts; // His body and head, for scenes. The rest of him is not worked like the others.
       this.arm = hammer;
       this.lean.add(holder);
-      this.height = 3;
     } else {
       const { holder, bones, tool } = kit.figure(FIGURE[unit.kind] ?? unit.kind, ['hand', 'navvy', 'latchkeeper', 'ram'].includes(unit.kind) ? SHADES[this.phase % SHADES.length] : undefined);
       this.bones = bones;
@@ -109,6 +111,7 @@ export class Actor {
     this.root.add(this.ring);
     this.turn = this.wanted = side === 'fold' ? Math.PI * 0.72 : Math.PI * 0.1;
     this.glow(true);
+    this.wear(unit.form);
   }
 
   wearLock(holder, [bone, x, y, z]) {
@@ -122,14 +125,25 @@ export class Actor {
   /** In a scene after the battle, nobody's graft has hold of them. */
   wideAwake() { this.awake = true; this.lock?.open(1); }
 
-  harness(on) { for (const mesh of this.gear ?? []) mesh.visible = on; }
+  /** Puts a hero at a stage, from 0, a farm animal, up. `pack` is whatever rides on their back, which comes off to sit or lie down. */
+  wear(stage = this.full, { pack = true } = {}) {
+    if (!this.wardrobe) return;
+    this.form = Math.min(stage, this.full);
+    this.dress(this.form, { pack });
+  }
+
+  /** What a hero is made of, for a scene that puts it on: [{ stage, name, mesh, bone }]. wear() joins it all up again. */
+  get pieces() { return this.wardrobe?.pieces ?? []; }
+
+  /** The light in their iron, from 0 to 1. */
+  kindle(k) { this.wardrobe?.kindle(k); }
 
   /** Puts everything back where the rules say it is, with no movement. */
   snap(unit) {
     this.lying = this.awake = false;
     this.lock?.open(0);
     this.arm.visible = true;
-    this.harness(true);
+    this.wear(unit.form);
     this.root.visible = !unit.out;
     this.lean.rotation.set(0, 0, 0);
     this.lean.position.set(0, 0, 0);
@@ -406,7 +420,7 @@ export class Actor {
   /** Sits down on the edge of a step, for a scene that looks at their back. The step hides their legs. */
   sit(ms = 0) {
     this.arm.visible = this.ring.visible = false;
-    this.harness(false);
+    this.wear(this.form, { pack: false });
     this.lying = true;
     const low = -this.height * 0.36;
     if (!ms) { this.lean.position.y = low; return Promise.resolve(); }
@@ -419,7 +433,7 @@ export class Actor {
     this.lean.rotation.z = 1.42;
     this.lean.position.set(1.3, 0.38, 0);
     this.arm.visible = false; // The hammer is put away.
-    this.harness(false);
+    this.wear(this.form, { pack: false });
   }
 
   /** Straw has nothing to run away with, so it drops where it stood. */
