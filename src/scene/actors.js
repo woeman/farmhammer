@@ -3,7 +3,9 @@ import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Ring
 import { spot } from '../battle/hex.js';
 import { floorAt, place } from './yard.js';
 import { poseBoxer } from './boxer.js';
+import { AUGMENTS, FULL, fleshOf } from './augments.js';
 import { BOXER_FULL } from './regalia.js';
+import { Wardrobe } from './wardrobe.js';
 
 /** How far each one's legs swing, and how the striking arm moves: [wound up, landed]. Whoever carries something upright tips it forward; a hanging arm lifts. */
 const STRIDE = { tallow: 0.28, marrow: 0.35, quill: 0.45, pockets: 0.4, clarion: 0.4, straw: 0, tallstraw: 0, tractor: 0, slate: 0.28, ram: 0.4, ox: 0.35, crier: 0.4, trustee: 0.35, latchkeeper: 0.45, treadmarrow: 0.35, damson: 0.28, director: 0.28, deacon: 0.4, tattle: 0.4 };
@@ -99,6 +101,11 @@ export class Actor {
       const { holder, bones, tool } = kit.figure(FIGURE[unit.kind] ?? unit.kind, ['hand', 'navvy', 'latchkeeper', 'ram'].includes(unit.kind) ? SHADES[this.phase % SHADES.length] : undefined);
       this.bones = bones;
       this.arm = tool ?? bones.arm.add(new Group()).children.at(-1); // Some hold on to what they carry.
+      if (AUGMENTS[unit.kind]) {
+        this.wardrobe = new Wardrobe(kit, unit.kind, holder, { parts: AUGMENTS[unit.kind], flesh: fleshOf(unit.kind) });
+        this.full = FULL;
+        this.dress = (stage, options) => { this.wardrobe.wear(stage, options); holder.scale.setScalar(1 + stage * 0.025); };
+      }
       this.lean.add(holder);
       this.height = HEIGHT[unit.kind] ?? 2.15;
       if (LOCK[unit.kind]) this.wearLock(holder, LOCK[unit.kind]);

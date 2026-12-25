@@ -1,22 +1,12 @@
 // What the machine puts in place of the animal, a stage at a time: iron limbs, a fire in the chest, a chapel on the back.
 // Everything is in the model's own units, standing as it does at rest, and is tied to a bone.
-import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, Group, LatheGeometry, Matrix4, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3 } from '../../vendor/three.js';
+import { BoxGeometry, CatmullRomCurve3, CylinderGeometry, Group, Matrix4, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector3 } from '../../vendor/three.js';
 import { seeded } from '../battle/random.js';
-import { Forge, along, archFrame, banner, block, cable, chain, drum, lancet, lightWindow, pipe, piston, share, slab, spire } from './forge.js';
+import { Forge, along, archFrame, banner, bent, block, cable, chain, drum, lancet, lightWindow, pipe, piston, share, slab, spire, turned } from './forge.js';
 
 /** What comes off to sit or lie down. */
 const PACK = new Set(['chapel', 'pipes', 'arch', 'cloak', 'buttress', 'rays']);
 const MIRROR = new Matrix4().makeScale(-1, 1, 1);
-/** A turned shape: `line` is [how far out, how high] from the bottom up. */
-const turned = (line, sides = 10) => new LatheGeometry(line.map(([r, y]) => new Vector2(r, y)), sides);
-/** A plate bent back at its sides, like something beaten over a round thing. */
-function bent(shape, deep, bend, bevel = 0.008) {
-  const g = slab(shape, deep, bevel, 6), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - p.getX(i) ** 2 * bend);
-  g.computeVertexNormals();
-  return g;
-}
-
 /**
  * Boxer, about 1.9 tall with his feet at -0.95, facing +Z. His graft is on +X. Returns [{ stage, name, bone, pack, forge }], in the order they go on,
  * where `pack` is whatever he takes off his back to sit or lie down.
@@ -29,7 +19,8 @@ export function boxerParts() {
   const part = (stage, name, bone, draw) => { const forge = new Forge(); draw(forge); parts.push({ stage, name, bone, forge, pack: PACK.has(name.split('-')[0]) }); };
   const both = (stage, name, bones, draw) => { part(stage, `${name}-right`, bones[0], draw); part(stage, `${name}-left`, bones[1], (f) => f.within(MIRROR, () => draw(f))); };
   const SHOULDER = [0.25, 0.37, -0.112], ELBOW = [0.41, 0.13, -0.131], WRIST = [0.625, -0.095, -0.012];
-  const upper = along(SHOULDER, [0.16, -0.24, -0.019]), fore = along(ELBOW, [0.215, -0.225, 0.119]);
+  // Along each half of his arm: X is out from the body, and Z is the front.
+  const upper = along(SHOULDER, [0.16, -0.24, -0.019]).multiply(MIRROR), fore = along(ELBOW, [0.215, -0.225, 0.119]).multiply(MIRROR);
 
   /* ---------- 1: the arm ---------- */
 
@@ -75,7 +66,7 @@ export function boxerParts() {
     // The palm. The fingers are hung on a bone of their own.
     f.add('iron', block(0.105, 0.1, 0.05, 0.012), { at: [0, 0.365, 0], worn: true });
     f.add('light', new CylinderGeometry(0.02, 0.02, 0.006, 8), { at: [0, 0.365, 0.028], turn: [Math.PI / 2, 0, 0] });
-    f.add('iron', block(0.03, 0.08, 0.036, 0.007), { at: [-0.072, 0.375, 0.02], turn: [0.35, 0, 0.55], worn: true });
+    f.add('iron', block(0.03, 0.08, 0.036, 0.007), { at: [0.072, 0.375, 0.02], turn: [0.35, 0, -0.55], worn: true });
   }));
   part(1, 'fingers', 'graftFingers', (f) => f.within(along(WRIST, [0.215, -0.225, 0.119]), () => {
     f.add('brass', new CylinderGeometry(0.02, 0.02, 0.12, 7), { at: [0, 0.085, 0], turn: [0, 0, Math.PI / 2] });
@@ -107,7 +98,7 @@ export function boxerParts() {
   part(2, 'throat', 'chest', (f) => {
     // A gorget of overlapping plates, high at the back.
     for (const [i, a] of [-0.95, -0.48, 0, 0.48, 0.95].entries()) f.add('iron', bent(share(0.15, i === 2 ? 0.22 : 0.18), 0.018, 5), { at: [Math.sin(a) * 0.2, 0.3 + Math.abs(a) * 0.05, -0.05 + Math.cos(a) * 0.19], turn: [-0.35, a, 0], worn: true });
-    f.add('brass', new TorusGeometry(0.19, 0.014, 5, 22), { at: [0, 0.475, -0.075], turn: [Math.PI / 2 - 0.28, 0, 0] });
+    f.add('brass', new TorusGeometry(0.178, 0.013, 5, 22), { at: [0, 0.462, -0.085], turn: [Math.PI / 2 - 0.28, 0, 0] });
     for (const s of [-1, 1]) {
       cable(f, [[s * 0.1, 0.3, 0.1], [s * 0.15, 0.4, 0.13], [s * 0.13, 0.5, 0.06], [s * 0.1, 0.56, 0]], 0.019);
       cable(f, [[s * 0.17, 0.3, -0.2], [s * 0.19, 0.46, -0.24], [s * 0.12, 0.6, -0.22], [s * 0.06, 0.68, -0.17]], 0.022);
@@ -198,9 +189,12 @@ export function boxerParts() {
       f.add('iron', block(0.022, 0.05, 0.17, 0.006), { at: [s * 0.072, 0.49, 0.2], turn: [0.12, s * -0.1, 0], worn: true });
       cable(f, [[s * 0.075, 0.8, -0.05], [s * 0.125, 0.72, -0.12], [s * 0.12, 0.6, -0.12], [s * 0.09, 0.5, -0.08]], 0.015);
     }
-    f.add('iron', block(0.15, 0.035, 0.04, 0.008), { at: [0, 0.475, 0.265], worn: true });
+    f.add('iron', block(0.13, 0.035, 0.045, 0.008), { at: [0, 0.482, 0.262], worn: true });
     // Iron down his crest, instead of a mane.
-    for (let i = 0; i < 5; i++) f.add('iron', slab(share(0.09 - i * 0.008, 0.2 - i * 0.012), 0.014, 0.005), { at: [0, 0.93 - i * 0.075, -0.16 - i * 0.032 - 0.13], turn: [0, Math.PI / 2, 0.95 + i * 0.12], worn: true });
+    for (const [i, [y, back]] of [[0.86, -0.1], [0.79, -0.16], [0.71, -0.215], [0.62, -0.25], [0.53, -0.26]].entries()) {
+      const long = 0.24 - i * 0.022;
+      f.within(along([0, y, back], [0, 1 - i * 0.12, -0.75 - i * 0.12], [1, 0, 0]), () => f.add('iron', slab(share(0.1, long), 0.016, 0.006), { at: [0, long - 0.03, 0], turn: [Math.PI, 0, 0], worn: true }));
+    }
   });
   both(4, 'leg', ['hips', 'hips'], (f) => {
     const x = 0.145, zc = -0.115;
