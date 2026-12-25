@@ -1,0 +1,293 @@
+{
+ "about": "Map data for campaign 3, in the same shape as docs/campaign-1/maps.json. Hexes are [col,row], row 0 at the top, odd rows shifted right. Waves arrive at the start of the enemy turn of their round, on the listed hex or the nearest free one. Marks with \"blocks\": true stand on their hex and block movement, but not shots, unless \"wall\" is also true.",
+ "legend": {
+  ".": "open ground",
+  "#": "wall: blocks movement and shots",
+  "B": "bale",
+  "C": "cart, crates or table",
+  "T": "trough",
+  "~": "rough ground: costs 2 Stride",
+  "!": "creaking floorboard: adds 1 Noise"
+ },
+ "missions": [
+  {
+   "id": "the-lamp-round", "n": 1, "name": "The Lamp Round",
+   "terrain": [
+    "..#.#..",
+    ".......",
+    ".B...B.",
+    ".......",
+    "T..~..T",
+    ".......",
+    ".C...C.",
+    ".......",
+    "......."
+   ],
+   "squad": {"fixed": ["tallow"], "choose": 3, "without": ["boxer", "quill"], "start": [[3,7],[2,7],[4,7],[3,8]]},
+   "light": {"from": "plan", "most": 4},
+   "enemies": [
+    {"type":"ram","at":[3,2]},
+    {"type":"latchkeeper","at":[1,1]},
+    {"type":"latchkeeper","at":[5,1]},
+    {"type":"latchkeeper","at":[3,1]},
+    {"type":"ram","at":[4,4]}
+   ],
+   "waves": [
+    {"round": 2, "enemies": [{"type":"latchkeeper","at":[1,0]},{"type":"latchkeeper","at":[3,0]},{"type":"crier","at":[5,0]}]},
+    {"round": 3, "enemies": [{"type":"ram","at":[3,0]},{"type":"latchkeeper","at":[5,0]}]}
+   ],
+   "marks": [
+    {"type":"lamp","at":[1,3]},
+    {"type":"lamp","at":[3,3]},
+    {"type":"lamp","at":[5,3]}
+   ],
+   "objective": "wake"
+  },
+  {
+   "id": "the-treadwheel", "n": 2, "name": "The Treadwheel",
+   "terrain": [
+    "##...##",
+    "#.....#",
+    ".......",
+    ".#...#.",
+    ".......",
+    ".......",
+    "#.....#",
+    "#.....#",
+    "##...##"
+   ],
+   "squad": {"fixed": [], "choose": 4, "without": ["boxer", "quill", "marrow"], "start": [[3,7],[2,8],[4,8],[3,8]]},
+   "light": {"from": "plan", "most": 4},
+   "enemies": [
+    {"type":"marrow","at":[3,3]},
+    {"type":"latchkeeper","at":[1,4]},
+    {"type":"latchkeeper","at":[5,4]},
+    {"type":"trustee","at":[3,1]}
+   ],
+   "waves": [
+    {"round": 2, "enemies": [{"type":"ram","at":[3,0]}]},
+    {"round": 4, "enemies": [{"type":"latchkeeper","at":[2,0]},{"type":"latchkeeper","at":[4,0]}]}
+   ],
+   "marks": [
+    {"type":"belt","at":[1,2]},
+    {"type":"belt","at":[5,2]},
+    {"type":"belt","at":[1,5]},
+    {"type":"belt","at":[4,5]}
+   ],
+   "objective": "marrow"
+  },
+  {
+   "id": "the-count", "n": 3, "name": "The Count",
+   "terrain": [
+    ".......",
+    ".##.##.",
+    "...!...",
+    ".#...#.",
+    ".!.!.!.",
+    ".#...#.",
+    "...!...",
+    ".##.##.",
+    "......."
+   ],
+   "squad": {"fixed": ["pockets", "tallow"], "choose": 1, "without": ["boxer", "quill"], "start": [[3,8],[2,8],[4,8]]},
+   "light": {"from": "plan", "most": 4},
+   "enemies": [
+    {"type":"latchkeeper","at":[0,3]},
+    {"type":"latchkeeper","at":[6,5]},
+    {"type":"crier","at":[4,4]},
+    {"type":"trustee","at":[2,2]},
+    {"type":"ox","at":[3,1]}
+   ],
+   "waves": [],
+   "noiseMost": 5, "noiseRisesFrom": 4,
+   "alarmWave": [{"type":"latchkeeper","at":[0,0]},{"type":"latchkeeper","at":[6,0]}],
+   "marks": [
+    {"type":"book","at":[1,0],"blocks":true},
+    {"type":"bucket","at":[5,0],"blocks":true},
+    {"type":"desk","at":[0,5],"blocks":true}
+   ],
+   "objective": "papers"
+  },
+  {
+   "id": "the-low-road", "n": 4, "name": "The Low Road",
+   "terrain": [
+    "#.....#",
+    ".......",
+    ".......",
+    "~.....~",
+    ".......",
+    ".......",
+    ".......",
+    "~.....~",
+    ".......",
+    ".......",
+    "B.....B",
+    ".......",
+    "......."
+   ],
+   "squad": {"fixed": ["tallow"], "choose": 3, "without": ["boxer", "quill"], "start": [[2,11],[4,11],[1,12],[5,12]]},
+   "joins": {"hero": "quill", "round": 3, "at": [0,8]},
+   "light": {"from": "plan", "most": 4},
+   "enemies": [
+    {"type":"navvy","at":[1,9]},
+    {"type":"navvy","at":[5,9]},
+    {"type":"chainman","at":[1,6]},
+    {"type":"chainman","at":[5,6]},
+    {"type":"latchkeeper","at":[3,5]}
+   ],
+   "waves": [
+    {"round": 2, "enemies": [{"type":"navvy","at":[0,4]},{"type":"navvy","at":[6,4]}]},
+    {"round": 4, "enemies": [{"type":"tractor","at":[3,0]},{"type":"chainman","at":[1,0]}]}
+   ],
+   "marks": [
+    {"type":"machine","at":[3,8]}
+   ],
+   "enemyLevers": ["furrow", "thresh", "furrow", "toll"], "furrowLength": 2, "machineEndRow": 1,
+   "buckles": 8,
+   "objective": "buckles"
+  },
+  {
+   "id": "the-amber-wood", "n": 5, "name": "The Amber Wood",
+   "terrain": [
+    ".#...#.",
+    "...#...",
+    ".~...~.",
+    "#.....#",
+    "...#...",
+    ".~...~.",
+    "#.....#",
+    "...~...",
+    "......."
+   ],
+   "squad": {"fixed": ["quill"], "choose": 3, "without": ["boxer"], "start": [[3,8],[2,7],[4,7],[2,8]]},
+   "light": {"start": 3, "most": 6},
+   "enemies": [
+    {"type":"latchkeeper","at":[2,2]},
+    {"type":"latchkeeper","at":[4,2]},
+    {"type":"ram","at":[3,3]},
+    {"type":"crier","at":[3,0]}
+   ],
+   "waves": [
+    {"round": 2, "enemies": [{"type":"ram","at":[0,2]},{"type":"latchkeeper","at":[6,2]}]},
+    {"round": 3, "enemies": [{"type":"trustee","at":[3,0]},{"type":"ox","at":[2,0]}]},
+    {"round": 5, "enemies": [{"type":"latchkeeper","at":[0,5]},{"type":"latchkeeper","at":[6,5]},{"type":"ram","at":[3,0]}]}
+   ],
+   "marks": [
+    {"type":"post","at":[1,6],"blocks":true},
+    {"type":"post","at":[5,4],"blocks":true},
+    {"type":"post","at":[1,3],"blocks":true},
+    {"type":"post","at":[4,1],"blocks":true}
+   ],
+   "objective": "posts"
+  },
+  {
+   "id": "the-open-gate", "n": 6, "name": "The Open Gate",
+   "terrain": [
+    ".......",
+    ".B...B.",
+    ".......",
+    ".......",
+    "~##.##~",
+    ".......",
+    ".C...C.",
+    ".......",
+    "......."
+   ],
+   "squad": {"fixed": ["boxer"], "choose": 3, "start": [[3,5],[1,7],[5,7],[3,7]]},
+   "light": {"start": 3, "most": 6},
+   "enemies": [
+    {"type":"ox","at":[3,3]},
+    {"type":"latchkeeper","at":[1,3]},
+    {"type":"latchkeeper","at":[5,3]},
+    {"type":"crier","at":[4,2]}
+   ],
+   "waves": [
+    {"round": 2, "enemies": [{"type":"trustee","at":[2,0]},{"type":"latchkeeper","at":[4,0]}]},
+    {"round": 4, "enemies": [{"type":"ram","at":[1,0]},{"type":"crier","at":[5,0]}]}
+   ],
+   "marks": [
+    {"type":"gate","at":[3,4],"blocks":true,"wall":true},
+    {"type":"winch","at":[2,2]}
+   ],
+   "winchTurns": 3,
+   "objective": "gate"
+  },
+  {
+   "id": "the-last-furrow", "n": 7, "name": "The Last Furrow",
+   "terrain": [
+    ".......",
+    ".......",
+    ".......",
+    ".B...B.",
+    ".......",
+    ".......",
+    ".......",
+    ".#...#.",
+    ".......",
+    ".......",
+    ".......",
+    ".......",
+    "......."
+   ],
+   "squad": {"fixed": ["boxer"], "choose": 3, "start": [[2,8],[4,8],[3,8]]},
+   "light": {"start": 4, "most": 6},
+   "enemies": [
+    {"type":"tractor","at":[1,4]},
+    {"type":"tractor","at":[5,4]},
+    {"type":"ox","at":[3,5]},
+    {"type":"ram","at":[2,4]},
+    {"type":"latchkeeper","at":[4,4]},
+    {"type":"trustee","at":[3,4]}
+   ],
+   "waves": [
+    {"round": 2, "enemies": [{"type":"navvy","at":[1,0]},{"type":"navvy","at":[5,0]},{"type":"chainman","at":[2,0]}]},
+    {"round": 3, "enemies": [{"type":"ram","at":[0,6]},{"type":"latchkeeper","at":[6,6]}]},
+    {"round": 4, "enemies": [{"type":"tractor","at":[4,0]},{"type":"chainman","at":[2,0]}]}
+   ],
+   "marks": [
+    {"type":"mill","at":[3,1],"blocks":true},
+    {"type":"main","at":[3,7],"blocks":true},
+    {"type":"main","at":[1,5],"blocks":true},
+    {"type":"main","at":[5,5],"blocks":true},
+    {"type":"main","at":[3,3],"blocks":true},
+    {"type":"machine","at":[3,11]}
+   ],
+   "machineRounds": 5, "machineGrit": 12, "machineStrain": 0,
+   "objective": "mains"
+  },
+  {
+   "id": "the-farmhouse", "n": 8, "name": "The Farmhouse",
+   "terrain": [
+    ".......",
+    ".B...B.",
+    ".......",
+    "..CC...",
+    ".......",
+    ".#...#.",
+    ".......",
+    ".......",
+    "##...##"
+   ],
+   "squad": {"fixed": ["tallow", "boxer"], "choose": 2, "start": [[2,8],[3,7],[4,8],[3,8]]},
+   "light": {"start": 3, "most": 6},
+   "enemies": [
+    {"type":"gilt","at":[2,2]},
+    {"type":"slate","at":[4,2]},
+    {"type":"trustee","at":[3,4]},
+    {"type":"latchkeeper","at":[1,4]},
+    {"type":"latchkeeper","at":[5,4]}
+   ],
+   "waves": [
+    {"round": 3, "enemies": [{"type":"trustee","at":[0,0]},{"type":"navvy","at":[6,0]}]},
+    {"round": 5, "enemies": [{"type":"clerk","at":[6,0]},{"type":"navvy","at":[0,0]}]}
+   ],
+   "marks": [
+    {"type":"skull","at":[3,0],"blocks":true}
+   ],
+   "props": {"C": "Table", "B": "Sofa"},
+   "sharedNerve": 30,
+   "pages": 7,
+   "objective": "masters"
+  }
+ ]
+}
