@@ -3,6 +3,7 @@
 import { cellAt, colRow, distance } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { active } from '../battle/units.js';
+import { CAMP_INTRO } from './intros-2.js';
 
 const terrain = readPlan(`
   . B . . . B .
@@ -89,15 +90,7 @@ export const COMPANY_CAMP = {
       ['Hit hard or not at all.', 'A man who runs from one hit goes home quietly. One who stays will shout.'],
     ],
     cast: ['pockets', 'tallow', 'nettle', 'hasp'], castAfter: ['pockets', 'tallow', 'gilt', 'hasp'],
-    before: [
-      'A ditch, with a view of the camp. Hasp, the ferret, is already in it. Nobody saw him arrive.',
-      ['Hasp', 'Good evening. Miss Gilt thought you might like some company. In case of doors.'],
-      ['Pockets', 'I\'ve never needed help with a door in my life.'],
-      ['Hasp', 'No, sir. I expect that\'s why she thought of it.'],
-      ['Tallow', 'Four things, then out. Nobody plays the hero.'],
-      ['Nettle', 'What if there\'s a really good opportunity to play the hero?'],
-      ['Tallow', 'Nettle.'],
-    ],
+    before: CAMP_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Pockets', 'Stay out of the lamps. Walk where it\'s rude to walk.'] },
       { on: (e, s) => e.type === 'run' && !s.goal.alarm, say: ['Navvy', 'I\'m not even going to ask. Good night.'] },

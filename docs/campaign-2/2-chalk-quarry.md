@@ -32,14 +32,32 @@
 
 ## Scene 1: before the battle
 
-*The quarry floor. The whole farm has been cutting stone in turns, and the stacks are perfectly square. Boxer is up on the rim, where he has been standing guard since Sunday.*
+An acted scene, in `src/missions/intros-2.js`. Boxer has not slept for four nights and will not admit it. The Blaster is only a voice from the rim.
 
-- **Quill:** Have you been up there all night? Again?
-- **Boxer:** They sleep better if somebody's standing up.
+*The chalk quarry. Every stack is perfectly square.*
+
+- **Tallow:** Have you been stood there all night? Again?
+- **Boxer:** No.
+- **Nettle:** There's a cobweb on you.
+- **Boxer:** *(quietly)* It's new.
+- **Nettle:** It's got a spider!
 - **Tallow:** That's four nights. I counted.
-- **Boxer:** Is the stone straight?
-- **Quill:** To within half a millimetre. Boxer, go to bed.
-- **Blaster:** *(from the rim)* MORNING ALL! QUARRY'S SHUTTING! MIND YOUR HEADS!
+- **Boxer:** *(quietly)* They sleep better if somebody's standing up.
+- **Tallow:** *(quietly)* And who stands up for you?
+- **Boxer:** *(quietly)* That's a good question. I'll just have a think about...
+- **Nettle:** *(whispering)* Has he... is he asleep?
+- **Boxer:** *(quietly)* No.
+- **Quill:** *(whispering)* His eyes are shut.
+- **Boxer:** *(quietly)* I'm resting them. One at a time.
+- **Boxer:** *(quietly)* Is the stone straight?
+- **Quill:** *(quietly)* To within half a millimetre. It's the best stone I ever saw. Go to bed, Boxer.
+- **Tallow:** *(whispering)* Shh. Nobody make a sound. Let him have one quiet minute–
+- **A man on the rim:** *(shouting)* MORNING ALL! QUARRY'S SHUTTING! MIND YOUR HEADS!
+- **Boxer:** I'm up.
+- **Nettle:** He's got a box. It says DANGER. He's whistling.
+- **Quill:** *(shouting)* He is going to blow up my stacks! They're SQUARE!
+- **Tallow:** If you see a fuse, pull it. If you can't reach it, run. Keep one stack standing.
+- **Boxer:** And then bed.
 
 ## In the battle
 

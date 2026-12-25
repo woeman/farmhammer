@@ -46,14 +46,27 @@ When the bell tolls, downed heroes stand up with 4 Grit and the others recover 4
 
 ## Scene 1: before the battle
 
-*Dawn. Every animal is on the wall, looking the same way. Four straight lines of black smoke, and a sound like slow drums.*
+An acted scene, in `src/missions/intros-2.js`. Everyone starts with their back to the player, looking at the smoke. They turn round one by one, and Boxer last. The drumbeat goes on under all of it.
+
+*Dawn, in hard frost. Four straight lines of smoke.*
 
 - **Clarion:** They're in STEP. I didn't know you could teach a kettle to march.
+- **Nettle:** It's four kettles. We've done a kettle. We did one last week.
 - **Quill:** Each one is the weight of the barn. They'll go through the mill and not notice.
-- **Gilt:** Then this is what the bell is for. I'd hoped we'd have longer.
-- **Tallow:** Boxer. You don't have to.
-- **Boxer:** It's all right. I've been down to see it. It knows my name now.
+- **Nettle:** *(quietly)* Four big kettles.
+- **Clarion:** I could shout at them.
+- **Quill:** They haven't any ears.
+- **Clarion:** That's never stopped Nettle.
+- **Augusta Gilt:** *(quietly)* Then somebody ought to say it. This is what the bell is for.
+- **Tallow:** *(quietly)* Boxer. You don't have to.
+- **Boxer:** It's all right. I've been down to see it.
+- **Boxer:** *(quietly)* It knows my name now.
 - **Nettle:** That is not as comforting as you think it is.
+- **Boxer:** I told it yours, too.
+- **Nettle:** *(shouting)* WHY?
+- **Boxer:** *(quietly)* It asked who my friends were.
+- **Quill:** They can't be frightened. So we break them, or we slow them until it rings.
+- **Tallow:** We'll make it a short one, then. Get him home for his dinner.
 
 ## In the battle
 
