@@ -1,6 +1,8 @@
 // The flat parts of the screen: tags over heads, the Light, the order card and its buttons.
 import { LEVERS, STRAIN_CHOKE, STRAIN_SAFE, driver } from '../battle/machine.js';
 import { active, guardOf, hooks, sheet, sideOf, strideOf } from '../battle/rules.js';
+import { wornBy } from '../battle/grafts.js';
+import { ROSTER } from '../battle/roster.js';
 import { sound } from './sound.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -154,10 +156,12 @@ export function createHud() {
     unit(unit, extra = '', state = null) {
       const s = sheet(unit), stat = (label, value) => el('span', {}, `${label} `, el('b', {}, String(value)));
       const about = s.trait ? el('p', { className: 'sum' }, el('b', {}, `${s.trait[0]}: `), s.trait[1]) : null;
+      const grafts = extra ? [] : wornBy(unit.kind, state?.farm?.grafts);
       $('#card').replaceChildren(
         el('div', { className: 'head' }, el('h2', {}, s.name), el('span', { className: 'role' }, s.role)),
         el('div', { className: 'stats' }, stat(healthWord(unit), unit.hp), stat('Power', s.power), stat('Guard', guardOf(unit)), stat('Stride', state ? strideOf(state, unit) : s.stride), stat('Reach', s.near ? `${s.near} to ${s.reach}` : s.reach)),
         extra ? el('p', { className: 'sum' }, extra) : about,
+        ...(grafts.length ? [el('p', { className: 'sum' }, el('b', {}, 'Wears: '), grafts.map((g) => g.name).join(', '))] : []),
       );
     },
     /** A forecast: one strong line, then the reasons. */
@@ -176,7 +180,7 @@ export function createHud() {
     /** `graft` is one the squad found by winning here for the first time. */
     end(state, words = {}, graft = null) {
       $('#end-graft').hidden = !graft;
-      if (graft) $('#end-graft').replaceChildren(el('b', {}, `New graft: ${graft.name}`), ` ${graft.text}`);
+      if (graft) $('#end-graft').replaceChildren(el('b', {}, `New graft for ${ROSTER[graft.hero].name}: ${graft.name}`), ` ${graft.text}`);
       const heroes = active(state, 'fold').length, won = state.over === 'won';
       const [title, text] = won ? words.won ?? ['It is ours', ''] : words.lost?.[state.why] ?? words.lost?.[''] ?? ['Back to the barn', 'The squad is bruised, not beaten. Try again.'];
       $('#end-title').textContent = title;

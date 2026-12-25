@@ -2,8 +2,19 @@
 import { ROSTER } from './roster.js';
 
 const { nettle, tallow, marrow, pockets } = ROSTER;
-/** By mission: { name, hero, slot, text, fit }. `fit` lies over the hero's entry in roster.js. */
+/**
+ * By mission: { name, hero, slot, text, fit, swap }. `fit` lies over the hero's entry in roster.js, and its
+ * `signature` only needs the parts that change. `swap` changes a few words of the signature's text, for a hero
+ * with two grafts on one signature: [what it says, what it says now].
+ */
 export const GRAFTS = {
+  'falling-iron': { name: 'Lambing Lamp', hero: 'tallow', slot: 'heart', text: 'Warm Light recovers 5 Grit, up from 4.', fit: { warms: 5 }, swap: ['4 Grit', '5 Grit'] },
+  'tool-yard': { name: 'Drover\'s Knee', hero: 'nettle', slot: 'limb', text: 'Nettle\'s Stride is 5, up from 4.', fit: { stride: 5 } },
+  'market-wagon': { name: 'Hinge Wrist', hero: 'boxer', slot: 'limb', text: 'Boxer\'s hits ignore 1 Guard.', fit: { pries: 1 } },
+  gatehouse: { name: 'Weathercock Eye', hero: 'quill', slot: 'sense', text: 'Quill\'s Reach is 5, up from 4.', fit: { reach: 5 } },
+  'threshing-floor': { name: 'Cellar Ear', hero: 'pockets', slot: 'sense', text: 'Shots at Pockets from more than 1 hex away do 1 less.', fit: { hears: 1 } },
+  'the-bell': { name: 'Bell Throat', hero: 'clarion', slot: 'heart', text: 'First Light reaches 4 hexes, up from 3.', fit: { carries: 4 }, swap: ['within 3 hexes', 'within 4 hexes'] },
+  'the-deed': { name: 'Banked Furnace', hero: 'boxer', slot: 'heart', text: 'Lean on Me costs 1 Light, down from 2.', fit: { signature: { cost: 1 } } },
   'stakes-in-the-hill': { name: 'Shepherd\'s Glass', hero: 'tallow', slot: 'sense', text: 'Tallow\'s Reach is 3, up from 2.', fit: { reach: 3 } },
   'chalk-quarry': { name: 'Quarry Shoes', hero: 'marrow', slot: 'limb', text: 'Marrow\'s Stride is 3, up from 2.', fit: { stride: 3 } },
   'timber-road': { name: 'Carter\'s Bell', hero: 'nettle', slot: 'heart', text: 'Headlong pushes 3 hexes, up from 2.', fit: { shove: 3, signature: { ...nettle.signature, text: nettle.signature.text.replace('push 2 hexes', 'push 3 hexes') } } },
@@ -20,6 +31,16 @@ export const GRAFTS = {
 /** What each hero wears: hero -> fit. `worn` is a mission's own changes, such as Boxer starting tired. */
 export function fitsFrom(won = [], worn = {}) {
   const fits = structuredClone(worn);
-  for (const id of won) { const graft = GRAFTS[id]; if (graft) fits[graft.hero] = { ...fits[graft.hero], ...graft.fit }; }
+  const found = won.map((id) => GRAFTS[id]).filter(Boolean);
+  const lay = (hero, fit) => {
+    const { signature } = { ...ROSTER[hero], ...fits[hero] };
+    fits[hero] = { ...fits[hero], ...fit, ...(fit.signature && { signature: { ...signature, ...fit.signature } }) };
+  };
+  for (const { hero, fit } of found) lay(hero, fit);
+  // Words last, so that it doesn't matter which graft was found first.
+  for (const { hero, swap } of found) if (swap) lay(hero, { signature: { text: (fits[hero].signature ?? ROSTER[hero].signature).text.replace(...swap) } });
   return fits;
 }
+
+/** The grafts a hero wears, out of the missions won: [{ name, slot, text, ... }]. */
+export const wornBy = (hero, won = []) => won.map((id) => GRAFTS[id]).filter((graft) => graft?.hero === hero);

@@ -1,11 +1,14 @@
 // Plays the battle by itself, many times, to check the balance:
-//   node tools/autoplay.js [battles] [mission] [heroes,with,commas] [share|store] [round to ring in]
+//   node tools/autoplay.js [battles] [mission] [heroes,with,commas] [share|store] [round to ring in] [earned|none]
+// The squad wears the grafts that earlier missions give, as a real player's would, unless you say `none`.
 import { pathToFileURL } from 'node:url';
 import { DIRECTIONS, around, distance } from '../src/battle/hex.js';
 import { LEVERS, STRAIN_CHOKE, STRAIN_SAFE, canPull, canRing, driveLine, driver, stillHere } from '../src/battle/machine.js';
 import { nextHumanAction } from '../src/battle/ai.js';
 import { MISSIONS, startWith } from '../src/battle/missions.js';
 import { act, active, approachMachine, canAttack, canDream, canOpenStore, createBattle, find, hooks, inBlast, jobsFor, movesFor, sheet, signatureCells, terrainAt } from '../src/battle/rules.js';
+import { CAMPAIGNS } from '../src/campaign/missions.js';
+import { GRAFTS } from '../src/battle/grafts.js';
 import { JOBS, LAMPLIGHT } from '../src/missions/company-camp.js';
 import { FINDS } from '../src/missions/count.js';
 import { next } from '../src/missions/low-road.js';
@@ -158,6 +161,12 @@ function pulls(state) {
   return out;
 }
 
+/** The grafts a player has when they first reach a mission. */
+export function graftsBefore(mission) {
+  const order = CAMPAIGNS.flatMap((c) => c.missions.map((m) => m.id));
+  return order.slice(0, order.indexOf(mission)).filter((id) => GRAFTS[id]);
+}
+
 /** The animals' next orders: a list of actions for one hero or one lever, or the end of the turn. */
 export function decide(state, random, { care = 0.3, slip = 3, signatures = true, ring = 5 } = {}) {
   if (canRing(state) && state.round >= ring) return [{ type: 'ring' }];
@@ -204,7 +213,7 @@ export function squadsFor(id) {
 export const hopeless = (id) => squadsFor(id).filter((heroes) => ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].some((seed) => playBattle(seed, { mission: id, heroes, care: 0.6, slip: 2, ring: 3 + (seed % 3) }).result === 'won'));
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const battles = Number(process.argv[2] ?? 100), mission = process.argv[3] ?? 'tool-yard', heroes = (process.argv[4] || null)?.split(',') ?? null, farm = { plan: process.argv[5] ?? 'share' }, ring = Number(process.argv[6] ?? 5);
+  const battles = Number(process.argv[2] ?? 100), mission = process.argv[3] ?? 'tool-yard', heroes = process.argv[4] ? process.argv[4].split(',') : null, farm = { plan: process.argv[5] || 'share', grafts: process.argv[7] === 'none' ? [] : graftsBefore(mission) }, ring = Number(process.argv[6] ?? 5);
   if (!MISSIONS[mission]) throw new Error(`Choose a mission: ${Object.keys(MISSIONS).join(', ')}`);
   const players = {
     'careful, uses signatures': { care: 0.6, slip: 2 },

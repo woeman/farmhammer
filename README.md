@@ -38,7 +38,7 @@ The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill agains
 - Tallow can use Warm Light on herself. Two barricades can stand at once.
 - The edge of the board counts as something that blocks Nettle's push.
 
-`node tools/autoplay.js [battles] [mission] [heroes,with,commas]` plays a mission many times and prints how often the squad wins.
+`node tools/autoplay.js [battles] [mission] [heroes,with,commas]` plays a mission many times and prints how often the squad wins. The squad wears the grafts it would have by then. The top of the file lists the other choices, such as playing without them.
 
 ## The missions
 
@@ -61,7 +61,7 @@ Campaign 2's battles follow `docs/campaign-2/`. What is new in them:
 - **The bell rope** in Ring It Yourself is the player's: `bell.rope` in a mission is the first round it can be pulled, and `rest` is Boxer's Grit for each round he slept.
 - **A sleeping camp** has `quiet(state)`, which hides the danger marks, and `careful(state)`, which warns before a turn that would wake everyone.
 - **Scenes** can be functions of how the battle went, and can hold `{ choose, options }` for the player to answer. `epilogue` can be a list of scenes in other places. `{ walk: true }` in it plays The Walk, from `src/ui/walk.js`.
-- **Grafts** come from the first win of each mission and change one hero's numbers. They are listed in `src/battle/grafts.js`.
+- **Grafts** come from the first win of most missions, and change one hero's numbers. They are listed in `src/battle/grafts.js`, and nothing else needs a list: the map, the squad screen and the end of a battle all read that one. What a player has is worked out from their wins, so an old save has its grafts too.
 
 ## The Bell, and the Thunderplough
 
