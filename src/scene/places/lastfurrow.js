@@ -4,7 +4,7 @@ import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { ground, ploughed } from '../pasture.js';
 import { Pile, backdrop } from '../yard.js';
-import { banner, front, rib, sentinel, stack } from './gothic.js';
+import { banner, front, rib, sentinel, stack, strew } from './gothic.js';
 import { pickFrom, tufts } from './pieces.js';
 import { setUp } from './setting.js';
 
@@ -32,6 +32,7 @@ export function buildLastFurrow(kit) {
   // Everything the farm ever was stands round this field: ribs down both sides, and the great door at the top of it, with the sky torn open above.
   front(pile, 0, -13, { wide: 8.4, high: 11, door: true });
   for (const s of [-1, 1]) { for (const [z, high] of [[-5, 8.4], [0, 7.4], [5, 8.4], [10, 7.4]]) rib(pile, s * 9.2, z, s, { high }); sentinel(pile, s * 6.6, -9.6, { turn: -s * 0.3, k: 1.1 }); banner(pile, between, s * 5.2, -11, 6.4, { long: 3.4 }); stack(pile, s * 11.4, -11, 9); }
+  strew(pile, [['church', -10.4, -6, 0.6, 1.25], ['tower', 11, -7, -0.5, 1.2], ['graves', -5.6, -1.4, 0.4], ['graves', 5.8, -1.8, -0.4], ['stook', -4.8, 2, 0.4], ['stook', 5, 2.3, 1.2]]);
   const floor = setUp(kit, root, pile, between, {
     floor: { terrain: [], land: { is: 'grass', colors: ['#1f1e24', '#38352f'] }, tile: { is: 'grass', colors: ['#33362e', '#58553a'] }, other: { is: 'earth', colors: ['#2a1812', '#5c3a22'] }, cover: ploughed, joint: 0.95, frames: 0.45, wet: 0.4, veins: 2, outside: 0.8,
       windows: [[0, -12, 1.9, 10]], windowColors: ['#ff8a40', '#ffb04a'], places: { other: [[0, -11.6, 2.2, 2.6, 1]], dark: [[-8.6, 2, 1.4, 13, 0.55], [8.6, 2, 1.4, 13, 0.55]] } },
@@ -41,6 +42,7 @@ export function buildLastFurrow(kit) {
   return {
     root,
     lights: { shed: new Vector3(top.x, 3, top.z + 1.8), lamps: [new Vector3(-6.5, 3, 5), new Vector3(6.5, 3, 11)], colors: ['#cfe0ff', '#cfe0ff', '#ffb35c'] },
+    wild: { herd: ['cow', 'sheep', 'sheep', 'pig', 'goose', 'hen', 'hen'], birds: { kind: 'rooks', count: 18 } },
     wayOut: [[0, -8.8], [0.6, -14], [-3, -26], [-8, -42]],
     ...ground(kit, root, floor, THAW),
     air: { sky: ['#080616', '#30204c', '#a0402c'], clouds: 1, rift: 1, stars: 0.8, moon: ['#b0a8f0', 2.7], rim: ['#ff8a4c', 2.6], fill: ['#565a88', '#382a22', 1], fog: '#22182c', finish: { haze: 1.4, light: 1.35, contrast: 1.22, color: 1.05, shade: '#07040c', glow: 0.85 } },

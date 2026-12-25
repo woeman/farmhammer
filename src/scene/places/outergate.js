@@ -4,7 +4,7 @@ import { cellAt, colRow, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { THE_OPEN_GATE } from '../../missions/the-open-gate.js';
 import { Pile, backdrop } from '../yard.js';
-import { banner, front, main, sentinel, spire } from './gothic.js';
+import { banner, front, main, sentinel, spire, strew } from './gothic.js';
 import { FLOOR, bale, hedge, lamp, pickFrom, stones, tufts, wall } from './pieces.js';
 import { setUp } from './setting.js';
 
@@ -36,6 +36,7 @@ export function buildOuterGate(kit) {
   // They have lit the old gatehouse up like a shop. It was never meant to be white.
   front(pile, gate.x, -11.2, { wide: 7.4, high: 9.4, door: true, light: 'cold' });
   for (const s of [-1, 1]) { spire(pile, gate.x + s * 8.4, gate.z - 0.4, 9.4, { wide: 1.8, light: 'cold' }); sentinel(pile, s * 6.4, -9, { turn: -s * 0.3, light: 'cold' }); banner(pile, between, gate.x + s * 6.7, gate.z + 1.1, 4.8, { color: '#2c3346', long: 2.6 }); main(pile, s * 9.2, 2.6, s * 9.2, 12, { light: 'cold' }); }
+  strew(pile, [['crypt', -7, -2.4, 0.6], ['graves', 6.4, -1.6, -0.4], ['graves', -4.5, 2.6, 0.4, 0.95], ['pot', 4.4, 2.1], ['stook', 5.5, 3.1, 1], ['tower', 11, -8, -0.5, 1.15]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: { is: 'grass', colors: ['#1f2a30', '#38423e'] }, tile: { is: 'slabs', colors: ['#3a3e4a', '#62646a'] }, other: { is: 'earth', colors: ['#30271f', '#594a3a'] }, cover: (cell, kind, col, row) => (row < 4 && kind !== 'rough' ? 'tile' : kind === 'rough' || Math.abs(spot(cell).x - gate.x) < 1.8 ? 'other' : 'land'), joint: 0.95, frames: 0.5, seal: 0.35, wet: 0.7, water: 0.2, outside: 0.75,
       windows: [[gate.x, -10.4, 1.8, 8]], windowColors: ['#a4c0ff', '#ffb060'],
@@ -47,6 +48,7 @@ export function buildOuterGate(kit) {
     root,
     lights: { shed: new Vector3(gate.x, 2.8, gate.z + 1.8), lamps: [new Vector3(-6.9, 3.4, -5.2), new Vector3(7, 3.4, -3.4)] },
     exits: [{ cell: cellAt(1, 0), points: [[spot(1).x, -8.4], [-5, -13], [-9, -22]] }, { cell: cellAt(5, 0), points: [[spot(5).x, -8.4], [5, -13], [7, -24]] }],
+    wild: { herd: ['sheep', 'sheep', 'sheep', 'goose', 'goose', 'hen'], birds: { kind: 'rooks', count: 14 } },
     wayOut: [[0, -8.4], [0, -13], [1, -24]],
     air: { sky: ['#070d1c', '#25304e', '#8a4c48'], clouds: 1, stars: 0.5, moon: ['#a4c0f8', 2.8], rim: ['#ff8f5c', 2.1], fill: ['#56709e', '#30281f', 1], fog: '#1a2236', finish: { haze: 1.4, light: 1.35, contrast: 1.2, color: 1.02, shade: '#04060c', glow: 0.8 } },
     // Clarion brings the sun up exactly on time.

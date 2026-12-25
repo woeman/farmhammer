@@ -4,7 +4,7 @@ import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { THE_LAMP_ROUND } from '../../missions/lamp-round.js';
 import { Pile, backdrop } from '../yard.js';
-import { chain, front, main, sentinel, spire } from './gothic.js';
+import { chain, front, main, sentinel, spire, strew } from './gothic.js';
 import { FLOOR, pickFrom, stones, wall } from './pieces.js';
 import { setUp } from './setting.js';
 
@@ -33,6 +33,7 @@ export function buildLowerYard(kit) {
   // The stables were the crypt once. The church they belonged to still stands over the roof, dark, with somebody's cold light in it.
   front(pile, 0.4, -12.6, { wide: 8, high: 11, light: 'cold' });
   for (const s of [-1, 1]) { sentinel(pile, s * 7.4, -5.8, { turn: -s * 0.7, k: 0.85 }); chain(pile, [s * 7.2, 4.6, -7.2], [s * 1.4, 5.4, -9], { sag: 1.3, link: 0.34 }); spire(pile, s * 8.7, 5.6, 7.4, { wide: 1.3, light: 'cold' }); main(pile, s * 8.7, -5, s * 8.7, 4.4, { light: 'cold' }); }
+  strew(pile, [['well', -4.3, 2.3, 0.3], ['stook', 4.6, 1.9, 0.5], ['stook', 5.5, 2.9, 1.4], ['crates', 2.2, 2.9, 0.7], ['lantern', -2.2, 3, 2.3, 0.85], ['trough', 0.2, 2.2, 1.5]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: { is: 'snow', colors: ['#1f2636', '#3c475c'] }, tile: { is: 'slabs', colors: ['#333848', '#5a5f6e'] }, other: { is: 'snow', colors: ['#444f66', '#6d7a92'] }, cover: (cell, kind) => (kind === 'rough' ? 'land' : 'tile'), joint: 0.95, frames: 0.6, seal: 0.35, wet: 0.85, water: 0.15, glitter: 0.8, outside: 0.7,
       windows: exitsAt.map((x) => [x, -7.6, 0.55, 3.4]), windowColors: ['#ffb04a', '#ffb04a'],
@@ -46,6 +47,7 @@ export function buildLowerYard(kit) {
     lights: { shed: new Vector3(x, 2.4, -6.6), lamps: [new Vector3(spot(cellAt(1, 3)).x, 1.6, spot(cellAt(1, 3)).z), new Vector3(spot(cellAt(5, 3)).x, 1.6, spot(cellAt(5, 3)).z)] },
     // Everyone goes home by a stable door.
     exits: [0, 1, 3, 5, 6].map((col) => ({ cell: cellAt(col, 0), points: [[spot(col).x, -7.2], [spot(col).x, -8.6], [spot(col).x, -10.4]] })),
+    wild: { herd: ['pig', 'pig', 'hen', 'hen', 'rooster', 'sheep'], birds: { kind: 'rooks', count: 12 } },
     wayOut: [[x, -7.2], [x, -10.4]],
     air: { sky: ['#03060f', '#0f1c38', '#28365c'], clouds: 1, rift: 0.4, stars: 1, moon: ['#93b6ff', 3], rim: ['#8fb4ff', 1.9], fill: ['#4a66a4', '#2e3040', 0.95], fog: '#0c152a', finish: { haze: 1.5, light: 1.35, contrast: 1.2, color: 1, shade: '#02040a', glow: 0.8 } },
     // As they wake, the yard warms up.

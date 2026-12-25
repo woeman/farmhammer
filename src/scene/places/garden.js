@@ -3,7 +3,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry
 import { cellAt, colRow, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { THE_DEED } from '../../missions/the-deed.js';
-import { banner, main, sentinel, spire } from './gothic.js';
+import { banner, main, sentinel, spire, strew } from './gothic.js';
 import { FLOOR, hedge, pickFrom, risers, stones, tufts, wall } from './pieces.js';
 import { setUp } from './setting.js';
 import { Pile, backdrop } from '../yard.js';
@@ -45,6 +45,7 @@ export function buildGarden(kit, { snow = false } = {}) {
   stones(pile, between, 6.7, -5.2, { count: 5, size: [0.1, 0.24] });
   // The Thrales liked to be looked at: pipes from the old mains up both sides of the house, and stone beasts made to bow to it.
   for (const s of [-1, 1]) { spire(pile, middle + s * 6.4, -10.6, 11, { wide: 1.7 }); sentinel(pile, s * 6.9, -5.6, { turn: -s * 0.8, k: 0.8, horns: false }); main(pile, s * 9.2, -9, s * 9.2, 9, { r: 0.45, y: 0.6 }); banner(pile, between, middle + s * 4.3, -8.2, 6.4, { long: 3.4 }); }
+  strew(pile, [['well', -4.3, 2.2, 0.4], ['tracery', -8.6, -1, 1, 0.8], ['tracery', 8.8, -1.4, -1, 0.8], ['rootree', 5.4, 3, 0.5, 0.55], ['graves', -8.4, 1, 0.8, 0.8]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: snow ? 'snow' : { is: 'grass', colors: ['#1f3324', '#3d5230'] }, tile: snow ? { is: 'snow', colors: ['#566074', '#8590a4'] } : { is: 'grass', colors: ['#35502f', '#587040'] }, other: { is: 'gravel', colors: snow ? ['#6d7280', '#8f94a0'] : ['#7a6a58', '#a08c70'] },
       cover: (cell, kind, col, row) => (col === 3 && row > 1 && kind === 'open' ? 'other' : 'tile'), joint: 0.9, frames: 0.35, wet: 0.35, glitter: snow ? 1 : 0, dapple: snow ? 0 : 0.5, windows: snow ? [[middle, -6.2, 1.4, 6]] : [], windowColors: ['#ffa552', '#ffa552'],
@@ -57,6 +58,7 @@ export function buildGarden(kit, { snow = false } = {}) {
     root,
     lights: { sun: snow ? [9, 12, 8] : [8, 11, -13], shed: new Vector3(middle, 2.6, -5.6), lamps: [new Vector3(-4.6, 2.6, -6.2), new Vector3(4, 2.6, -6.2)] },
     // Over the garden wall. The last `beyond` points are on the far side of it.
+    wild: { herd: ['goose', 'goose', 'goose', 'hen', 'hen', 'dog'], birds: { kind: 'doves', count: 12 } },
     exits: [{ cell: cellAt(6, 4), points: [[6.5, wallAt], [7.8, wallAt, 1.3], [9, wallAt - 0.4], [16, wallAt - 3], [34, wallAt - 12]] }],
     beyond: 4,
     air: snow ? { sky: ['#1a2440', '#5a6484', '#d8a088'], clouds: 1, stars: 0, moon: ['#b8c8f0', 2.3], rim: ['#ffb070', 2.2], fill: ['#7f90bc', '#5a5a6c', 0.95], fog: '#525c78', finish: { haze: 1.3, light: 1.2, contrast: 1.18, color: 1.05, shade: '#04060e', glow: 0.7 } }

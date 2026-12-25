@@ -4,7 +4,7 @@ import { colRow, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { GATEHOUSE } from '../../missions/gatehouse.js';
 import { Pile, backdrop } from '../yard.js';
-import { banner, front, main, sentinel, spire, stack } from './gothic.js';
+import { banner, front, main, sentinel, spire, stack, strew } from './gothic.js';
 import { FLOOR, bale, basket, hedge, risers, stones, tomb, tufts, wall, wheel } from './pieces.js';
 import { setUp } from './setting.js';
 
@@ -30,6 +30,7 @@ export function buildGate(kit) {
   for (const s of [-1, 1]) { spire(pile, s * 8.6, gateZ - 0.2, 9.5, { wide: 1.9 }); banner(pile, between, s * 6.9, gateZ + 1.1, 4.8, { long: 2.6 }); stack(pile, s * 11, 5, 8); sentinel(pile, s * 6.6, -9.4, { turn: -s * 0.25, k: 1.05 }); main(pile, s * 9.3, -13, s * 9.3, gateZ - 1.6, { r: 0.5, y: 0.7 }); }
   front(pile, 0.4, -11.4, { wide: 7, high: 8.8, door: true });
   const verge = (cell) => colRow(cell)[1] < 4;
+  strew(pile, [['pot', -4.2, 2.1], ['crates', 4.6, 1.9, 0.4], ['lantern', -2.4, 2.8, 2.4, 0.85], ['stook', 5.2, 3.1, 1], ['tower', -11, -7, 0.5, 1.15], ['graves', 6.6, -1.6, -0.4]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: { is: 'grass', colors: ['#222b26', '#3a4430'] }, tile: { is: 'slabs', colors: ['#45444c', '#6b6564'] }, other: { is: 'earth', colors: ['#40322a', '#63503c'] }, cover: (cell, kind, col) => (kind === 'rough' ? 'other' : !verge(cell) ? 'tile' : Math.abs(col - 3) < 2 ? 'other' : 'land'), joint: 0.95, frames: 0.55, seal: 0.5, wet: 0.6, water: 0.2, outside: 0.75,
       places: { other: [[0, -11, 3, 5, 1]], water: [[-1.6, 5.6, 1, 0.7, 0.6], [2.2, 3.4, 0.9, 0.7, 0.6], [0.6, -4.6, 0.8, 1.2, 0.6], [1, 9.4, 3.4, 1.4, 1]], dark: [[0, gateZ, 9, 1.4, 0.55], [-8.2, 4, 1.4, 6, 0.6], [8.2, 4, 1.4, 6, 0.6]] } },
@@ -39,6 +40,7 @@ export function buildGate(kit) {
   return {
     root,
     lights: { shed: new Vector3(0, 3, 6.6), lamps: [new Vector3(-6.9, 3.4, 3.4), new Vector3(7, 3.4, 3.4)] },
+    wild: { herd: ['sheep', 'sheep', 'sheep', 'dog', 'hen', 'hen'], birds: { kind: 'rooks', count: 14, perch: [[4.6, 1.5, 9], [-2.4, 2.6, 9.8]] } },
     wayOut: [[0, -8.4], [0, -13], [1, -24], [4, -40]],
     air: { sky: ['#060a1c', '#1c2a58', '#8a4a34'], clouds: 1, rift: 0.8, stars: 0.6, moon: ['#93b0ff', 3.6], rim: ['#ff9a45', 1.8], fill: ['#5a72b8', '#3a2a22', 1], fog: '#141c38', finish: { haze: 1.4, light: 1.35, contrast: 1.2, color: 1.05, shade: '#04060e', glow: 0.75 } },
     // Dawn comes up a little with each round, and all at once when they win.

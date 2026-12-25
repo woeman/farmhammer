@@ -35,6 +35,7 @@ export function buildField(kit) {
   main(pile, -15, -10.6, -3.2, -10.2); main(pile, 4.2, -10.2, 16, -10.8);
   sentinel(pile, -4.6, -10.4, { turn: 0.3, k: 0.85 }); sentinel(pile, 5.2, -10.4, { turn: -0.3, k: 0.85 });
   wreckage(pile, between, -7.6, 3.6); wreckage(pile, between, 8.2, -1.4);
+  pile.relic('hangtree', -5.4, 0, -9.7, 0.5, 0.8).relic('tower', 11, 0, -15, -0.5, 1.2).relic('graves', -3.2, 0, 9.4, 0.3, 1.1).relic('graves', 4.6, 0, 9.8, -0.4, 0.9).relic('scarecrow', 5.3, 0, -7.9, -0.2, 1.1).relic('rootree', -7.6, 0, 9.6, 1, 0.8);
   for (let i = 0; i < 60; i++) {
     const side = between(0, 1) < 0.5 ? -1 : 1, x = side * between(6.7, 11), z = between(-9, 10);
     tufts(pile, between, x, z, { count: 3, y: 0, tall: 0.5 });
@@ -51,6 +52,7 @@ export function buildField(kit) {
   return {
     root,
     lights: { shed: new Vector3(0, 4.2, 9.6), lamps: [new Vector3(-6.9, 3.4, -7.6), new Vector3(7, 3.4, 5.6)] },
+    wild: { keep: [[-2, -12, 2.8, -7.6], [-5.4, 7.8, 5.4, 10]], herd: ['sheep', 'sheep', 'sheep', 'hen', 'hen', 'rooster', 'pig'], birds: { kind: 'rooks', count: 14, perch: [[-5.4, 4.6, -9.3], [5.3, 2.5, -7.9], [-3.2, 2.3, 9.4], [-4.4, 1.7, -8.6]] } },
     wayOut: [[1.5, -8.4], [1.1, -13], [-3, -24], [-9, -40]],
     air: { sky: ['#040a14', '#12302e', '#6a4422'], clouds: 1, rift: 0.7, stars: 0.6, moon: ['#9fdcd0', 3.9], rim: ['#ffa04e', 1.5], fill: ['#4f8a88', '#2a2a1a', 1], fog: '#0f2222', finish: { haze: 1.5, light: 1.4, contrast: 1.2, color: 1.05, shade: '#02080a', glow: 0.75 } },
   };

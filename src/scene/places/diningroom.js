@@ -39,6 +39,7 @@ export function buildDiningRoom(kit) {
     root,
     lights: { shed: new Vector3(hearth.x, 1.6, hearth.z + 1.2), lamps: [new Vector3(-0.2, 2.6, spot(cellAt(3, 3)).z), new Vector3(5.8, 2.4, 4.6)], colors: ['#cfe0ff', '#e4ecff', '#ffb35c'] },
     exits: [{ cell: cellAt(3, 8), points: [[door.x, 7.6], [door.x, 10], [door.x + 2, 18]] }, { cell: cellAt(0, 0), points: [[-6.8, -6.2], [-9, -6.4], [-14, -9]] }, { cell: cellAt(6, 0), points: [[6.6, -6.2], [9, -6.4], [14, -9]] }],
+    wild: { herd: ['hen', 'hen', 'hen', 'goose'], keep: [[-5.4, 7.6, 5.4, 9.6]], birds: { kind: 'bats', count: 8, over: [0, 6, -4, 4.5] } },
     wayOut: [[door.x, 7.6], [door.x, 18]],
     air: { sky: ['#0a0e20', '#262a44', '#6a4048'], stars: 0.2, clouds: 1, moon: ['#b4c6ff', 2.7], rim: ['#b9cbff', 2], fill: ['#6878ac', '#40281e', 1], fog: '#0c0e1a', finish: { haze: 1.2, light: 1.35, contrast: 1.2, color: 1.04, shade: '#04040a', glow: 0.8 } },
     // Sunrise comes through the windows as the pages go by, and all at once when it is over.

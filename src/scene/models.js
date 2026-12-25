@@ -3,7 +3,7 @@ import { Box3, Group, GLTFLoader, MeshoptDecoder, TextureLoader, cloneSkinned } 
 import { FIGURE } from './actors.js';
 
 const NAMES = ['boxer', 'engine', 'shed', 'skull', 'props', 'chapel', 'cast/tallow', 'cast/nettle', 'cast/quill', 'cast/hand', 'cast/gateman', 'cast/foreman'];
-/** Models that only some missions use. They are fetched when one of those begins. */
+/** Models that only some missions use. All of them use the relics and the herd as well. They are fetched when one of those begins. */
 const EXTRA = {
   'long-barn': ['livestock', 'cast/gilt', 'cast/straw', 'cast/tallstraw'],
   'falling-iron': ['cast/gilt', 'cast/fowler'],
@@ -93,6 +93,8 @@ export async function loadModels(onProgress) {
     return holder;
   };
   /** Fetches the models a mission needs beyond the usual ones. */
-  const loadFor = (mission) => Promise.all((isNight(mission) ? facesIn(mission).filter((kind) => kind !== 'boxer').map((kind) => `cast/${FIGURE[kind] ?? kind}`) : EXTRA[mission] ?? []).map(fetchModel));
-  return { getModel, getFigure, getPiece, loadFor };
+  const loadFor = (mission) => Promise.all(['relics', 'herd', ...(isNight(mission) ? facesIn(mission).filter((kind) => kind !== 'boxer').map((kind) => `cast/${FIGURE[kind] ?? kind}`) : EXTRA[mission] ?? [])].map(fetchModel));
+  /** Whether a file has been fetched yet. */
+  const has = (file) => Boolean(scenes[file]);
+  return { getModel, getFigure, getPiece, has, loadFor };
 }

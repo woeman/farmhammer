@@ -4,7 +4,7 @@ import { spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { LONG_BARN } from '../../missions/long-barn.js';
 import { Pile, backdrop } from '../yard.js';
-import { front, rib, sentinel } from './gothic.js';
+import { front, rib, sentinel, strew } from './gothic.js';
 import { FLOOR, bale, pickFrom, risers, tomb, tufts, wall } from './pieces.js';
 import { setUp } from './setting.js';
 
@@ -37,6 +37,7 @@ export function buildBarn(kit, { awake = false } = {}) {
   if (awake) roof(pile);
   if (awake) for (const z of [-7, -3.4, 0.2]) for (const s of [-1, 1]) pile.lamps.push([spot(3).x + s * 3.1, 4.1, z]);
   const x = spot(3).x;
+  strew(pile, [['stook', -4.7, 1.9, 0.4], ['stook', 4.9, 2.2, -0.5, 1.1], ['lantern', 3.3, 2.6, 0.6, 0.8], ['crates', -3, 2.7, 0.7], ...(awake ? [] : [['trough', 0.2, 2.4, 1.5]]), ['stook', -5.6, -1.2, 1], ['stook', 5.6, -1.4, 2]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: { is: 'earth', colors: ['#2a2320', '#3d342c'] }, tile: { is: 'slabs', colors: ['#4d463e', '#756a58'] }, other: 'straw', cover: (cell, kind, col, row) => (kind === 'open' && (cell * 7) % 5 === 1 && row < 8 ? 'other' : 'tile'), joint: 0.9, frames: 0.75, seal: 1, wet: 0.2,
       windows: [[x, -8.6, 1.5, 11], [x - 2.85, -8.6, 0.4, 5], [x + 2.85, -8.6, 0.4, 5]], windowColors: ['#ff9d45', '#ffc27a'], places: { other: [[-6.6, -6, 2, 3, 1], [6.6, -6, 2, 3, 1], [-6.8, 6, 1.6, 3, 1]], dark: [[-8, 0, 1.6, 9, 0.7], [8, 0, 1.6, 9, 0.7]] } },
@@ -47,6 +48,7 @@ export function buildBarn(kit, { awake = false } = {}) {
   return {
     root,
     lights: { shed: new Vector3(spot(3).x, 3, -7), lamps: [new Vector3(-6.2, 3, 3), new Vector3(6.2, 3, -2)] },
+    wild: { herd: ['hen', 'hen', 'hen', 'rooster', 'calf', 'goose'], birds: { kind: 'bats', count: 9, over: [0, 6, -4, 5] } },
     wayOut: [[1.5, -8.4], [1.1, -13], [-3, -24], [-9, -40]],
     air: awake ? { finish: { haze: 1.1, light: 1.3, contrast: 1.12, color: 1.05, shade: '#0a0406', glow: 0.7 }, sky: ['#0c1222', '#1c2033', '#3a2a2a'], stars: 0.6, moon: ['#ffcf96', 2.6], rim: ['#ffad5c', 2.6], fill: ['#8f8494', '#5a4028', 1.3], fog: '#2a2028' } : { sky: ['#120d1e', '#3b2436', '#b0602c'], clouds: 1, rift: 1, moon: ['#a99bd0', 2.1], rim: ['#ff9a45', 3], fill: ['#6e6488', '#4a3020', 0.85], fog: '#2c1c24', finish: { haze: 1.5, light: 1.3, contrast: 1.22, color: 1.06, shade: '#0a040c', glow: 0.8 } },
     // The dream grows warmer with every light he reaches.
