@@ -14,7 +14,7 @@ Status: draft for Will's review. The story, maps and numbers are proposals until
 | 4 | [Market Wagon](4-market-wagon.md) | Sixth day, morning | Boxer and 2 picks, then Pockets | Pull the wagon apart | A moving target |
 | 5 | [The Gatehouse](5-gatehouse.md) | That night, to dawn | 3 picks, then Clarion | Hold for 7 rounds | Defence, waves |
 | 6 | [Under the Threshing Floor](6-threshing-floor.md) | Seventh day | Boxer and 2 picks, then Marrow | Dig it out | Two fronts |
-| 7 | [The Bell](7-the-bell.md) | Eighth night | Boxer and 3 picks | Break Thrale's army | The Thunderplough |
+| 7 | [The Bell](7-the-bell.md) | Eighth night | Boxer, Tallow, Nettle, Quill | Break Thrale's army | The Thunderplough |
 | 8 | [The Deed](8-the-deed.md) | Ninth morning | Tallow and 3 picks, no Boxer | Make Thrale run | A boss, and life without Boxer |
 
 Map positions, starting enemies and waves are in [`maps.json`](maps.json), so the game can load the same data these pages describe. `node docs/campaign-1/draw-maps.mjs` redraws the pictures after a change.
@@ -153,12 +153,13 @@ A throwaway simulation played each battle with every squad the player could pick
 | 4 Market Wagon | 99% | 98% | 0.7 | 5 |
 | 5 The Gatehouse | 99% | 99% | 0.8 | 7 |
 | 6 Under the Threshing Floor | 100% | 99% | 0.4 | 8 |
-| 7 The Bell | 84% | 81% | 0.3 | 5 |
 | 8 The Deed | 81% | 85% | 1.5 | 4 |
+
+Mission 7 now has a real build, in pull request 11, so its row is gone from this table. That build's own test players win it 95% of the time when careful and 73% when average, over 40 battles each. Its numbers are waiting for Will's approval.
 
 What this does and doesn't show:
 
-- **Every mission can be won**, and the two at the end are the hardest, as they should be.
+- **Every mission here can be won**, and the last one is the hardest, as it should be.
 - **Missions 4, 5 and 6 are probably too easy.** The computer never forgets the goal, and a person does. Settle this by playing, and add a Hired Hand to a wave if they feel flat.
 - **The squad matters a lot in mission 8.** With Marrow most squads win nearly every time, because she outranges everyone. The careful player won only 1 battle in 10 with Tallow, Quill, Pockets and Clarion.
 - It leaves out Quill's *Barricade*, the grafts, and the extra goals. Mission 1 was not simulated, because it can't be lost.

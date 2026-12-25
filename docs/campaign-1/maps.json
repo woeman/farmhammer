@@ -366,6 +366,7 @@
    "id": "the-bell",
    "n": 7,
    "name": "The Bell",
+   "source": "Copied from src/battle/bell.js in pull request 11, which wins if the two differ. Rows 11 and 12 are closed until the bell tolls.",
    "terrain": [
     ".......",
     ".B...B.",
@@ -383,53 +384,67 @@
    ],
    "squad": {
     "fixed": [
-     "boxer"
+     "boxer",
+     "tallow",
+     "nettle",
+     "quill"
     ],
-    "choose": 3,
-    "start":[[3,8],[2,9],[4,9],[3,10]]
+    "choose": 0,
+    "start":[[3,9],[3,10],[2,10],[4,10]]
    },
    "enemies": [
-    {"type":"hand","at":[1,3]},
-    {"type":"hand","at":[3,3]},
-    {"type":"hand","at":[5,3]},
-    {"type":"hand","at":[2,4]},
-    {"type":"gateman","at":[3,4]},
-    {"type":"gateman","at":[4,4]},
-    {"type":"fowler","at":[1,2]},
-    {"type":"fowler","at":[5,2]},
-    {"type":"foreman","at":[3,2]}
+    {"type":"hand","at":[1,2]},
+    {"type":"hand","at":[3,1]},
+    {"type":"hand","at":[5,2]},
+    {"type":"hand","at":[2,2]},
+    {"type":"gateman","at":[3,2]},
+    {"type":"gateman","at":[4,2]},
+    {"type":"fowler","at":[1,0]},
+    {"type":"fowler","at":[5,0]},
+    {"type":"foreman","at":[3,0]}
    ],
    "waves": [
     {
      "round": 3,
      "enemies": [
-      {"type":"hand","at":[1,0]},
-      {"type":"hand","at":[3,0]},
-      {"type":"hand","at":[5,0]},
-      {"type":"gateman","at":[2,0]}
+      {"type":"hand","at":[1,2]},
+      {"type":"hand","at":[3,2]},
+      {"type":"hand","at":[5,2]},
+      {"type":"gateman","at":[2,2]},
+      {"type":"fowler","at":[4,2]},
+      {"type":"hand","at":[0,6]},
+      {"type":"hand","at":[6,6]}
      ]
     },
     {
      "round": 4,
      "enemies": [
-      {"type":"hand","at":[2,0]},
-      {"type":"hand","at":[4,0]},
-      {"type":"fowler","at":[3,0]}
+      {"type":"hand","at":[0,8]},
+      {"type":"hand","at":[6,8]},
+      {"type":"hand","at":[0,6]},
+      {"type":"gateman","at":[6,6]},
+      {"type":"fowler","at":[3,3]},
+      {"type":"fowler","at":[3,4]}
      ]
     },
     {
      "round": 5,
      "enemies": [
-      {"type":"hand","at":[2,0]},
-      {"type":"gateman","at":[3,0]},
-      {"type":"foreman","at":[4,0]}
+      {"type":"hand","at":[0,7]},
+      {"type":"gateman","at":[6,7]},
+      {"type":"hand","at":[6,9]},
+      {"type":"hand","at":[0,9]},
+      {"type":"foreman","at":[3,4]},
+      {"type":"gateman","at":[0,5]}
      ]
     }
    ],
    "marks": [
     {"type":"machine","at":[3,11]}
    ],
+   "closedRows": [11,12],
    "bellAfterRound": 3,
+   "bellEarliestRound": 2,
    "machineRounds": 4,
    "mayRemain": 3,
    "objective": "bell"
