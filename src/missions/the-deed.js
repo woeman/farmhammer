@@ -4,6 +4,7 @@ import { cellAt } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { active, sheet } from '../battle/units.js';
 import { canAttack } from '../battle/rules.js';
+import { DEED_INTRO, DEED_PROLOGUE } from './intros-1.js';
 
 const terrain = readPlan(`
   # # . ^ . # #
@@ -77,21 +78,8 @@ export const THE_DEED = {
     cast: ['tallow', 'nettle', 'quill', 'marrow', 'thrale'],
     stand: [[3, 8], [3, 6], [4, 7], [2, 7], [3, 1]],
     castAfter: ['tallow', 'nettle', 'quill', 'pockets'],
-    prologue: {
-      place: 'barn-awake', cast: ['boxer', 'tallow'], stand: [[4, 8], [5, 7]], lying: ['boxer'],
-      scene: [
-        'The barn. Boxer is lying down, which nobody has seen before. Tallow is tying the lantern to her harness.',
-        ['Boxer', 'I\'ll be up in a minute.'],
-        ['Tallow', 'You\'ll be up on Thursday.'],
-        ['Boxer', 'Who\'ll stand at the front?'],
-        ['Tallow', 'We\'ll take turns. It turns out there\'s a lot of front. We never noticed.'],
-        ['Boxer', 'Don\'t be hard on him. He\'ll be frightened.'],
-      ],
-    },
-    before: [
-      'The farmhouse garden. Chairs and clocks in crates. Thrale stands on the porch in his best coat, with a rolled deed in his fist.',
-      ['Squire Thrale', 'Not one step further! I have it in writing!'],
-    ],
+    prologue: DEED_PROLOGUE,
+    before: DEED_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Squire Thrale', 'Four hundred acres and all fixtures! You are FIXTURES!'] },
       { on: (e) => e.type === 'start', say: ['Marrow', 'Say that again, but closer.'] },

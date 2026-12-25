@@ -53,15 +53,29 @@ The levers, Strain and chains follow section 7 of the bible, with two costs chan
 
 ## Scene 1: before the battle
 
-*The pasture. The whole far hedge is lanterns. Behind the squad, the farm is awake and nobody is speaking.*
+An acted scene, in `src/missions/intros-1.js`. The squad looks out at the lanterns, then turns to the player. The noise stops for Boxer and Tallow in the middle.
 
-- **Clarion:** I make it twenty-eight. I would like to make it fewer.
-- **Pockets:** He's sold the silver. He's sold the CHAIRS. He's standing up to eat.
-- **Tallow:** Boxer. You went down to it again last night.
-- **Boxer:** I tried the harness. It fits.
-- **Tallow:** Did it wake?
-- **Boxer:** No. I don't think it wakes for one.
-- **Nettle:** Then we do it the usual way. Shoulder to shoulder. Come on, big lad.
+*The long pasture. The whole far hedge is lanterns.*
+
+- **Clarion:** *(shouting)* BEHOLD! A sea of lanterns!
+- **Clarion:** A tide of iron! A... how many is it?
+- **Quill:** Twenty-eight.
+- **Clarion:** *(quietly)* I would like to make it fewer.
+- **Pockets:** He's sold the silver to pay them. He's sold the chairs. He's standing up to eat.
+- **Nettle:** Good. I hope it's soup.
+- **Tallow:** *(quietly)* Boxer. You went down to it again last night.
+- **Boxer:** *(quietly)* I tried the harness.
+- **Tallow:** *(quietly)* And?
+- **Boxer:** *(quietly)* It fits.
+- **Tallow:** *(quietly)* You should have said.
+- **Boxer:** *(quietly)* You were counting. You'd got to sixty. I didn't want to spoil it.
+- **Nettle:** Are you two being sad? There are twenty-eight men over there!
+- **Clarion:** Perhaps a speech. I have one prepared. It begins with my childh–
+- **Nettle:** *(shouting)* NO!
+- **Nettle:** Stand close. Hit whatever's nearest. Nobody goes home in a cart. There. Speech.
+- **Clarion:** *(quietly)* ... That was actually quite good.
+- **Quill:** *(quietly)* And if it isn't enough?
+- **Boxer:** Then we hold on a bit longer.
 
 ## In the battle
 

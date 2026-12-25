@@ -4,6 +4,7 @@
 import { COLS, cellAt, distance, within } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { active, find } from '../battle/units.js';
+import { LONG_BARN_INTRO } from './intros-1.js';
 
 const terrain = readPlan(`
   # # . ^ . # #
@@ -128,20 +129,7 @@ export const LONG_BARN = {
     ],
     cast: ['boxer', 'tallow', 'nettle', 'quill'],
     castAfter: ['boxer', 'tallow', 'nettle', 'gilt'],
-    before: [
-      'The long barn, late. Rain on the roof. Every animal on the farm is here. Boxer stands at the back, so as not to block anyone\'s view. His right arm hangs useless.',
-      ['Old Major', 'Come in where you can hear. I\'ve one story left and not much wind to tell it.'],
-      ['Old Major', 'I was born in this barn. So was the debt on it. Only one of us was ever fed properly.'],
-      ['Nettle', 'Is this the story?'],
-      ['Old Major', 'This is me getting comfortable, Nettle.'],
-      ['Old Major', 'Last night I got up and walked out, and there was no wall. No hedge. No far side.'],
-      ['Old Major', 'Just a field, resting, under a harvest moon. Nobody had asked it for anything in years.'],
-      ['Old Major', 'And it was listening.'],
-      ['Quill', 'What did it say?'],
-      ['Old Major', 'Not a word. That\'s how I knew it wasn\'t selling something.'],
-      ['Boxer', 'Where is it?'],
-      ['Old Major', 'Shut your eyes, lad. Walk until you can\'t smell the rain.'],
-    ],
+    before: LONG_BARN_INTRO,
     lines: [
       { on: (e) => e.type === 'step' && e.step === 1, say: ['Old Major', 'That\'s it. One foot, then the other. You\'ve done it all your life.'] },
       { on: (e) => e.type === 'step' && e.step === 1, say: ['Old Major', 'There\'s always something in the way. Look close. It\'s only straw.'] },

@@ -25,19 +25,37 @@ They are made of straw and nothing else, so there is nobody in them to frighten.
 
 ## Scene 1: before the battle
 
-*The long barn, late. Rain on the roof. Every animal on the farm is here. Old Major lies on clean straw, and Boxer stands at the back so as not to block anyone's view. His right arm hangs strapped and useless.*
+An acted scene, in `src/missions/intros-1.js`. Old Major is where the camera is, so the player sees the barn from where he lies. Everyone looks at him, and nobody lets him finish. The barn has a low beam, and Boxer finds it.
 
-- **Old Major:** Come in where you can hear. I've one story left and not much wind to tell it.
+*The long barn, late. Rain on the roof.*
+
+- **Old Major:** *(quietly)* Come in where you can hear. I've one story left, and not much wind to tell it.
+- **Boxer:** *(quietly)* Sorry. That was the beam.
+- **Nettle:** That was your head.
+- **Boxer:** *(quietly)* Sorry, beam.
 - **Old Major:** I was born in this barn. So was the debt on it. Only one of us was ever fed properly.
 - **Nettle:** Is this the story?
 - **Old Major:** This is me getting comfortable, Nettle.
-- **Old Major:** Last night I got up and walked out, and there was no wall. No hedge. No far side.
-- **Old Major:** Just a field, resting, under a harvest moon. Nobody had asked it for anything in years.
-- **Old Major:** And it was listening.
-- **Quill:** What did it say?
+- **Quill:** How long is it? Approximately?
+- **Old Major:** Longer every time somebody asks.
+- **Tallow:** Hush, all of you. Sixty-two under one roof, and nobody talking. Let me enjoy it.
+- **Nettle:** I'm not talking! Who's talking? Quill's the one who–
+- **Tallow:** Sixty-two.
+- **Old Major:** *(quietly)* Last night I got up and walked out, and there was no wall. No hedge. No far side.
+- **Old Major:** *(quietly)* Just a field, resting, under a harvest moon. Nobody had asked it for anything in years.
+- **Nettle:** *(whispering)* What was there to eat?
+- **Tallow:** *(whispering)* Nettle.
+- **Nettle:** *(whispering)* It's a field! It's a fair question!
+- **Old Major:** *(quietly)* And it was listening.
+- **Quill:** *(whispering)* What did it say?
 - **Old Major:** Not a word. That's how I knew it wasn't selling something.
 - **Boxer:** Where is it?
-- **Old Major:** Shut your eyes, lad. Walk until you can't smell the rain.
+- **Old Major:** *(quietly)* There's my lad. Right at the back, where he thought nobody would see him.
+- **Old Major:** *(quietly)* Shut your eyes, Boxer. Walk until you can't smell the rain.
+- **Boxer:** *(whispering)* I can smell something else.
+- **Nettle:** *(whispering)* That's Quill.
+- **Quill:** *(shouting)* I BEG YOUR PARDON?
+- **Old Major:** *(quietly)* Keep walking, lad. Quickly.
 
 ## In the battle
 

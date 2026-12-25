@@ -9,6 +9,8 @@ const VOICES = {
   pockets: { pitch: 560, wave: 'triangle', mouth: [1300, 2700], long: 0.07 },
   clarion: { pitch: 330, wave: 'sawtooth', mouth: [900, 2300], long: 0.14 },
   marrow: { pitch: 96, wave: 'sawtooth', mouth: [300, 720], long: 0.24, level: 1.2 },
+  major: { pitch: 98, wave: 'sawtooth', mouth: [420, 980], bleat: [6, 0.18], long: 0.16 },
+  thrale: { pitch: 205, wave: 'square', mouth: [600, 1500], bleat: [9, 0.2], long: 0.12, level: 0.8 },
   hasp: { pitch: 440, wave: 'triangle', mouth: [1100, 2400], long: 0.08 },
   foreman: { pitch: 118, wave: 'square', mouth: [440, 1050], long: 0.12, level: 0.75 },
   hand: { pitch: 162, wave: 'square', mouth: [560, 1250], long: 0.1, level: 0.7 },

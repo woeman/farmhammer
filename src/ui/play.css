@@ -8,7 +8,8 @@
 #play-on { position: absolute; left: 50%; bottom: calc(var(--b) + 12px); min-width: 150px; transform: translateX(-50%); animation: say 0.3s ease-out; }
 #play:has(#play-on:not([hidden])) :is(#play-auto, #play-skip) { display: none; }
 #play-place { position: absolute; left: calc(var(--l) + 18px); top: calc(var(--t) + 16px); max-width: calc(100% - 130px); font: 600 27px/1.05 "Grenze Gotisch", Georgia, serif; color: var(--amber); text-shadow: 0 0 8px #000, 0 2px 4px #000; opacity: 0; transition: opacity 0.5s; }
-#play-place.shown { opacity: 1; }
+#play-place.shown, #play-note.shown { opacity: 1; }
+#play-note { position: absolute; left: 50%; bottom: calc(var(--b) + 78px); width: min(560px, calc(100% - 44px)); transform: translateX(-50%); text-align: center; font-size: 21px; line-height: 1.2; color: #e9dcc0; text-shadow: 0 0 9px #000, 0 0 4px #000, 0 2px 4px #000; opacity: 0; transition: opacity 0.4s; }
 
 .balloon { --paper: #f4ead6; --ink: #2a0a08; --name: #8f2417; position: absolute; left: 0; top: 0; width: max-content; max-width: min(300px, calc(100vw - 28px)); color: var(--ink); font-size: 21px; line-height: 1.16; will-change: transform; }
 .balloon > div { position: relative; isolation: isolate; padding: 9px 15px 11px; animation: pop 0.2s cubic-bezier(0.3, 1.7, 0.6, 1); }

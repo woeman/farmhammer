@@ -3,6 +3,7 @@
 import { cellAt } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { active, find, sideOf, unitAt } from '../battle/units.js';
+import { GATEHOUSE_INTRO } from './intros-1.js';
 
 const terrain = readPlan(`
   . . . . . . .
@@ -62,15 +63,7 @@ export const GATEHOUSE = {
     cast: ['boxer', 'tallow', 'pockets', 'quill'],
     stand: [[3, 6], [3, 8], [4, 8], [3, 7]], // Clear of the two stone posts.
     castAfter: ['boxer', 'tallow', 'clarion', 'gilt'], standAfter: [[3, 6], [2, 7], [4, 7], [3, 8]],
-    before: [
-      'Night. Boxer has pushed the wagon into the gap and is leaning on it. Lanterns are gathering on the road, many more than before.',
-      ['Quill', 'Nineteen of them, by my count. He has hired from two villages.'],
-      ['Pockets', 'On credit. I\'ve seen his books. I\'ve been IN his books. They\'re delicious and very sad.'],
-      ['Tallow', 'What do they do when the sun comes up?'],
-      ['Pockets', 'Paid by the night, aren\'t they? Sun\'s up, they go home.'],
-      ['Tallow', 'Then we don\'t have to beat them. We only have to be here.'],
-      ['A voice in the loft', 'About the sunrise. There\'s something you should know.'],
-    ],
+    before: GATEHOUSE_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Squire Thrale', 'That gate is mine! That wall is mine! That view is mine, and you are in it!'] },
       { on: (e) => e.type === 'join', say: ['Clarion', 'It is I! Clarion! Voice of the morning! I live upstairs.'] },

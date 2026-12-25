@@ -3,6 +3,7 @@
 import { COLS, cellAt } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { find, sideOf, unitAt } from '../battle/units.js';
+import { FALLING_IRON_INTRO } from './intros-1.js';
 
 const terrain = readPlan(`
   . . . . . . .
@@ -93,23 +94,7 @@ export const FALLING_IRON = {
       ['Major\'s Dream', 'costs 5 Light, once a battle. Every ally recovers 3 Grit and every human loses 1 Nerve.'],
     ],
     cast: ['boxer', 'tallow', 'nettle', 'quill', 'gilt'], placeAfter: 'barn-awake',
-    before: [
-      'Dusk in the top field. Boxer has dug the grave with one arm, and it is perfectly square. Nobody knows what to say.',
-      ['Augusta Gilt', 'He was the oldest of us, and he never once told us what to do. I found it very annoying.'],
-      ['Augusta Gilt', 'I\'d give a year\'s dinners to be annoyed by him tomorrow.'],
-      'Under the earth, a light comes on. Boxer kneels and lifts out the skull. Amber burns in its eyes.',
-      ['Nettle', 'Is he... is that him?'],
-      ['Tallow', 'No. That\'s a lamp somebody left on for us.'],
-      'Something falls out of the sky and hits the field like a dropped anvil. Black iron, brass, amber glass. It unfolds beside Boxer and waits, the way a good dog waits.',
-      ['Quill', 'It is approximately the length of your arm, Boxer. It is exactly the length of your arm.'],
-      ['Boxer', 'Does it want something?'],
-      ['Tallow', 'I don\'t know. It doesn\'t say.'],
-      ['Boxer', 'Well. It came all this way.'],
-      'He puts it on. The fingers close one at a time. He bends an old ploughshare round the skull, like a man folding a letter, and hands Tallow a lantern.',
-      ['Tallow', 'More of it\'s coming down. And there are lights in the lane.'],
-      ['Boxer', 'How many?'],
-      ['Tallow', 'Fewer than us. More than two. Come on.'],
-    ],
+    before: FALLING_IRON_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Tallow', 'The skull warms up when we\'re brave. Each round, a little more. Spend it on each other.'] },
       { on: (e) => e.type === 'take' && e.found === 1, say: ['Tallow', 'This one\'s got a hoof like a goat\'s. Oh, she\'ll be unbearable.'] },
