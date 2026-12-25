@@ -533,6 +533,7 @@ const SETS = {
     mill: ['windmill-timber', 3.1, 6000, { turn: 24, is: ([x, y, z]) => !(z > 0.385 && y > 0.5) && !(y < 0.04 && Math.hypot(x, z) > 0.62), top: 1.55 }],
     sails: ['windmill-timber', 3.1, 2600, { turn: 24, is: ([, y, z]) => z > 0.385 && y > 0.5, top: 1.55, hub: [-0.09, 1.227, 0.45] }],
   },
+  chapel: { chapel: ['chapel-ruin', 10, 8000] },
   livestock: { pony: ['horse', 2.05, 6000], hen: ['hen', 0.62, 1500], sheep: ['sheep', 1.15, 2500], pig: ['pig', 0.95, 2200], goose: ['goose', 0.95, 1500] },
   // For The Door, where the whole farm sits in the yard at once: the same animals with far less detail.
   crowd: { hen: ['hen', 0.62, 420], goose: ['goose', 0.95, 480], sheep: ['sheep', 1.15, 850], pig: ['pig', 0.95, 800], dog: ['dog', 1.0, 900], calf: ['cow', 1.15, 950], pony: ['horse', 2.05, 1500] },
@@ -553,7 +554,7 @@ async function buildSet(name) {
     const used = [...new Set(list)], move = new Map(used.map((v, i) => [v, i])), size = tall / (part?.top ?? Math.max(...used.map((i) => points[i].p[1])));
     if (part?.hub) for (const i of used) points[i].p = points[i].p.map((v, k) => v - part.hub[k]);
     const material = doc.createMaterial(key).setRoughnessFactor(source.getRoughnessFactor()).setMetallicFactor(source.getMetallicFactor());
-    for (const [slot, wide] of [['BaseColor', name === 'crowd' ? 256 : ['barn', 'pony', 'mill', 'farmhouse'].includes(key) ? 640 : 384], ['Normal', name === 'crowd' ? 128 : 256], ['MetallicRoughness', 128]]) {
+    for (const [slot, wide] of [['BaseColor', name === 'crowd' ? 256 : ['barn', 'pony', 'mill', 'farmhouse', 'chapel'].includes(key) ? 640 : 384], ['Normal', name === 'crowd' ? 128 : 256], ['MetallicRoughness', 128]]) {
       const texture = source[`get${slot}Texture`]();
       if (texture) material[`set${slot}Texture`](doc.createTexture(slot).setImage(new Uint8Array(await sharp(Buffer.from(texture.getImage())).resize(wide, wide, { fit: 'fill' }).webp({ quality: 76 }).toBuffer())).setMimeType('image/webp'));
     }

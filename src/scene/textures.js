@@ -1,5 +1,5 @@
-// Small surface textures, drawn once at start-up so there is nothing to download.
-import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from '../../vendor/three.js';
+// Small surface textures, drawn once at start-up so there is nothing to download, and the close-up ones that are worth fetching.
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace, TextureLoader } from '../../vendor/three.js';
 import { seeded } from '../battle/random.js';
 
 /** Tiling cloud noise. `stretch` pulls it out along one axis, for wood grain and straw. */
@@ -64,3 +64,17 @@ export const makeTextures = () => ({
   moon: surface(14, 2, 1, 0.62, 1),
   puff: puff(),
 });
+
+/** The close-up surfaces, from tools/make-surfaces.mjs: { cobblesColor, cobblesShape, ... }. */
+export async function loadSurfaces() {
+  const loader = new TextureLoader(), out = {};
+  await Promise.all(['cobbles', 'mud', 'rock'].flatMap((name) => ['Color', 'Shape'].map(async (kind) => {
+    const texture = await loader.loadAsync(`assets/surfaces/${name}-${kind.toLowerCase()}.webp`);
+    texture.wrapS = texture.wrapT = RepeatWrapping;
+    texture.flipY = false;
+    texture.anisotropy = 4;
+    if (kind === 'Color') texture.colorSpace = SRGBColorSpace;
+    out[name + kind] = texture;
+  })));
+  return out;
+}

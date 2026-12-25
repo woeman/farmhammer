@@ -46,6 +46,9 @@ export const EFFECTS = {
   stand: [2.2, 0.75, (m) => { m.add(gust(1.5, (t) => 3800 - 1900 * t, (t) => 0.7 * Math.min(1, t * 30) * Math.exp(-t * 2.6), { q: 0.6 }), 0.1, { gain: 0.7, send: 0.25 }).add(clank(0.38, 1.6), 0, { gain: 0.6, send: 0.3 }).add(thud(42), 0, { gain: 0.9, send: 0.2 }); }],
   choke: [2.6, 0.75, (m) => { [0, 0.24, 0.62, 1.15].forEach((t, i) => m.add(thud(52 - i * 4), t, { gain: 0.9 - i * 0.15, send: 0.2 }).add(gust(0.4, () => 900 - i * 150, (u) => Math.exp(-u * 13)), t, { gain: 0.9 - i * 0.15, send: 0.2 })); m.add(horns(hertz('Eb2'), 0.5, { release: 1.3, blare: 0.6 }), 1.1, { gain: 0.5, send: 0.3 }); m.add(gust(1.4, (t) => 3000 - 1700 * t, (t) => 0.4 * Math.exp(-t * 2.8)), 1.15, { gain: 0.6, send: 0.3 }); }],
   chain: [1.2, 0.6, (m) => { for (let i = 0; i < 9; i++) m.add(clank(1.5 + random() * 0.9, 0.22), i * 0.055 + random() * 0.02, { gain: 0.35, pan: i * 0.1 - 0.4, send: 0.12 }); m.add(clank(0.8, 0.6), 0.55, { gain: 0.6, send: 0.25 }).add(thud(85), 0.55, { gain: 0.5, ...dry }); }],
+  // Blows
+  whoosh: [0.35, 0.3, (m) => m.add(gust(0.3, (t) => 500 + 2600 * Math.sin(Math.min(1, t / 0.24) * Math.PI) ** 2, (t) => Math.sin(Math.min(1, t / 0.28) * Math.PI) ** 2, { q: 1.4 }), 0, { gain: 0.9, ...dry })],
+  crash: [2.4, 0.95, (m) => { m.add(drum({ low: 33, drop: 140, length: 1.9, skin: 1 }), 0, { gain: 1.2, send: 0.35 }).add(crunch(0.6, 520), 0, { gain: 1, send: 0.3 }).add(clank(0.42, 1.9), 0.01, { gain: 0.6, send: 0.4 }).add(bell(hertz('D3'), { ring: 2.2, strike: 0.8 }), 0.02, { gain: 0.35, send: 0.5 }); for (let i = 0; i < 7; i++) m.add(wood(0.4 + random() * 0.6), 0.12 + i * 0.07 + random() * 0.05, { gain: 0.45 * 0.85 ** i, pan: random() - 0.5, send: 0.2 }); }],
 };
 export const renderEffect = ([seconds, , recipe]) => {
   const mix = new Mix(seconds, { room: 1.6 });

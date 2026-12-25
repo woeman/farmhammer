@@ -83,6 +83,17 @@ An endless mode, opened from the title or the list of campaigns, or with `#rota`
 - `src/scene/places/night.js` dresses a map as one of five kinds of ground, in the night's weather. `src/ui/rota.js` is the page, and `src/campaign/rota.js` keeps the results.
 - `node tools/night-watch.js [nights] [first number]` plays whole nights and prints how long three kinds of player last. An average player holds about 4 or 5 hours.
 
+## Making a hit feel heavy
+
+Everything a blow looks and sounds like is in four files, made to be used again for new moves. None of it touches the rules.
+
+- `src/scene/blows.js` has a list of styles, such as `slam`, `butt` and `gun`. `weigh()` works out how big a moment a blow is, `blows.follow()` sends the camera to watch, and `blows.land()` does the flash, splinters, dust, jolt and pause.
+- `src/scene/camerawork.js` moves the camera and holds time still: `cam.shot()`, `cam.knock()`, `cam.freeze()`, `cam.slow()`. A shot always finds its own way back. Nobody who asks their device for less movement gets any of it.
+- `src/scene/effects.js` has the pieces: `flash`, `sparks`, `chips`, `smoke`, `streak`, `crack`, `ring`, `bolt` and `lob`.
+- `src/scene/actors.js` has `BODY`, which is how a body moves for each style, and how people take fright and run.
+
+Heroes' blows bring the camera a little closer, and driving somebody off brings it closer still. Enemies' ordinary blows don't move it, so their turn stays easy to follow. `farmhammer.stage.cam.shot({ x: 0, z: 0, see: 6 })` tries a shot from the browser's console.
+
 ## Layout
 
 | Path | What it holds |
@@ -111,6 +122,16 @@ The look is realistic 3D at night. Boxer, the shed, the skull and the war machin
 `src/scene/actors.js` sets how far each figure strides and swings. `src/scene/models.js` says which files each mission needs, and a test checks that nobody is missing.
 
 The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
+
+### Places in close detail
+
+The Tool Yard is the first battlefield drawn this way, and the others can follow. Its file is `src/scene/places/toolyard.js`, and it uses:
+
+- `src/scene/ground.js`: one floor with cobbles, a worn slab for each hex, mud, puddles that show the sky and the fires, and window light thrown across it. The place says where shade, water and mud lie.
+- `src/scene/weather.js`: rain, mist, fire, embers, shafts of light and halos. Each is one thing to draw.
+- `src/scene/plants.js`: grass, ivy and fallen leaves.
+- `air.clouds`, `air.rift` and `air.finish` in `src/render/lit.js`: the sky, and the contrast and colour of the whole picture. A place that sets none of them looks as it always did.
+- `assets/surfaces/`: pictures of cobbles, mud and rough stone, made from noise by `tools/make-surfaces.mjs`.
 
 ## Speed on phones
 

@@ -1,6 +1,6 @@
 // The long pasture at night, where the Thunderplough wakes. Unlike the yard its ground changes:
 // the board grows when the machine arrives, and the plough leaves a furrow behind it.
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, PlaneGeometry, Vector3 } from '../../vendor/three.js';
+import { BoxGeometry, BufferAttribute, BufferGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, PlaneGeometry, Vector3 } from '../../vendor/three.js';
 import { COLS, spot } from '../battle/hex.js';
 import { seeded } from '../battle/random.js';
 import { FLOOR, Pile, backdrop } from './yard.js';
@@ -85,16 +85,23 @@ function tile(pile, kind, cell, look) {
   if (kind === 'wall' && look.cap) pile.add('soft', new CylinderGeometry(0.5, 0.62, 0.14, 8), look.cap, { at: [x, FLOOR + 1.2, z], scale: [1.35, 1, 0.6] });
 }
 
+/** The side of a box that faces the field, and its underside. There is nothing to see from behind, so the camera can move in through it. */
+function front(...size) {
+  const all = new BoxGeometry(...size).toNonIndexed(), some = new BufferGeometry();
+  for (const [name, { array, itemSize: n }] of Object.entries(all.attributes)) some.setAttribute(name, new BufferAttribute(new Float32Array([...array.slice(18 * n, 24 * n), ...array.slice(30 * n, 36 * n)]), n));
+  return some;
+}
+
 /** The barn's black outline behind the squad, with light in its door. The machine comes out of it. */
 export function barn(pile) {
   const z = 27;
   for (const s of [-1, 1]) {
-    pile.add('far', new BoxGeometry(6, 9, 0.6), '#0c0c14', { at: [s * 6.2, 4.5, z] });
-    pile.add('far', new BoxGeometry(11.5, 0.5, 2), '#14141f', { at: [s * 4.6, 11.6, z], turn: [0, 0, -s * 0.72] });
+    pile.add('far', front(6, 9, 0.6), '#0c0c14', { at: [s * 6.2, 4.5, z] });
+    pile.add('far', front(11.5, 0.5, 2), '#14141f', { at: [s * 4.6, 11.6, z], turn: [0, 0, -s * 0.72] });
   }
-  pile.add('far', new BoxGeometry(6.6, 3, 0.6), '#0c0c14', { at: [0, 9.5, z] });
-  pile.add('far', new BoxGeometry(12, 4, 0.5), '#0c0c14', { at: [0, 11, z + 0.2] });
-  pile.add('glow', new BoxGeometry(6, 7.6, 0.2), '#ffb04a', { at: [0, 3.8, z + 3] });
+  pile.add('far', front(6.6, 3, 0.6), '#0c0c14', { at: [0, 9.5, z] });
+  pile.add('far', front(12, 4, 0.5), '#0c0c14', { at: [0, 11, z + 0.2] });
+  pile.add('glow', front(6, 7.6, 0.2), '#ffb04a', { at: [0, 3.8, z + 3] });
 }
 
 /** Hedges and fences round the field, with the men's lanterns along the far side. */
