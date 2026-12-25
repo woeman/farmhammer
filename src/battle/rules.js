@@ -26,6 +26,8 @@ const WARMTH = 4; // Grit that Warm Light gives back.
 const COVER = 2;
 const BARRICADES = 2;
 const CURDLED = 2; // Stride lost by whoever Marrow's Curdle catches.
+const NOTE_REACH = 5; // How far Clarion's One Long Note carries.
+const FUMBLE = 2; // Power lost by someone holding his trousers up.
 
 function muster(kind, cell, number, worn = null, own = null) {
   const fit = own ? { ...worn, ...own } : worn;
@@ -35,7 +37,7 @@ function muster(kind, cell, number, worn = null, own = null) {
 }
 
 /** What the farm brings to a battle when nobody says: a middling campaign 2. */
-const FARM = { plan: 'share', stone: 2, beams: 4, legs: 2, grafts: [] };
+const FARM = { plan: 'share', stone: 2, beams: 4, legs: 2, grafts: [], tempers: {} };
 
 /** How a battle's Light begins: { light, lightMost, store }. A mission's `light` can be a number, { start, most }, or { plan, lamps, share, store, gives }. */
 function startLight(light, farm) {
@@ -51,13 +53,13 @@ const keeper = (units, light, skull) => (light === null || !skull ? null : (unit
 
 /**
  * Sets up a mission from missions.js. `start` can place other units on its board.
- * `farm` is what earlier missions left: { plan: 'share' | 'store' | null, stone, beams, legs, grafts }.
+ * `farm` is what earlier missions left: { plan: 'share' | 'store' | null, stone, beams, legs, grafts, tempers }.
  */
 export function createBattle(id = 'tool-yard', start = MISSIONS[id].start, farm = null) {
   const { terrain, waves = [], reserves = [], bell = null, goal = null, light = 2, skull = true, lamp, props = [], worn = {}, rules } = MISSIONS[id];
   farm = { ...FARM, ...farm };
   const suit = (part) => (typeof part === 'function' ? part(farm) : part); // Some parts of a mission depend on what the farm has.
-  const fits = fitsFrom(farm.grafts, worn);
+  const fits = fitsFrom(farm.grafts, worn, farm.tempers);
   const count = {};
   const units = start.map(([kind, col, row, own]) => muster(kind, cellAt(col, row), count[kind] = (count[kind] ?? 0) + 1, fits[kind], own));
   const state = { version: SAVE_VERSION, mission: id, round: 1, turn: 'fold', ...startLight(light, farm), farm, dreamed: false, terrain: [...terrain], barricades: [], props: setOut(suit(props), cellAt), charges: [], waves: farm.grafts.length >= SEASONED ? [...waves, ...reserves] : waves, bell: suit(bell), machine: null, lantern: lamp === undefined ? { carrier: keeper(units, light, skull), cell: null } : firstBearer(units, lamp), units, goal: structuredClone(goal), over: null, why: null };
@@ -74,9 +76,14 @@ export const useBoard = (state) => setRows(state.terrain.length / COLS);
 
 /** What makes a mission different from a plain fight. Every hook is optional: see missions.js. */
 export const hooks = (state) => MISSIONS[state.mission].rules ?? {};
-const dawnReach = (unit) => sheet(unit).carries ?? DAWN_REACH;
+const dawnReach = (unit) => (sheet(unit).carries ?? DAWN_REACH) + (sheet(unit).note ? NOTE_REACH - DAWN_REACH : 0);
+const dazzled = (state, unit) => active(state, 'humans').filter((u) => !sheet(u).machine && distance(u.cell, unit.cell) <= dawnReach(unit));
+/** Enemies who can be frightened, on the hexes around this one. */
+const beside = (state, cell) => active(state, 'humans').filter((u) => !sheet(u).machine && distance(u.cell, cell) === 1);
+/** Power, less whatever keeps their hands busy. */
+const powerOf = (unit) => Math.max(0, sheet(unit).power - (unit.fumbles ? FUMBLE : 0));
 export const guardOf = (unit) => (unit.bare ? 0 : sheet(unit).guard);
-export const strideOf = (state, unit) => Math.max(1, sheet(unit).stride - (unit.hitched ? HITCH : 0) - (unit.slow ? CURDLED : 0) - (hooks(state).burden?.(state, unit) ?? 0));
+export const strideOf = (state, unit) => (unit.stuck ? 0 : Math.max(1, sheet(unit).stride - (unit.hitched ? HITCH : 0) - (unit.slow ? CURDLED : 0) - (hooks(state).burden?.(state, unit) ?? 0)));
 
 export function terrainAt(state, cell) {
   return isUnderMachine(state, cell) ? 'machine' : hooks(state).inTheWay?.(state).includes(cell) ? 'wagon' : state.barricades.includes(cell) ? 'barricade' : propAt(state, cell) ? 'prop' : state.terrain[cell];
@@ -178,6 +185,7 @@ export function damage(state, unit, target, { bonus = null } = {}) {
   }
   if (terrainAt(state, unit.cell) === 'step' && terrainAt(state, target.cell) !== 'step') add('High ground', 1);
   if (sideOf(unit) === 'humans' && target.marked) add('Marked', 1);
+  if (unit.fumbles) add('One hand busy', -FUMBLE);
   if (bonus) add(...bonus);
   const trench = sideOf(target) === 'fold' && terrainAt(state, target.cell) === 'trench' && distance(unit.cell, target.cell) > 1;
   if (trench) add('Trench', -COVER); else if (!sheet(unit).sharp && sight(state, unit.cell, target.cell, sheet(unit).lobs).cover) add('Cover', -COVER);
@@ -196,19 +204,21 @@ export function steady(state, unit) {
   return inCharge(unit) || Boolean(sheet(unit).unmoved) || active(state, 'humans').some((u) => inCharge(u) && distance(u.cell, unit.cell) === 1);
 }
 
-/** Nettle's charge at a target: where she stops and where the target is shoved, or null. */
+/** Nettle's charge at a target: where she stops, where the target is shoved and which enemy that knocks into, or null. */
 export function charge(state, unit, target) {
   for (const direction of DIRECTIONS) {
     const path = [unit.cell];
     for (let at = step(unit.cell, direction); at !== null && path.length <= 5; at = step(at, direction)) {
       if (at === target.cell) {
-        const push = [at];
+        const push = [at], moves = !sheet(target).machine && !sheet(target).yoked;
         let blocked = false;
         while (push.length <= (sheet(unit).shove ?? 2) && !blocked) {
           const next = step(push.at(-1), direction);
-          if (isFree(state, next) && !sheet(target).machine && !sheet(target).yoked) push.push(next); else blocked = true;
+          if (isFree(state, next) && moves) push.push(next); else blocked = true;
         }
-        return { path, push, blocked };
+        // Whoever the target is knocked into, for a hero who plays skittles.
+        const past = blocked && moves ? step(push.at(-1), direction) : null, into = past === null ? null : unitAt(state, past);
+        return { path, push, blocked, into: into && sideOf(into) === 'humans' ? into : null };
       }
       if (!isFree(state, at)) break;
       path.push(at);
@@ -222,9 +232,13 @@ export function signatureCells(state, unit) {
   const { signature } = sheet(unit);
   if (!signature || unit.acted || unit.out || state.light < signature.cost) return [];
   if (signature.id === 'lean') return [unit.cell];
-  if (signature.id === 'warm') return active(state, 'fold').filter((u) => distance(u.cell, unit.cell) <= (sheet(unit).warmth ?? 2) && u.hp < sheet(u).hp).map((u) => u.cell);
+  if (signature.id === 'warm') return active(state, 'fold').filter((u) => distance(u.cell, unit.cell) <= (sheet(unit).warmth ?? 2) && (u.hp < sheet(u).hp || (sheet(unit).glares && beside(state, u.cell).length))).map((u) => u.cell);
   if (signature.id === 'braces') return active(state, 'humans').filter((u) => canAttack(state, unit, u)).map((u) => u.cell);
-  if (signature.id === 'dawn') return active(state, 'humans').some((u) => !sheet(u).machine && distance(u.cell, unit.cell) <= dawnReach(unit)) ? [unit.cell] : [];
+  if (signature.id === 'dawn') {
+    const lit = dazzled(state, unit);
+    if (sheet(unit).note) return lit.map((u) => u.cell);
+    return lit.length ? [unit.cell] : [];
+  }
   if (signature.id === 'curdle') return within(unit.cell, sheet(unit).reach).filter((cell) => canHit(state, unit, unit.cell, cell) && terrainAt(state, cell) !== 'wall' && terrainAt(state, cell) !== 'dark' && curdled(state, cell).length);
   if (signature.id === 'headlong') return active(state, 'humans').filter((u) => charge(state, unit, u)).map((u) => u.cell);
   return within(unit.cell, 3).filter((cell) => isFree(state, cell) && state.lantern.cell !== cell);
@@ -244,6 +258,13 @@ export const canOpenStore = (state) => state.turn === 'fold' && !state.over && s
 
 /** Where a blaster could set a charge down from `from`. */
 export const layCells = (state, unit, from = unit.cell) => (sheet(unit).lays ? chargeCells(state, from, (c) => standable(state, c), unit.id) : []);
+
+/** Where Quill's second barricade goes: beside the first, no nearer to her, and as near the enemy as it can be. Null when there is no room. */
+function fenceCell(state, unit, cell) {
+  const foes = active(state, 'humans'), near = (c) => Math.min(...foes.map((u) => distance(u.cell, c)));
+  const free = around(cell).filter((c) => isFree(state, c) && state.lantern.cell !== c && distance(c, unit.cell) >= distance(cell, unit.cell));
+  return free.sort((a, b) => distance(a, unit.cell) - distance(b, unit.cell) || near(a) - near(b))[0] ?? null;
+}
 
 /** Every human that Curdle would catch if it landed on this hex. */
 const curdled = (state, cell) => active(state, 'humans').filter((u) => distance(u.cell, cell) <= 1);
@@ -270,7 +291,7 @@ export function danger(state, hero, cells) {
   const found = new Map(cells.map((cell) => [cell, { count: 0, hurt: 0, marks: 0 }]));
   for (const human of active(state, 'humans')) {
     const reach = threat(without, human);
-    for (const [cell, sum] of found) if (reach.has(cell)) { sum.count++; if (sheet(human).marks) sum.marks++; sum.hurt += Math.max(1, sheet(human).power - guard); }
+    for (const [cell, sum] of found) if (reach.has(cell)) { sum.count++; if (sheet(human).marks) sum.marks++; sum.hurt += Math.max(1, powerOf(human) - guard); }
   }
   return new Map([...found].map(([cell, { count, hurt, marks }]) => {
     const blast = inBlast(state, cell), due = hooks(state).blast?.(state, cell) ?? 0, marked = marks || hero.marked ? count - (hero.marked ? 0 : 1) : 0;
@@ -387,7 +408,7 @@ function change(before, name, doing, action = { type: name }) {
   /** Someone new steps onto the board, on this hex or the nearest free one. */
   function join(kind, cell, { ready: fresh = true } = {}) {
     const human = ROSTER[kind].side === 'humans';
-    const unit = muster(kind, nearestFree(state, cell, new Set(own.inTheWay?.(state))), human ? state.units.filter((u) => u.kind === kind).length + 1 : 1, human ? null : fitsFrom(state.farm?.grafts, MISSIONS[state.mission].worn)[kind]);
+    const unit = muster(kind, nearestFree(state, cell, new Set(own.inTheWay?.(state))), human ? state.units.filter((u) => u.kind === kind).length + 1 : 1, human ? null : fitsFrom(state.farm?.grafts, MISSIONS[state.mission].worn, state.farm?.tempers)[kind]);
     unit.acted = !fresh;
     state.units.push(unit);
     return unit;
@@ -402,6 +423,19 @@ function change(before, name, doing, action = { type: name }) {
     hero.cell = to;
     say('push', { unit: hero.id, path, blocked: false });
     pickUp(hero);
+  }
+
+  /** Throws everyone around the middle of a Curdle outwards. Whoever could be moved but has no room is hit harder. */
+  function splash(middle, caught, hits) {
+    const thrown = [];
+    for (const hit of hits) {
+      const { unit } = hit, direction = DIRECTIONS.find((d) => step(middle, d) === unit.cell);
+      if (direction === undefined || sheet(unit).machine || sheet(unit).yoked) continue;
+      const to = step(unit.cell, direction), room = isFree(state, to);
+      thrown.push({ unit: unit.id, path: room ? [unit.cell, to] : [unit.cell], blocked: !room });
+      if (room) unit.cell = to; else hit.amount++;
+    }
+    if (thrown.length) say('splash', { cell: middle, thrown });
   }
 
   /** Makes room on a hex: whoever or whatever is there goes to the nearest free one. */
@@ -430,6 +464,7 @@ function change(before, name, doing, action = { type: name }) {
     state.round++;
     for (const u of state.units) {
       u.braced = u.moved = u.acted = false;
+      delete u.pushesBack; delete u.stuck; delete u.fumbles;
       delete u.marked; delete u.struck; delete u.slow; delete u.lit;
     }
     say('turn', { side: 'fold', round: state.round });
@@ -458,7 +493,7 @@ function change(before, name, doing, action = { type: name }) {
     attack() {
       const unit = ready(), target = find(state, action.target);
       must(target && canAttack(state, unit, target), 'cannot reach that target');
-      const { total, parts } = damage(state, unit, target);
+      const { total, parts } = damage(state, unit, target), close = distance(unit.cell, target.cell) === 1;
       unit.acted = true;
       say('strike', { unit: unit.id, target: target.id, amount: total, parts });
       hurt([{ unit: target, amount: total }], 'strike', unit);
@@ -469,6 +504,10 @@ function change(before, name, doing, action = { type: name }) {
       if (sheet(unit).doubts && !target.doubt) { target.doubt = true; say('doubt', { unit: target.id, by: unit.id }); }
       if (sheet(unit).levies && state.light) { state.light--; say('levy', { unit: target.id, by: unit.id }); say('light', { value: state.light }); }
       if (sheet(unit).butts) butt(unit, target);
+      if (target.braced && target.pushesBack && close) {
+        say('pushback', { unit: target.id, target: unit.id });
+        hurt([{ unit, amount: target.pushesBack }], 'pushback', target);
+      }
     },
     use() {
       const unit = ready(), jobs = jobsFor(state, unit), job = action.job ? jobs.find((j) => j.id === action.job) : jobs[0];
@@ -515,40 +554,52 @@ function change(before, name, doing, action = { type: name }) {
       tell.strikeProp(prop, smashCause(unit, prop));
     },
     signature() {
-      const unit = ready(), { signature } = sheet(unit);
+      const unit = ready(), mine = sheet(unit), { signature } = mine;
       must(signature && signatureCells(state, unit).includes(action.cell), 'cannot be used there');
       spend(signature.cost);
       unit.acted = true;
-      say('signature', { unit: unit.id, id: signature.id, cell: action.cell });
+      say('signature', { unit: unit.id, id: signature.id, cell: action.cell, ...(mine.temper && { temper: mine.temper }) });
       if (signature.id === 'lean') {
-        const braced = active(state, 'fold').filter((u) => distance(u.cell, unit.cell) <= 1);
-        for (const u of braced) u.braced = true;
+        const braced = active(state, 'fold').filter((u) => distance(u.cell, unit.cell) <= (mine.covers ?? 1));
+        for (const u of braced) { u.braced = true; if (mine.pushesBack) u.pushesBack = mine.pushesBack; }
         say('brace', { units: braced.map((u) => u.id) });
       } else if (signature.id === 'warm') {
-        heal(unitAt(state, action.cell), sheet(unit).warms ?? WARMTH);
+        const warmed = unitAt(state, action.cell);
+        heal(warmed, mine.warms ?? WARMTH);
+        const missing = (u) => sheet(u).hp - u.hp;
+        const next = mine.passes && active(state, 'fold').filter((u) => u !== warmed && missing(u) > 0 && distance(u.cell, warmed.cell) <= 2).sort((a, b) => missing(b) - missing(a))[0];
+        if (next) { say('passed', { unit: next.id, from: warmed.id }); heal(next, mine.passes); }
+        const near = mine.glares ? beside(state, warmed.cell) : [];
+        if (near.length) { say('glare', { unit: warmed.id, units: near.map((u) => u.id) }); hurt(near.map((u) => ({ unit: u, amount: mine.glares })), 'glare', unit); }
       } else if (signature.id === 'barricade') {
-        state.barricades.push(action.cell);
-        say('build', { cell: action.cell });
-        if (sheet(unit).warms) for (const u of active(state, 'fold')) if (distance(u.cell, action.cell) === 1) heal(u, sheet(unit).warms);
-        if (state.barricades.length > BARRICADES) say('clear', { cell: state.barricades.shift() });
+        const second = mine.fences ? fenceCell(state, unit, action.cell) : null, built = second === null ? [action.cell] : [action.cell, second];
+        for (const cell of built) { state.barricades.push(cell); say('build', { cell, by: unit.id }); }
+        if (mine.warms) for (const u of active(state, 'fold')) if (built.some((cell) => distance(u.cell, cell) === 1)) heal(u, mine.warms);
+        while (state.barricades.length > (mine.fences ?? BARRICADES)) say('clear', { cell: state.barricades.shift() });
+        const near = mine.rivets ? beside(state, action.cell) : [];
+        if (near.length) { say('rivets', { unit: unit.id, cell: action.cell, units: near.map((u) => u.id) }); hurt(near.map((u) => ({ unit: u, amount: mine.rivets })), 'rivets', unit); }
       } else if (signature.id === 'braces') {
         const target = unitAt(state, action.cell), { total, parts } = damage(state, unit, target);
         say('strike', { unit: unit.id, target: target.id, amount: total, parts });
         target.bare = state.round + 1;
+        if (mine.trousers) target.fumbles = true;
         say('bare', { unit: target.id });
         hurt([{ unit: target, amount: total }], 'strike', unit);
+        if (mine.fingers && target.out) { say('fingers', { unit: unit.id, target: target.id }); gainLight(mine.fingers); }
       } else if (signature.id === 'dawn') {
-        const lit = active(state, 'humans').filter((u) => !sheet(u).machine && distance(u.cell, unit.cell) <= dawnReach(unit));
-        say('dawn', { unit: unit.id, units: lit.map((u) => u.id) });
-        hurt(lit.map((u) => ({ unit: u, amount: 2 })), 'dawn', unit);
+        const lit = mine.note ? [unitAt(state, action.cell)] : dazzled(state, unit);
+        say('dawn', { unit: unit.id, units: lit.map((u) => u.id), ...(mine.note && { note: true }) });
+        if (mine.chorus) for (const u of active(state, 'fold')) if (u !== unit && distance(u.cell, unit.cell) <= dawnReach(unit)) heal(u, mine.chorus);
+        hurt(lit.map((u) => ({ unit: u, amount: mine.note ?? 2 })), 'dawn', unit);
       } else if (signature.id === 'curdle') {
         const caught = curdled(state, action.cell), hits = caught.map((u) => ({ unit: u, amount: damage(state, unit, u).total }));
         say('curdle', { unit: unit.id, cell: action.cell, units: caught.map((u) => u.id) });
-        for (const u of caught) u.slow = true;
+        for (const u of caught) if (mine.solid) u.stuck = true; else u.slow = true;
+        if (mine.splashes) splash(action.cell, caught, hits);
         hurt(hits, 'strike', unit);
       } else {
         const target = unitAt(state, action.cell);
-        const { path, push, blocked } = charge(state, unit, target);
+        const { path, push, blocked, into } = charge(state, unit, target), began = unit.cell;
         unit.cell = path.at(-1);
         if (path.length > 1) say('move', { unit: unit.id, path, rush: true });
         pickUp(unit);
@@ -556,8 +607,15 @@ function change(before, name, doing, action = { type: name }) {
         say('strike', { unit: unit.id, target: target.id, amount: total, parts, heavy: true });
         target.cell = push.at(-1);
         say('push', { unit: target.id, path: push, blocked });
-        hurt([{ unit: target, amount: total }], 'strike', unit);
+        const other = mine.skittles && into ? into : null;
+        if (other) say('skittle', { unit: other.id, by: target.id });
+        hurt([{ unit: target, amount: total }, ...(other ? [{ unit: other, amount: mine.skittles }] : [])], 'strike', unit);
         own.moved?.(state, unit, tell, path);
+        if (mine.springs && !unit.out && unit.cell !== began) {
+          say('leap', { unit: unit.id, path: [unit.cell, began] });
+          unit.cell = began;
+          own.moved?.(state, unit, tell, [began]);
+        }
       }
     },
     wait() {
