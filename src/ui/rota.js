@@ -125,10 +125,11 @@ export function createRota({ saved, sound, screen, version, pick, begin, resume,
 
   async function tell(key, held, sent) {
     const text = `Farmhammer, the Night Rota\n${dateOf(key) ? nightName(key) : 'Some night or other'}: ${TWISTS[nightOf(key).twists[0]].name}\nHeld ${hours(held)} and sent ${sent} home.`, url = location.origin + location.pathname;
+    const copy = async () => { await navigator.clipboard.writeText(`${text}\n${url}`); $('#end-share').textContent = 'Copied. Paste it to somebody'; };
     try {
-      if (navigator.share) await navigator.share({ text, url });
-      else { await navigator.clipboard.writeText(`${text}\n${url}`); $('#end-share').textContent = 'Copied. Paste it to somebody'; }
-    } catch (error) { if (error?.name !== 'AbortError') $('#end-share').textContent = 'This browser won\'t let me share it'; }
+      if (!navigator.share) return await copy();
+      try { await navigator.share({ text, url }); } catch (error) { if (error?.name !== 'AbortError') await copy(); } // Some pages may copy but not share.
+    } catch { $('#end-share').textContent = 'This browser won\'t let me share it'; }
   }
 
   return {
