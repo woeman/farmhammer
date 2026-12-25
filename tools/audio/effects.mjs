@@ -1,6 +1,6 @@
 // The sound effects. Each one is rendered alone, then packed into a single file.
 import { footfall } from './music.mjs';
-import { Mix, anvil, bell, choir, chop, drum, glow, gust, hertz, hoof, horns, make, organ, random, strings, throb } from './synth.mjs';
+import { Mix, anvil, bell, choir, chop, drum, glow, gurdy, gust, hertz, hoof, horns, make, organ, random, strings, throb } from './synth.mjs';
 
 const TAU = Math.PI * 2;
 const dry = { send: 0.06 };
@@ -49,6 +49,17 @@ export const EFFECTS = {
   // Blows
   whoosh: [0.35, 0.3, (m) => m.add(gust(0.3, (t) => 500 + 2600 * Math.sin(Math.min(1, t / 0.24) * Math.PI) ** 2, (t) => Math.sin(Math.min(1, t / 0.28) * Math.PI) ** 2, { q: 1.4 }), 0, { gain: 0.9, ...dry })],
   crash: [2.4, 0.95, (m) => { m.add(drum({ low: 33, drop: 140, length: 1.9, skin: 1 }), 0, { gain: 1.2, send: 0.35 }).add(crunch(0.6, 520), 0, { gain: 1, send: 0.3 }).add(clank(0.42, 1.9), 0.01, { gain: 0.6, send: 0.4 }).add(bell(hertz('D3'), { ring: 2.2, strike: 0.8 }), 0.02, { gain: 0.35, send: 0.5 }); for (let i = 0; i < 7; i++) m.add(wood(0.4 + random() * 0.6), 0.12 + i * 0.07 + random() * 0.05, { gain: 0.45 * 0.85 ** i, pan: random() - 0.5, send: 0.2 }); }],
+  // The heroes' signatures. Each opens with its own sound: see src/scene/feats.js
+  bulwark: [2.4, 0.95, (m) => { m.add(horns(hertz('D2'), 0.9, { release: 1.1, blare: 1.3 }), 0.1, { gain: 0.6, send: 0.45 }).add(organ(hertz('D2'), 1.1, { reeds: 1.8, release: 0.9 }), 0.55, { gain: 0.6, send: 0.5 }).add(organ(hertz('A2'), 1, { reeds: 1.2, release: 0.9 }), 0.6, { gain: 0.45, send: 0.5 }).add(clank(0.34, 1.7), 0.55, { gain: 0.9, send: 0.45 }).add(drum({ low: 36, drop: 130, length: 1.3, skin: 1 }), 0.55, { gain: 1.1, send: 0.3 }); }],
+  vigil: [2.8, 0.55, (m) => { ['D4', 'A4', 'D5', 'F#5'].forEach((n, i) => m.add(choir(hertz(n), 1.1, { vowel: 'ah', attack: 0.3, release: 1.1 }), 0.05 + i * 0.1, { gain: 0.4, pan: i * 0.3 - 0.45, send: 0.7 })); m.add(bell(hertz('D5'), { ring: 2.4, strike: 0.4 }), 0, { gain: 0.4, send: 0.6 }); ['A5', 'D6', 'F#6'].forEach((n, i) => m.add(glow(hertz(n), 0.2, { release: 1.3 }), 0.35 + i * 0.09, { gain: 0.25, pan: 0.4 - i * 0.4, send: 0.7 })); }],
+  stampede: [2, 0.85, (m) => { [0, 0.15].forEach((t) => m.add(crunch(0.16, 700), t + 0.38, { gain: 0.8, ...dry })); for (let i = 0; i < 10; i++) m.add(hoof({ pitch: 0.7 + 0.12 * (i % 3), dirt: 1.3 }), 0.72 + i * 0.075, { gain: 0.5 + i * 0.05, pan: (i % 2) * 0.3 - 0.15, send: 0.12 }); m.add(horns(hertz('F2'), 0.7, { release: 0.5, blare: 1.6 }), 0.5, { gain: 0.5, send: 0.3 }).add(horns(hertz('C3'), 0.5, { release: 0.5, blare: 1.6 }), 0.72, { gain: 0.45, send: 0.3 }); }],
+  rivets: [1.4, 0.75, (m) => { [0, 0.11, 0.22].forEach((t, i) => m.add(thud(110), t, { gain: 0.6, ...dry }).add(clank(1.7 + i * 0.2, 0.5), t + 0.01, { gain: 0.6, pan: i * 0.4 - 0.4, send: 0.3 }).add(gust(0.16, (u) => 5200 - 14000 * u, (u) => Math.exp(-u * 34), { q: 0.6 }), t, { gain: 0.7, send: 0.2 })); m.add(throb(hertz('D3'), 0.5, { bite: 20 }), 0.25, { gain: 0.25, send: 0.3 }); }],
+  snip: [0.9, 0.6, (m) => { m.add(gust(0.3, (t) => 1800 + 9000 * t, (t) => 0.8 * Math.sin(Math.min(1, t / 0.28) * Math.PI) ** 2, { q: 2 }), 0, { gain: 0.6, send: 0.3 }).add(clank(3.1, 0.3), 0.14, { gain: 0.6, send: 0.3 }).add(clank(3.8, 0.4), 0.21, { gain: 0.7, send: 0.35 }).add(chop(hertz('D5'), 0.07), 0.22, { gain: 0.4, send: 0.3 }).add(chop(hertz('Eb5'), 0.07), 0.3, { gain: 0.35, send: 0.3 }); }],
+  crow: [3, 0.9, (m) => { // A fanfare that is nearly a crow: up, up, hold, and over the top.
+    [['D4', 0.12, 0], ['A4', 0.12, 0.15], ['D5', 0.85, 0.3], ['A4', 0.2, 1.2]].forEach(([n, l, t]) => { m.add(horns(hertz(n), l, { attack: 0.02, release: 0.35, blare: 1.8 }), t, { gain: 0.6, send: 0.45 }); m.add(gurdy(hertz(n), l, { buzz: 0.9, attack: 0.02, release: 0.2 }), t, { gain: 0.25, send: 0.3 }); });
+    ['D3', 'A3', 'F#4'].forEach((n) => m.add(choir(hertz(n), 1.2, { vowel: 'ah', attack: 0.2, release: 1 }), 0.35, { gain: 0.4, send: 0.6 })); m.add(bell(hertz('D4'), { ring: 2.4 }), 0.35, { gain: 0.35, send: 0.5 }).add(drum({ low: 44, length: 1.2, skin: 0.7 }), 0.35, { gain: 0.6, send: 0.3 }); }],
+  churn: [1.8, 0.8, (m) => { [0, 0.2, 0.38].forEach((t, i) => m.add(thud(58 + i * 8), t, { gain: 0.7, send: 0.15 }).add(clank(0.7 + i * 0.12, 0.3), t, { gain: 0.35, send: 0.25 })); m.add(horns(hertz('A1'), 0.8, { release: 0.6, blare: 0.8 }), 0, { gain: 0.6, send: 0.4 }).add(thud(90), 0.62, { gain: 1, send: 0.2 }).add(gust(0.4, (t) => 3000 - 4000 * t, (t) => Math.exp(-t * 14), { q: 0.7 }), 0.62, { gain: 0.8, send: 0.2 }); }],
+  splat: [1.6, 0.95, (m) => { m.add(drum({ low: 38, drop: 120, length: 1.1, skin: 0.8 }), 0, { gain: 1.1, send: 0.25 }).add(gust(0.7, (t) => 1500 - 1300 * t, (t) => Math.exp(-t * 6), { q: 0.8 }), 0, { gain: 1, send: 0.2 }); for (let i = 0; i < 9; i++) m.add(gust(0.07, () => 500 + random() * 1500, (u) => Math.exp(-u * 45), { q: 3 }), 0.16 + i * 0.08 + random() * 0.05, { gain: 0.6 * 0.88 ** i, pan: random() - 0.5, send: 0.15 }); }],
 };
 export const renderEffect = ([seconds, , recipe]) => {
   const mix = new Mix(seconds, { room: 1.6 });
