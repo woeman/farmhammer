@@ -19,9 +19,9 @@ export const BELL = {
     x x x x x x x
     x x x x x x x`),
   start: [
-    ['boxer', 3, 8], ['tallow', 3, 10], ['nettle', 2, 9], ['quill', 4, 9],
-    ['hand', 1, 3], ['hand', 3, 3], ['hand', 5, 3], ['hand', 2, 4], ['gateman', 3, 4], ['gateman', 4, 4],
-    ['fowler', 1, 2], ['fowler', 5, 2], ['foreman', 3, 2],
+    ['boxer', 3, 9], ['tallow', 3, 10], ['nettle', 2, 10], ['quill', 4, 10],
+    ['hand', 1, 2], ['hand', 3, 1], ['hand', 5, 2], ['hand', 2, 2], ['gateman', 3, 2], ['gateman', 4, 2],
+    ['fowler', 1, 0], ['fowler', 5, 0], ['foreman', 3, 0],
   ],
   // The last two waves come through the side hedges, close enough to reach the machine's legs.
   waves: [
@@ -29,7 +29,7 @@ export const BELL = {
     { round: 4, units: [['hand', 0, 8], ['hand', 6, 8], ['hand', 0, 6], ['gateman', 6, 6], ['fowler', 3, 3], ['fowler', 3, 4]] },
     { round: 5, units: [['hand', 0, 7], ['gateman', 6, 7], ['hand', 6, 9], ['hand', 0, 9], ['foreman', 3, 4], ['gateman', 0, 5]] },
   ],
-  bell: { round: 3, at: [3, 11], fire: 4, mayRemain: 3 },
+  bell: { round: 3, earliest: 2, at: [3, 11], fire: 4, mayRemain: 3 },
 
   before: [
     'The long pasture at night. The whole far hedge is lanterns. Behind the squad, the farm is awake and nobody is speaking.',

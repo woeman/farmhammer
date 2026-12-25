@@ -87,39 +87,37 @@ function pulls(state) {
   return out;
 }
 
-/** What this player does next on the animals' turn: a list of actions to take together. */
-export function choose(state, random, { care = 0.3, slip = 3, signatures = true } = {}) {
+/** The animals' next orders: a list of actions for one hero or one lever, or the end of the turn. */
+export function decide(state, random, { care = 0.3, slip = 3, signatures = true } = {}) {
   if (signatures && canDream(state)) return [{ type: 'dream' }];
   const ready = active(state, 'fold').filter((u) => !u.acted);
-  let best = null;
-  for (const option of pulls(state)) {
-    const score = worth(option.state, care) + random() * slip;
-    if (score > (best?.score ?? (ready.length ? -Infinity : worth(state, care)))) best = { ...option, score };
-  }
-  for (const unit of ready) for (const option of options(state, unit, signatures)) {
+  // A lever is a choice, not a duty: with nobody left to act, only pull one that helps.
+  let best = ready.length ? null : { actions: [{ type: 'end' }], score: worth(state, care) };
+  for (const option of [...pulls(state), ...ready.flatMap((unit) => options(state, unit, signatures))]) {
     const score = worth(option.state, care) + random() * slip;
     if (!best || score > best.score) best = { ...option, score };
   }
-  return best?.actions ?? [{ type: 'end' }];
+  return best.actions;
 }
 
 export function playBattle(seed, { mission = 'tool-yard', heroes = null, ...player } = {}) {
   const random = seeded(seed);
   let state = heroes ? createBattle(mission, startWith(mission, heroes)) : createBattle(mission);
-  const tally = { heroesDown: 0, signatures: {}, levers: {} };
+  const tally = { signatures: {}, levers: {} };
   while (!state.over && state.round < 40) {
-    const actions = state.turn === 'humans' ? [nextHumanAction(state, random)] : choose(state, random, player);
-    for (const action of actions) {
-      if (state.over) break;
-      if (state.turn === 'fold' && action.type === 'dream') tally.dream = state.round;
-      if (action.type === 'lever') tally.levers[action.lever] = (tally.levers[action.lever] ?? 0) + 1;
-      if (action.type === 'signature') tally.signatures[action.unit] = (tally.signatures[action.unit] ?? 0) + 1;
-      ({ state } = act(state, action));
+    const actions = state.turn === 'humans' ? [nextHumanAction(state, random)] : decide(state, random, player);
+    for (const a of actions) {
+      if (state.over) break; // A walk can end a battle too.
+      if (a.type === 'dream') tally.dream = state.round;
+      if (a.type === 'signature') tally.signatures[a.unit] = (tally.signatures[a.unit] ?? 0) + 1;
+      if (a.type === 'lever') tally.levers[a.lever] = (tally.levers[a.lever] ?? 0) + 1;
+      if (a.type === 'cut') tally.levers.cut = (tally.levers.cut ?? 0) + 1;
+      ({ state } = act(state, a));
     }
   }
   return {
-    ...tally, result: state.over ?? 'stuck', why: state.why, extra: state.goal, rounds: state.round, left: active(state, 'humans').length, grit: driver(state)?.hp ?? null,
-    heroesDown: state.units.filter((u) => sheet(u).side === 'fold' && u.out && !u.aboard).length,
+    ...tally, result: state.over ?? 'stuck', why: state.why, extra: state.goal, rounds: state.round, grit: driver(state)?.hp ?? null,
+    left: active(state, 'humans').length, heroesDown: state.units.filter((u) => sheet(u).side === 'fold' && u.out && !u.aboard).length,
   };
 }
 
@@ -140,6 +138,6 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     for (const p of played) for (const [k, n] of Object.entries({ ...p.signatures, ...p.levers })) uses[k] = (uses[k] ?? 0) + n / battles;
     console.log(`${name}: won ${Math.round((100 * won.length) / battles)}%, ${mean(won, (p) => p.rounds)} rounds, ${mean(won, (p) => p.heroesDown)} heroes down in a win, stuck ${played.filter((p) => p.result === 'stuck').length}`, Object.fromEntries(Object.entries(uses).map(([k, n]) => [k, n.toFixed(1)])));
     const lost = played.filter((p) => p.result === 'lost');
-    if (lost.some((p) => p.why)) console.log(`   lost: ${lost.filter((p) => p.why === 'fire').length} when the fire went out, with ${mean(lost.filter((p) => p.why === 'fire'), (p) => p.left)} men left; ${lost.filter((p) => p.why === 'boxer').length} with Boxer spent. Boxer keeps ${mean(won, (p) => p.grit)} Grit in a win.`);
+    if (MISSIONS[mission].bell && lost.length) console.log(`   lost: ${lost.filter((p) => p.why === 'fire').length} when the fire went out, with ${mean(lost.filter((p) => p.why === 'fire'), (p) => p.left)} men left; ${lost.filter((p) => p.why === 'boxer').length} with Boxer spent. Boxer keeps ${mean(won, (p) => p.grit)} Grit in a win.`);
   }
 }
