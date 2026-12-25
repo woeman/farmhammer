@@ -3,11 +3,13 @@
 import { Color, Group, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, Raycaster, RingGeometry, CircleGeometry, Vector2, Vector3, WebGLRenderer } from '../../vendor/three.js';
 import { COLS, ROWS, around, spot } from '../battle/hex.js';
 import { facing } from '../battle/ai.js';
-import { footprint } from '../battle/machine.js';
+import { footprint, heading } from '../battle/machine.js';
 import { active, find, hasLamp, hooks, sideOf, terrainAt, useBoard } from '../battle/rules.js';
 import { createIron } from '../render/iron.js';
 import { pixelRatio } from '../render/pace.js';
 import { Actor } from './actors.js';
+import { createBlows, weigh } from './blows.js';
+import { createCamerawork } from './camerawork.js';
 import { createEffects } from './effects.js';
 import { Plough } from './plough.js';
 import { createProps } from './props.js';
@@ -35,7 +37,7 @@ const MARKS = {
   wave: { color: '#9fb4ff', ring: [0.5, 0.62], fill: 0.1 },
 };
 
-export function createStage({ canvas, getModel, getFigure, getPiece, textures, calm }) {
+export function createStage({ canvas, getModel, getFigure, getPiece, textures, calm, hear = () => {} }) {
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -52,6 +54,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   const tween = (ms, step) => new Promise((done) => tweens.add({ age: 0, ms, step, done }));
   const wait = (ms) => tween(ms, () => {});
   const effects = createEffects(scene, textures.puff, tween), signs = createSigns(scene, kit), props = createProps(scene, kit);
+  const cam = createCamerawork({ calm }), blows = createBlows({ effects, cam, hear });
+  const puff = (x, z, count) => effects.smoke(x, 0.28, z, count, 0.7, { size: 0.9 });
   const syncSigns = (state) => signs.sync(hooks(state).signs?.(state) ?? [], (id) => actors.get(id).lean);
 
   /* ---------- Marked hexes ---------- */
@@ -160,6 +164,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     // Anything still moving belongs to what was shown before, so it stops here for good.
     tweens.clear();
     effects.clear();
+    cam.clear();
     frames = 0; // So the shadows are drawn afresh at once.
     surge = shake = 0;
     useBoard(state);
@@ -227,7 +232,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     const driver = new Actor(kit, { id: `${actor.id}-driver`, kind: 'navvy' }, 'humans', tween);
     driver.root.position.set(x + 0.7, y, z);
     scene.add(driver.root);
-    driver.runAway(wayOut(state, cell), scene).then(() => { driver.root.removeFromParent(); driver.arm.removeFromParent(); });
+    driver.runAway(wayOut(state, cell), scene, null, puff).then(() => { driver.root.removeFromParent(); driver.arm.removeFromParent(); });
     await wait(380);
   }
 
@@ -247,27 +252,44 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       await actor.walk(path.slice(1).map(step), rush ? { pace: 95, hop: 0.06 } : {});
       effects.dust(actor.root.position.x, actor.root.position.z);
     },
-    async strike({ unit, target, heavy }) {
+    async strike({ unit, target, heavy, amount }, state) {
       const actor = actors.get(unit), other = actors.get(target);
       const from = chest(actor), to = chest(other), far = from.distanceTo(to) > 2.6;
+      const ends = Boolean(find(state, target).out), last = ends && Boolean(state.over);
+      const blow = weigh({ kind: actor.kind, far, amount, heavy, ends, last, ours: actor.side === 'fold' });
       actor.faceTo(to.x, to.z);
       other.faceTo(from.x, from.z);
-      await wait(110);
-      await actor.strike(far);
+      blows.follow(blow, from, to, () => other.root.position);
+      await wait(blow.big && !calm.matches ? 170 : 110);
+      await actor.strike(far, { move: blow.move, power: 0.8 + blow.weight * 0.25, onSwing: (left) => {
+        if (!blow.shot) hear('whoosh', { rate: 1.25 - blow.weight * 0.25 });
+        if (blow.early) wait(Math.max(0, left - blow.early)).then(() => hear(blow.sound));
+        if (blow.arc && !far) wait(Math.max(0, left - 45)).then(() => effects.streak(from.x, blow.arc === 'down' ? from.y - 0.2 : from.y, from.z, actor.turn, blow.arc, blow.color));
+      } });
+      if (!blow.early) hear(blow.sound, { rate: 1.12 - blow.weight * 0.12 });
       if (far) {
-        const color = { quill: '#ffb04a', tallow: '#ffd27a', fowler: '#e8ecff', marrow: '#fff3d0', crier: '#dfe6ff', trustee: '#dfe6ff' }[actor.kind] ?? '#ffd9b0';
-        from.lerp(to, 0.28);
-        effects.sparks(from.x, from.y, from.z, 6);
-        if (actor.kind === 'marrow') await effects.lob(from, to, color); else await effects.bolt(from, to, color, 130);
+        const muzzle = from.clone().lerp(to, 0.9 / from.distanceTo(to));
+        effects.flash(muzzle.x, muzzle.y, muzzle.z, blow.move === 'gun' ? 1.5 : 0.8, blow.color, 100);
+        if (blow.move === 'gun') effects.smoke(muzzle.x, muzzle.y, muzzle.z, 4, 0.5, { color: [0.4, 0.38, 0.38], up: 0.8, thick: 0.4 });
+        if (blow.shot === 'lob') await effects.lob(muzzle, to, blow.color); else await effects.bolt(muzzle, to, blow.color, 110);
       }
-      effects.sparks(to.x, to.y, to.z, heavy ? 34 : 18);
-      if (!calm.matches) shake = heavy || actor.kind === 'boxer' ? 1 : 0.4;
-      other.flinch(from.x, from.z, heavy ? 1.5 : 1);
+      blows.land(blow, from, to);
+      other.flinch(from.x, from.z, 0.6 + blow.weight * 0.45);
     },
     async push({ unit, path, blocked }) {
       const actor = actors.get(unit);
-      if (path.length > 1) await actor.walk(path.slice(1).map(step), { pace: 80, hop: 0.05, look: false });
-      if (blocked) { const p = chest(actor); effects.sparks(p.x, p.y, p.z, 22); if (!calm.matches) shake = 1; }
+      if (path.length > 1) await actor.walk(path.slice(1).map(step), { pace: 80, hop: 0.05, look: false, onStep: (x, z) => puff(x, z, 4) });
+      if (blocked) {
+        const p = chest(actor), { x, z } = actor.root.position;
+        effects.flash(p.x, p.y, p.z, 1.8);
+        effects.sparks(p.x, p.y, p.z, 22);
+        effects.chips(p.x, p.y, p.z, 14);
+        effects.smoke(x, 0.3, z, 8, 1.2);
+        actor.flinch(x, z + 1, 1);
+        cam.knock(1.5);
+        cam.freeze(90);
+        hear('heavy');
+      }
     },
     async hurt({ unit, cause }) {
       const actor = actors.get(unit);
@@ -294,7 +316,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       const cell = find(state, unit).cell;
       if (actor.wheels) return breakDown(actor, state, cell);
       const way = wayOut(state, cell), wall = actor.kind === 'thrale' ? way.length - (place.beyond ?? 0) : null;
-      actor.runAway(way, scene, wall);
+      actor.runAway(way, scene, wall, puff);
       await wait(380);
     },
     async wake({ unit }, state) {
@@ -376,9 +398,13 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     async blast({ cell }) {
       const { x, z } = spot(cell), y = floorAt(cell);
       props.lift(cell);
-      if (!calm.matches) shake = 1.8;
+      effects.flash(x, y + 0.9, z, 4.2, '#ffb26a', 110);
       effects.sparks(x, y + 0.5, z, 60, [6, 2.8, 0.8]);
-      effects.dust(x, z, 30);
+      effects.chips(x, y + 0.4, z, 34, null, { size: 1.5, fast: 1.5 });
+      effects.smoke(x, y + 0.5, z, 20, 2, { size: 2.1, up: 2.4, thick: 0.65 });
+      effects.crack(x, y + 0.02, z, 1.9, '#ff8a3e', 1500);
+      cam.knock(2.2);
+      cam.freeze(110);
       effects.motes(x, y + 0.4, z, 30, [0.9, 0.8, 0.7]);
       effects.ring(x, y + 0.06, z, 2.9, 420, '#ff8a3e');
       surgeOnce(500, 0.5);
@@ -404,7 +430,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       actor.faceTo(x, z);
       await wait(120);
       await actor.strike(false);
-      jar(1);
+      const p = chest(actor);
+      blows.land(weigh({ kind: actor.kind, amount: 4 }), p, new Vector3(x, p.y, z));
     },
     /* The New Masters */
     async levy({ unit, by }) {
@@ -661,7 +688,13 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       for (const id of units) actors.get(id).flinch(x, z);
     },
     async panic({ from, reach = 2 }) { const { x, z } = spot(from); await effects.ring(x, floorAt(from) + 0.06, z, reach * 1.8, 380, '#9fb4ff'); },
-    async down({ unit }, state) { if (state.lantern.carrier !== unit) hangLantern(state); actors.get(unit).fall(); await wait(620); },
+    async down({ unit }, state) {
+      if (state.lantern.carrier !== unit) hangLantern(state);
+      const actor = actors.get(unit), { x, z } = actor.root.position;
+      cam.shot({ x, z, y: 0.9, see: 7, tilt: 52, turn: x > 0 ? -14 : 14 }, { into: 420, hold: 420, out: 520 });
+      actor.fall(() => { effects.smoke(x, 0.3, z, 9, 1.3); effects.chips(x, 0.3, z, 6); cam.knock(0.9); });
+      await wait(860);
+    },
     async lantern({ unit }, state) {
       hangLantern(state);
       const p = lantern.crook.getWorldPosition(new Vector3());
@@ -686,14 +719,26 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   const jar = (size) => { if (!calm.matches) shake = size; };
   /** Everyone on the board jumps or shivers at once. `state` can already hold someone who is still to walk on. */
   const everyone = (state, side, what) => { for (const unit of active(state, side)) if (actors.has(unit.id)) what(actors.get(unit.id)); };
-  const toss = (id, cell, high = 1.5) => {
-    const actor = actors.get(id), from = actor.root.position.clone(), [x, y, z] = step(cell);
-    return tween(420, (t) => {
+  const toss = (id, cell) => {
+    const actor = actors.get(id), ours = actor.side === 'fold', high = ours ? 1.1 : 2.1,  from = actor.root.position.clone(), [x, y, z] = step(cell);
+    const over = ours ? 0 : actor.phase % 2 ? 1 : -1; // Heroes jump clear. Men go head over heels.
+    if (!ours) effects.flash(from.x, from.y + 1, from.z, 1.5, '#ffcf9a');
+    effects.chips(from.x, from.y + 0.6, from.z, ours ? 3 : 8, { x: x - from.x, z: z - from.z });
+    actor.ring.visible = false;
+    return tween(560, (t) => {
       actor.root.position.set(from.x + (x - from.x) * t, from.y + (y - from.y) * t + Math.sin(Math.PI * t) * high, from.z + (z - from.z) * t);
-      actor.lean.rotation.z = Math.sin(Math.PI * t) * 0.7;
-    }).then(() => { actor.lean.rotation.z = 0; effects.dust(x, z, 6); });
+      actor.lean.rotation.z = over * t * Math.PI * 2; // Right over, and down on his feet.
+      actor.step(t * 14, 1.6);
+    }).then(() => { actor.lean.rotation.z = 0; actor.step(0); actor.ring.visible = true; puff(x, z, 5); effects.dust(x, z, 6); if (!ours) return actor.shake(); });
   };
-  const stomp = () => { const { x, z } = plough.root.position; for (const [dx, dz] of [[1.2, 1], [-1.2, 1], [1.2, -1.3], [-1.2, -1.3]]) effects.dust(x + dx, z + dz, 5); jar(0.8); };
+  const stomp = () => { const { x, z } = plough.root.position; for (const [dx, dz] of [[1.2, 1], [-1.2, 1], [1.2, -1.3], [-1.2, -1.3]]) { effects.dust(x + dx, z + dz, 5); effects.smoke(x + dx, 0.3, z + dz, 2, 0.9); } cam.knock(1.1, { x: 0.2, z: 1 }); };
+  /** Low behind the machine, or beside it, going where it goes. */
+  const alongside = (direction, { see = 9.5, tilt = 66 } = {}) => {
+    const { x: ahead } = heading(direction);
+    return () => { const { x, z } = plough.root.position; return { x: x + ahead * 1.6, y: 1.9, z: z - 0.8, turn: ahead * -22, tilt, see, fov: 32 }; };
+  };
+  /** Earth coming off the share. */
+  const furrow = (direction, count = 3) => { const { x, z } = heading(direction), at = plough.root.position; effects.chips(at.x + x * 2.1, 0.5, at.z + z * 2.1, count, { x: x * 0.7 + (Math.random() - 0.5) * 2, z: z * 0.7 + (Math.random() - 0.5) * 2 }, { size: 1.9, fast: 1.25 }); };
 
   Object.assign(plays, {
     async bell(event, state) {
@@ -787,7 +832,12 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     },
     async drive({ path, direction, broken, crushed, thrown, flat = [], trodden = [] }, state) {
       const left = [...thrown];
+      follow(null);
+      cam.shot(alongside(direction), { into: 620, hold: Infinity });
       await plough.faceNow(direction);
+      const vent = plough.point(0, 4, -0.9);
+      effects.smoke(vent.x, vent.y, vent.z, 14, 0.9, { color: [0.5, 0.48, 0.5], up: 3, size: 1.6, thick: 0.45 });
+      await plough.brace();
       for (const cell of crushed) { const { x, z } = spot(cell); effects.dust(x, z, 14); dropBarricade(cell); }
       const reach = (cell, i) => {
         const under = new Set([...footprint(path[Math.min(i + 1, path.length - 1)]), ...footprint(cell)]);
@@ -802,29 +852,41 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
         for (const man of left.filter((m) => under.has(m.from))) { left.splice(left.indexOf(man), 1); toss(man.unit, man.to); }
       };
       reach(path[0], 0);
-      await plough.walk(path.slice(1), { onStep: (cell, i) => { stomp(); reach(cell, i + 1); } });
+      let ploughed = 0;
+      await plough.walk(path.slice(1), { pace: (i) => Math.max(340, 560 - i * 90), onStep: (cell, i) => { stomp(); reach(cell, i + 1); if (left.length < thrown.length) cam.freeze(50); },
+        onMove: (t, i) => { if (i * 5 + t * 5 > ploughed) { ploughed++; furrow(direction); } } });
+      hear('heavy');
+      furrow(direction, 16);
+      effects.smoke(plough.root.position.x, 0.4, plough.root.position.z, 14, 2.4, { size: 1.6 });
+      cam.knock(1.9, heading(direction));
+      plough.jolt(1.6, 520);
       for (const { unit, to } of left) toss(unit, to);
       for (const id of flat) { const thing = state.props.find((p) => p.id === id), { x, z } = spot(thing.cell); effects.dust(x, z, 18); props.set(thing); }
       trodden.forEach(props.lift);
       ground = [...state.terrain];
       place.lay(ground);
       hangLantern(state);
-      await wait(260);
+      await wait(420);
+      cam.release(620);
     },
     async thresh({ direction, cells }) {
+      cam.shot(alongside(direction, { see: 11, tilt: 54 }), { into: 420, hold: 520, out: 560 });
       await plough.faceNow(direction);
-      plough.jolt(1.4, 700);
+      await plough.brace(200);
+      plough.jolt(1.8, 700);
+      cam.knock(1.5, heading(direction));
       const from = plough.point(0, 1.6, 2.4);
       for (const [i, cell] of cells.entries()) {
         const { x, z } = spot(cell);
-        effects.bolt(from, new Vector3(x, 0.5, z), '#ffb04a', 200 + i * 12).then(() => effects.sparks(x, 0.4, z, 7, [4, 2, 0.6]));
+        effects.bolt(from, new Vector3(x, 0.5, z), '#ffb04a', 200 + i * 12).then(() => { effects.sparks(x, 0.4, z, 7, [4, 2, 0.6]); effects.chips(x, 0.3, z, 4, heading(direction)); effects.smoke(x, 0.3, z, 2, 1); });
       }
-      jar(1);
       await wait(420);
     },
     async toll() {
       const { x, z } = plough.root.position;
       plough.jolt(0.8, 900);
+      cam.shot({ x, y: 2, z: z - 0.6, see: 11.5, tilt: 60, turn: 12, fov: 32 }, { into: 260, hold: 260, out: 760 });
+      cam.knock(1.3);
       for (const [i, color] of ['#ffb347', '#ffe2ad', '#ffb347'].entries()) wait(i * 170).then(() => effects.ring(x, 0.4, z, 20, 1000, color));
       const p = plough.point(-0.7, 4, 0.4);
       effects.motes(p.x, p.y, p.z, 26);
@@ -854,9 +916,12 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       await wait(80);
       await actor.strike(far);
       if (far) await effects.bolt(from, to, '#e8ecff', 130);
-      effects.sparks(to.x, to.y, to.z, 14);
+      const hit = from.clone().lerp(to, Math.max(0.3, 1 - 1.5 / from.distanceTo(to)));
+      effects.flash(hit.x, hit.y, hit.z, 1.2);
+      effects.sparks(hit.x, hit.y, hit.z, 16);
       plough.jolt(0.9);
-      jar(0.4);
+      cam.knock(0.8, { x: to.x - from.x, z: to.z - from.z });
+      cam.freeze(45);
     },
     async choke(event, state) {
       Object.assign(engine, { choked: true, strain: state.machine.strain });
@@ -1035,10 +1100,11 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   /* ---------- Drawing ---------- */
 
   const touch = matchMedia('(pointer: coarse)').matches;
-  let quality = 1, frames = 0, size = '', cold = false;
+  let quality = 1, frames = 0, size = '', cold = false, warmed = false;
   /** Moves everything on by `dt` milliseconds. */
-  function advance(time, dt) {
-    clock += dt;
+  function advance(time, real) {
+    clock += real;
+    const dt = cam.pace(real); // A blow can hold everything still for a moment.
     for (const t of [...tweens]) {
       t.age += dt;
       const at = Math.min(1, t.age / t.ms);
@@ -1062,8 +1128,9 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
 
     if (view === 'walk') now.z = goal.z += (strollAt() - goal.z) * (1 - Math.exp(-dt / 700));
     const sway = !['board', 'walk', 'own'].includes(view) && !calm.matches ? Math.sin(time * 0.3) * 5 : 0;
-    const spec = { ...now, turn: now.turn + sway, x: now.x + pan.x, z: now.z + pan.z, distance: now.distance * (view === 'board' ? zoom : 1) };
+    let spec = { ...now, turn: now.turn + sway, x: now.x + pan.x, z: now.z + pan.z, distance: now.distance * (view === 'board' ? zoom : 1) };
     if (shake > 0.01) { spec.x += Math.sin(time * 90) * 0.09 * shake; spec.z += Math.cos(time * 77) * 0.07 * shake; shake *= Math.exp(-dt / 70); }
+    spec = cam.apply(spec, real, box.width / box.height);
     aim(spec);
     scene.fog.density = Math.min(0.017, 0.33 / spec.distance) * look.finish.haze; // The board camera is far away, but the air should look the same.
     camera.setViewOffset(box.width, box.height, spec.ox, spec.oy, box.width, box.height);
@@ -1076,12 +1143,13 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     // Shadows follow every second frame, and every fourth when all anyone does is breathe.
     if (frames++ % (tweens.size ? 2 : 4) === 0) renderer.shadowMap.needsUpdate = true;
     if (cold) lantern.chill(look.skull, true);
+    if (!warmed) { warmed = true; const done = effects.warm(); look.render(camera, time); done(); }
     look.render(camera, time);
     if (cold) { lantern.chill(look.skull, false); cold = false; }
   }
 
   return {
-    show, pose, play, labels,
+    show, pose, play, labels, cam, blows,
     /** Whoever is talking gives a small hop. */
     speak: (id) => actors.get(id)?.bounce(0.14), mark, keep,
     /** Moves to a camera of the scene's own in `ms`, or at once. */
@@ -1108,7 +1176,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     tween,
     /** For one frame, the skull burns cold white. */
     flicker: () => { cold = true; }, ready, pick, above, cellPoint, at: (cell) => { const { x, z } = spot(cell); return toScreen(new Vector3(x, floorAt(cell) + 1, z)); }, resize, setView, advance, draw, wait, pinch, drag, turnToFoes,
-    get moving() { return tweens.size > 0 || effects.busy || chase !== null; },
+    get moving() { return tweens.size > 0 || effects.busy || cam.busy || chase !== null; },
     get quality() { return quality; },
     set quality(value) { quality = value; },
     face: (id, cell) => { const { x, z } = spot(cell); actors.get(id).faceTo(x, z); },
