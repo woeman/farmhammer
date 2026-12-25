@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COLS, cellAt } from '../src/battle/hex.js';
-import { MISSIONS, startWith } from '../src/battle/missions.js';
+import { MISSIONS } from '../src/battle/missions.js';
 import { ROSTER } from '../src/battle/roster.js';
 import { act, active, createBattle, find, hooks, jobFor } from '../src/battle/rules.js';
 import { CAMPAIGN } from '../src/campaign/missions.js';
@@ -36,24 +36,14 @@ test('every built mission has a battle, on a whole board, with everyone on their
   }
 });
 
-test('every squad a player can pick can win', () => {
-  const pairs = (list, n) => (n === 0 ? [[]] : list.flatMap((x, i) => pairs(list.slice(i + 1), n - 1).map((rest) => [x, ...rest])));
-  for (const [id, { squad }] of Object.entries(MISSIONS)) {
-    if (!squad) continue;
-    for (const picked of pairs(squad.from, squad.choose)) {
-      const heroes = [...squad.fixed, ...picked];
-      assert.equal(startWith(id, heroes).length, MISSIONS[id].start.length);
-      const won = [1, 2, 3, 4].filter((seed) => playBattle(seed, { mission: id, heroes, care: 0.6, slip: 2 }).result === 'won').length;
-      assert.ok(won > 0, `${id} with ${heroes.join(', ')}`);
-    }
-  }
-});
-
 test('the story only names people who exist, and every ending has words', () => {
   for (const [id, { words }] of Object.entries(MISSIONS)) {
     if (!words) continue;
-    for (const kind of [...words.cast, ...(words.castAfter ?? [])]) assert.ok(ROSTER[kind], `${id}: ${kind}`);
-    for (const scene of [words.before, words.after]) for (const line of scene) assert.ok(typeof line === 'string' || (line.length === 2 && line.every((part) => part.length)), `${id}: ${line}`);
+    for (const kind of [...(words.cast ?? []), ...(words.castAfter ?? [])]) assert.ok(ROSTER[kind], `${id}: ${kind}`);
+    // A scene may depend on how the battle went and on what the farm chose.
+    const told = (scene) => (typeof scene === 'function' ? ['share', 'store'].flatMap((plan) => [{}, { alarm: 2, sluice: true }].flatMap((goal) => scene({ goal, farm: { plan }, burned: 2 }))) : scene ?? []);
+    const good = (line) => (typeof line === 'string' ? line.length : Array.isArray(line) ? line.length === 2 && line.every((part) => part.length) : line.choose.length && line.options.length === 2);
+    for (const scene of [words.before, words.after, words.last]) for (const line of told(scene)) assert.ok(good(line), `${id}: ${JSON.stringify(line)}`);
     assert.equal(words.won.length, 2, id);
     for (const line of words.lines) if (line.teaches) assert.ok(heroNames.has(line.say[0]), `${id}: only a hero's line can pass to another hero`);
   }

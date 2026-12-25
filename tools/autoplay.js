@@ -160,6 +160,15 @@ export function playBattle(seed, { mission = 'tool-yard', heroes = null, farm = 
   };
 }
 
+/** The squads a player could pick for a mission, as lists of heroes. */
+export function squadsFor(id) {
+  const { fixed, choose, from } = MISSIONS[id].squad;
+  const pick = (list, n) => (n === 0 ? [[]] : list.flatMap((x, i) => pick(list.slice(i + 1), n - 1).map((rest) => [x, ...rest])));
+  return pick(from, choose).map((heroes) => [...fixed, ...heroes]);
+}
+/** The squads that lose every one of four careful battles. There should be none. */
+export const hopeless = (id) => squadsFor(id).filter((heroes) => ![1, 2, 3, 4].some((seed) => playBattle(seed, { mission: id, heroes, care: 0.6, slip: 2 }).result === 'won'));
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const battles = Number(process.argv[2] ?? 100), mission = process.argv[3] ?? 'tool-yard', heroes = process.argv[4]?.split(',') ?? null, farm = { plan: process.argv[5] ?? 'share' }, ring = Number(process.argv[6] ?? 5);
   if (!MISSIONS[mission]) throw new Error(`Choose a mission: ${Object.keys(MISSIONS).join(', ')}`);

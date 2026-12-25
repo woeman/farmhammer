@@ -13,7 +13,7 @@ const EXTRA = {
   'black-smoke': ['cast/navvy', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/gilt', 'mill', 'engine'],
   'company-camp': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/clerk', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/gilt', 'cast/hasp'],
   'ring-it-yourself': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/blaster', 'cast/clerk', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/gilt', 'mill', 'engine'],
-  'the-bill': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/slate', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/gilt', 'cast/hasp', 'mill', 'livestock'],
+  'the-bill': ['cast/navvy', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/slate', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/gilt', 'cast/hasp', 'mill', 'livestock'],
   'the-deed': ['cast/fowler', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/thrale', 'house'],
 };
 
