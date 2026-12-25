@@ -31,13 +31,13 @@ const MARKS = {
   wave: { color: '#9fb4ff', ring: [0.5, 0.62], fill: 0.1 },
 };
 
-export function createStage({ canvas, getModel, getFigure, textures, calm }) {
+export function createStage({ canvas, getModel, getFigure, getPiece, textures, calm }) {
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.setClearColor('#0b0a14');
-  const look = createIron({ renderer, getModel, getFigure, textures });
+  const look = createIron({ renderer, getModel, getFigure, getPiece, textures });
   const { scene, kit } = look;
   const camera = new PerspectiveCamera(20, 1, 1, 170);
 

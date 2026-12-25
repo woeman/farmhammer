@@ -30,7 +30,7 @@ export function buildPasture(kit) {
     lay(terrain, added = null) {
       if (added) lit = new Set(added);
       for (const [group, wanted] of [[early, (c) => !lit?.has(c)], [late, (c) => lit?.has(c)]]) {
-        for (const mesh of group.children) mesh.geometry.dispose();
+        for (const { geometry } of group.children) if (geometry.userData.own) geometry.dispose(); // Props share theirs.
         group.clear();
         const tiles = new Pile();
         terrain.forEach((kind, cell) => { if (kind !== 'dark' && wanted(cell)) tile(tiles, kind, cell, terrain); });
@@ -71,18 +71,9 @@ function tile(pile, kind, cell, terrain) {
     for (let i = 0; i < 9; i++) { const a = between(0, 6.3), r = between(0.2, 0.8); tuft(x + Math.cos(a) * r, z + Math.sin(a) * r, 0.5, i % 2 ? '#8b8a5e' : '#a8a273'); }
     for (let i = 0; i < 5; i++) { const a = between(0, 6.3); pile.add('stone', new IcosahedronGeometry(between(0.1, 0.2), 0), '#8b8a84', { at: [x + Math.cos(a) * 0.5, 0.16, z + Math.sin(a) * 0.5], turn: [a, i, 0] }); }
   }
-  if (kind === 'bale') {
-    const turn = between(-0.3, 0.3);
-    pile.add('hay', new BoxGeometry(1.6, 0.85, 1), '#c79a45', { at: [x, FLOOR + 0.42, z], turn: [0, turn, 0] });
-    for (const o of [-0.42, 0.42]) pile.add('wood', new BoxGeometry(0.06, 0.89, 1.04), '#5a4326', { at: [x + Math.cos(turn) * o, FLOOR + 0.42, z - Math.sin(turn) * o], turn: [0, turn, 0] });
-  }
-  if (kind === 'wall') {
-    // What is left of a field wall.
-    for (let y = 0; y < 3; y++) for (let i = -1; i <= 1; i++) {
-      if (y === 2 && i === (cell % 2 ? 1 : -1)) continue;
-      pile.add('stone', new BoxGeometry(between(0.5, 0.6), 0.44, between(0.6, 0.75)), ['#8d8779', '#7a766c', '#979184'][(y + i + 1) % 3], { at: [x + i * 0.54 + (y % 2 ? 0.1 : -0.05), FLOOR + 0.22 + y * 0.45, z], turn: [0, between(-0.12, 0.12), 0] });
-    }
-  }
+  if (kind === 'bale') pile.put('hay', x, FLOOR, z, between(-0.3, 0.3));
+  // What is left of a field wall.
+  if (kind === 'wall') pile.put('drystone', x, FLOOR - 0.04, z, between(-0.1, 0.1) + (cell % 2) * Math.PI, [0.5, 1.15, 0.8]);
 }
 
 /** The barn's black outline behind the squad, with light in its door. The machine comes out of it. */

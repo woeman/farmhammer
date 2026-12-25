@@ -9,6 +9,8 @@ import { seeded } from '../battle/random.js';
 import { TERRAIN } from '../battle/toolyard.js';
 
 export const FLOOR = 0.16;
+/** The hay cart's own length runs front to back, so it is turned to lie along a row. */
+export const CART_TURN = Math.PI / 2 + 0.06;
 const HEIGHTS = { step: 0.42, rough: -0.07, trench: -0.1 };
 let underfoot = TERRAIN;
 /** Tells `floorAt` about the ground of the battle on screen. */
@@ -21,6 +23,13 @@ const WAY_OUT = [[1.5, -8.4], [1.1, -13], [-3, -24], [-9, -40]];
 /** Collects small shapes and joins the ones that share a surface, so the yard draws quickly. */
 export class Pile {
   parts = {};
+  pieces = [];
+
+  /** Stands a detailed piece from the props among the shapes. */
+  put(name, x, y, z, turn = 0, scale = 1, tilt = 0) {
+    this.pieces.push({ name, at: [x, y, z], turn: [tilt, turn, 0], scale: typeof scale === 'number' ? [scale, scale, scale] : scale });
+    return this;
+  }
 
   add(surface, geometry, color, { at = [0, 0, 0], turn = [0, 0, 0], scale = 1 } = {}) {
     let g = geometry.index ? geometry.toNonIndexed() : geometry.clone();
@@ -39,6 +48,13 @@ export class Pile {
       const joined = mergeGeometries(list);
       joined.userData.own = true; // Nothing else uses it, so it can go when the place does.
       parent.add(kit.surface(surface, joined));
+    }
+    for (const { name, at, turn, scale } of this.pieces) {
+      const piece = kit.piece('props', name);
+      piece.position.set(...at);
+      piece.rotation.set(...turn, 'YXZ');
+      piece.scale.set(...scale);
+      parent.add(piece);
     }
   }
 }
@@ -178,10 +194,7 @@ function walls(pile, between) {
 }
 
 function props(pile, between) {
-  const bale = (x, y, z, turn) => {
-    pile.add('hay', new BoxGeometry(1.7, 0.85, 1), '#c79a45', { at: [x, y + 0.42, z], turn: [0, turn, 0] });
-    for (const o of [-0.45, 0.45]) pile.add('wood', new BoxGeometry(0.06, 0.89, 1.04), '#5a4326', { at: [x + Math.cos(turn) * o, y + 0.42, z - Math.sin(turn) * o], turn: [0, turn, 0] });
-  };
+  const bale = (x, y, z, turn) => pile.put('hay', x, y, z, turn);
   // Cover on the board. A cart or trough fills two hexes side by side.
   const pairs = (kind) => TERRAIN.flatMap((k, cell) => (k === kind && TERRAIN[cell - 1] !== kind ? [{ x: (spot(cell).x + spot(cell + 1).x) / 2, z: spot(cell).z }] : []));
   TERRAIN.forEach((kind, cell) => {
@@ -190,30 +203,12 @@ function props(pile, between) {
     if (kind === 'wall') well(pile, x, z);
   });
   // Stacked against the walls.
-  bale(-6.9, 0, -7.8, 0.1); bale(-5.1, 0, -8, -0.1); bale(-6, 0.85, -7.9, 0.05);
+  bale(-6.9, 0, -7.8, 0.1); bale(-5.3, 0, -8, -0.1);
+  pile.put('crates', -7.1, 0, -5.4, 1.2, 0.8); pile.put('rack', -7.75, 0, -1, Math.PI / 2, 1.05); pile.put('crates', 7.5, 0, -5.4, -1.3, 0.8); pile.put('plough', 7.7, 0, 2.6, -0.6);
 
-  // Water trough, across two hexes.
-  for (const { x: mid, z: tz } of pairs('trough')) {
-    pile.add('stone', new BoxGeometry(2.9, 0.75, 0.16), '#7d786d', { at: [mid, 0.53, tz - 0.5] });
-    pile.add('stone', new BoxGeometry(2.9, 0.75, 0.16), '#7d786d', { at: [mid, 0.53, tz + 0.5] });
-    for (const s of [-1, 1]) pile.add('stone', new BoxGeometry(0.16, 0.75, 1.1), '#7d786d', { at: [mid + s * 1.4, 0.53, tz] });
-    pile.add('water', new BoxGeometry(2.66, 0.05, 0.9), '#1d2b36', { at: [mid, 0.74, tz] });
-  }
-
-  // Hay cart, left where it stopped.
-  for (const { x: cx, z: cz } of pairs('cart')) {
-    const tilt = 0.14;
-    pile.add('wood', new BoxGeometry(3, 0.16, 1.7), '#70522f', { at: [cx, 1.16, cz], turn: [0, 0.06, tilt] });
-    for (const s of [-1, 1]) {
-      for (let i = -2; i <= 2; i++) pile.add('wood', new BoxGeometry(0.12, 0.8, 0.1), '#5f4526', { at: [cx + i * 0.66 + s * 0.16, 1.62 + i * 0.09, cz + s * 0.8 - i * 0.13], turn: [0, 0.06, tilt] });
-      pile.add('wood', new BoxGeometry(3, 0.14, 0.09), '#7a5a34', { at: [cx + s * 0.16, 2, cz + s * 0.8], turn: [0, 0.06, tilt] });
-      const wx = cx + s * 0.2 - 0.3, wz = cz + s * 1.02;
-      pile.add('wood', new TorusGeometry(0.82, 0.09, 5, 16), '#4d3820', { at: [wx, 1, wz], turn: [0, 0.06, 0] });
-      for (let k = 0; k < 4; k++) pile.add('wood', new BoxGeometry(1.6, 0.08, 0.07), '#6a4c2a', { at: [wx, 1, wz], turn: [0, 0.06, (k * Math.PI) / 4] });
-      pile.add('iron', new CylinderGeometry(0.15, 0.15, 0.26, 8), '#33353a', { at: [wx, 1, wz], turn: [Math.PI / 2, 0, 0.2] });
-    }
-    pile.add('hay', new IcosahedronGeometry(1, 1), '#b98c3d', { at: [cx, 1.6, cz], scale: [1.35, 0.7, 0.72] });
-  }
+  // A water trough and a hay cart, each across two hexes.
+  for (const { x, z } of pairs('trough')) pile.put('trough', x, FLOOR, z);
+  for (const { x, z } of pairs('cart')) pile.put('cart', x, FLOOR, z, CART_TURN);
 
   for (const [x, z] of LAMPS) {
     pile.add('iron', new CylinderGeometry(0.07, 0.12, 3.2, 6), '#2d2f34', { at: [x, 1.6, z] });
@@ -222,12 +217,6 @@ function props(pile, between) {
     pile.add('iron', new CylinderGeometry(0.24, 0.18, 0.09, 6), '#2d2f34', { at: [x, 3.2, z] });
   }
 
-  // Tools dropped in the mud.
-  for (const [tx2, tz2, turn] of [[-7.2, -2.4, 0.2], [-7.3, 0.4, -0.15], [7.6, 1.8, 0.1]]) {
-    pile.add('wood', new CylinderGeometry(0.05, 0.05, 2.5, 5), '#7a5a34', { at: [tx2, 1.25, tz2], turn: [0, 0, turn] });
-    pile.add('iron', new BoxGeometry(0.5, 0.08, 0.1), '#43464c', { at: [tx2 - Math.sin(turn) * 1.25, 2.5, tz2] });
-    for (let i = -1; i <= 1; i++) pile.add('iron', new ConeGeometry(0.035, 0.6, 4), '#43464c', { at: [tx2 - Math.sin(turn) * 1.5 + i * 0.2, 2.8, tz2] });
-  }
   for (let i = 0; i < 46; i++) {
     const side = between(0, 1) < 0.5 ? -1 : 1;
     pile.add('stone', new IcosahedronGeometry(between(0.08, 0.26), 0), '#5b564e', { at: [side * between(6.9, 7.8), 0.05, between(-8.5, 9)], turn: [between(0, 3), between(0, 3), 0] });

@@ -1,5 +1,5 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-const CACHE = 'farmhammer-v9';
+const CACHE = 'farmhammer-v10';
 const SHELL = [
   './',
   'src/battle/ai.js',
@@ -61,8 +61,19 @@ const SHELL = [
   'assets/models/engine.glb',
   'assets/models/shed.glb',
   'assets/models/skull.glb',
-  'assets/models/figures.glb',
-  'assets/models/rebellion.glb',
+  'assets/models/props.glb',
+  'assets/models/livestock.glb',
+  'assets/models/cast/tallow.glb',
+  'assets/models/cast/nettle.glb',
+  'assets/models/cast/quill.glb',
+  'assets/models/cast/pockets.glb',
+  'assets/models/cast/clarion.glb',
+  'assets/models/cast/hand.glb',
+  'assets/models/cast/gateman.glb',
+  'assets/models/cast/fowler.glb',
+  'assets/models/cast/foreman.glb',
+  'assets/models/cast/straw.glb',
+  'assets/models/cast/tallstraw.glb',
   'assets/map/held.webp',
   'assets/map/won.webp',
   'assets/audio/effects.mp3',

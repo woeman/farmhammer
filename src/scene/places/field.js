@@ -33,9 +33,9 @@ export function buildField(kit) {
   // Old Major's grave, just below the bottom row.
   pile.add('mud', new BoxGeometry(2.4, 0.28, 1.5), '#4a3626', { at: [0, 0.1, 9.2] });
   pile.add('stone', new BoxGeometry(0.9, 1.1, 0.24), '#8a8170', { at: [1.6, 0.55, 9.2], turn: [0, 1.4, 0.06] });
-  // A bare tree in the far corner.
-  pile.add('wood', new CylinderGeometry(0.16, 0.34, 3.4, 6), '#3b2f25', { at: [-8.6, 1.7, -9.6], turn: [0.05, 0, 0.1] });
-  for (const [a, h, l] of [[0.9, 3, 1.9], [-0.8, 2.7, 1.7], [0.3, 3.4, 1.6], [-1.2, 3.3, 1.2]]) pile.add('wood', new CylinderGeometry(0.03, 0.1, l, 5), '#3b2f25', { at: [-8.8 - Math.sin(a) * l * 0.45, h + Math.cos(a) * l * 0.35, -9.6], turn: [between(-0.4, 0.4), 0, a] });
+  // Bare trees in the corners, and a plough nobody came back for.
+  pile.put('tree', -8.4, 0, -9.4, 0.4); pile.put('tree', 8.9, 0, -7.2, 2.2, 0.8); pile.put('tree', -9.4, 0, 6.2, 4, 0.7);
+  pile.put('plough', 6.9, 0, 8.3, -0.7); pile.put('barn', -15, -0.1, -24, 0.7);
   for (let i = 0; i < 60; i++) {
     const side = between(0, 1) < 0.5 ? -1 : 1, x = side * between(6.7, 11), z = between(-9, 10);
     tufts(pile, between, x, z, { count: 3, y: 0, tall: 0.5 });

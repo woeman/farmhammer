@@ -21,10 +21,8 @@ export function board(pile, between, terrain, { tones, surface = 'stone', rise =
   });
 }
 
-export function bale(pile, x, y, z, turn = 0) {
-  pile.add('hay', new BoxGeometry(1.7, 0.85, 1), '#c79a45', { at: [x, y + 0.42, z], turn: [0, turn, 0] });
-  for (const o of [-0.45, 0.45]) pile.add('wood', new BoxGeometry(0.06, 0.89, 1.04), '#5a4326', { at: [x + Math.cos(turn) * o, y + 0.42, z - Math.sin(turn) * o], turn: [0, turn, 0] });
-}
+/** A round bale, on its side. */
+export const bale = (pile, x, y, z, turn = 0) => pile.put('hay', x, y, z, turn);
 
 export function lamp(pile, x, z) {
   pile.add('iron', new CylinderGeometry(0.07, 0.12, 3.2, 6), '#2d2f34', { at: [x, 1.6, z] });

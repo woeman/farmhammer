@@ -4,7 +4,12 @@ import { spot } from '../battle/hex.js';
 import { floorAt, place } from './yard.js';
 import { poseBoxer } from './boxer.js';
 
-const SIZE = { tallow: 1.12, nettle: 1.12, quill: 1.08, hand: 1.08, gateman: 1.12, fowler: 1.08, foreman: 1.12, pockets: 1.2, clarion: 1.12, straw: 1.1, tallstraw: 1.12 };
+/** How far each one's legs swing, and how the striking arm moves: [wound up, landed]. Whoever carries something upright tips it forward; a hanging arm lifts. */
+const STRIDE = { tallow: 0.28, quill: 0.45, pockets: 0.4, clarion: 0.4, straw: 0, tallstraw: 0 };
+const REACH = { nettle: [-0.5, 0.75], hand: [-0.5, 0.8], foreman: [-1.5, -0.35], pockets: [0.5, -0.7], clarion: [0.4, -0.9], quill: [0, -0.3], straw: [-0.5, 0.8], tallstraw: [-0.5, 0.8] };
+const HEIGHT = { tallow: 2.15, nettle: 2.35, quill: 2.05, pockets: 1.8, clarion: 2.25, foreman: 2.35, gateman: 2.25, tallstraw: 2.95 };
+/** Hired Hands wear what they have. */
+const SHADES = ['#ffffff', '#c9d2e6', '#e8c9a0', '#b9c4a4'];
 const TURN = Math.PI * 2;
 const ease = (t) => t * t * (3 - 2 * t);
 const arc = (t) => Math.sin(Math.PI * t);
@@ -43,12 +48,11 @@ export class Actor {
       this.lean.add(holder);
       this.height = 3;
     } else {
-      const { holder, arm } = kit.figure(unit.kind);
-      holder.scale.setScalar(SIZE[unit.kind]);
-      this.body = holder;
-      this.arm = arm ?? holder.add(new Group()).children.at(-1); // Tallow's hands are full of lantern.
+      const { holder, bones, tool } = kit.figure(unit.kind, unit.kind === 'hand' ? SHADES[this.phase % SHADES.length] : undefined);
+      this.bones = bones;
+      this.arm = tool ?? bones.arm.add(new Group()).children.at(-1); // Some hold on to what they carry.
       this.lean.add(holder);
-      this.height = { foreman: 2.4, tallstraw: 2.9, pockets: 1.95 }[unit.kind] ?? 2.15;
+      this.height = HEIGHT[unit.kind] ?? 2.15;
     }
     this.rest = { position: this.arm.position.clone(), rotation: this.arm.rotation.clone(), parent: this.arm.parent };
     this.ring = new Mesh(base(side), new MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
@@ -67,6 +71,7 @@ export class Actor {
     this.lean.position.set(0, 0, 0);
     this.lean.scale.setScalar(1);
     this.pickUpTool();
+    this.step(0);
     this.ring.visible = true;
     this.stand(unit.cell);
   }
@@ -89,16 +94,26 @@ export class Actor {
     this.turn += off * (1 - Math.exp(-dt / 90));
     this.lean.rotation.y = this.turn;
     this.breathe?.(time + this.phase);
-    if (this.body) {
-      const b = Math.sin(time * 1.7 + this.phase);
-      this.body.scale.y = SIZE[this.kind] * (1 + b * 0.008);
-      this.body.rotation.z = Math.sin(time * 0.8 + this.phase) * 0.014;
+    if (this.bones) {
+      const { body, head } = this.bones, t = time + this.phase;
+      body.rotation.x = Math.sin(t * 1.7) * 0.012;
+      body.rotation.z = Math.sin(t * 0.8) * 0.014;
+      body.scale.setScalar(1 + Math.sin(t * 1.7) * 0.006);
+      head.rotation.set(Math.sin(t * 0.75) * 0.03, Math.sin(t * 0.43) * 0.18, 0);
     }
+  }
+
+  /** Swings the legs. A whole turn is two steps. */
+  step(angle) {
+    if (!this.bones) return;
+    const far = Math.sin(angle) * (STRIDE[this.kind] ?? 0.55);
+    this.bones.legL.rotation.x = far;
+    this.bones.legR.rotation.x = -far;
   }
 
   /** Walks through a list of [x, y, z] points. */
   async walk(points, { pace = 190, hop = 0.16, look = true } = {}) {
-    for (const [x, y, z] of points) {
+    for (const [i, [x, y, z]] of points.entries()) {
       const from = this.root.position.clone();
       const far = Math.hypot(x - from.x, z - from.z);
       if (far < 0.01) continue;
@@ -106,8 +121,10 @@ export class Actor {
       await this.tween((pace * far) / 1.73, (t) => {
         this.root.position.set(from.x + (x - from.x) * t, from.y + (y - from.y) * ease(t) + arc(t) * hop, from.z + (z - from.z) * t);
         this.lean.rotation.x = arc(t) * 0.12;
+        this.step(Math.PI * (i + t));
       });
     }
+    this.step(0);
   }
 
   /** Swings, stabs or fires. Resolves at the moment it lands; the follow-through carries on. */
@@ -121,12 +138,15 @@ export class Actor {
         const push = s * shove;
         this.lean.position.set(Math.sin(this.turn) * push, 0, Math.cos(this.turn) * push);
         this.lean.rotation.x = gun ? -Math.max(0, s) * 0.1 : s * 0.22;
-        if (gun) this.arm.rotation.x = -Math.max(0, s) * 0.35;
-        else if (this.kind === 'boxer') { this.arm.position.y = Math.max(0, -s) * 1.1 + Math.max(0, s) * 0.25; this.arm.rotation.x = this.rest.rotation.x + s * 0.95; }
+        if (this.bones) {
+          const [back, down] = REACH[this.kind] ?? [0, 0];
+          this.bones.arm.rotation.x = s < 0 ? (back * s) / -0.55 : down * s;
+          this.bones.body.rotation.y = gun ? 0 : s * 0.3;
+        }
+        if (this.kind === 'boxer') { this.arm.position.y = Math.max(0, -s) * 1.1 + Math.max(0, s) * 0.25; this.arm.rotation.x = this.rest.rotation.x + s * 0.95; }
         else if (this.kind === 'gateman') this.arm.position.z = this.rest.position.z + s * 0.32;
-        else if (this.arm) this.arm.rotation.x = s * 0.95;
         if (t >= 0.6 && !hit) { hit = true; landed(); }
-      }).then(() => { this.pickUpTool(); this.lean.position.set(0, 0, 0); this.lean.rotation.x = 0; });
+      }).then(() => { this.pickUpTool(); this.lean.position.set(0, 0, 0); this.lean.rotation.x = 0; if (this.bones) this.bones.arm.rotation.x = this.bones.body.rotation.y = 0; });
     });
   }
 

@@ -25,7 +25,7 @@ export function buildBarn(kit) {
       pile.add('stone', new BoxGeometry(0.9, 3.2, 0.9), '#67625a', { at: [s * 7.7, 1.6, z] });
       pile.add('stone', new ConeGeometry(0.74, 0.9, 4), '#55524e', { at: [s * 7.7, 3.6, z], turn: [0, Math.PI / 4, 0] });
     }
-    bale(pile, s * 6.5, 0, -7.6, s * 0.2); bale(pile, s * 5, 0, -8, -s * 0.1); bale(pile, s * 5.8, 0.85, -7.9, s * 0.06);
+    bale(pile, s * 6.5, 0, -7.6, s * 0.2); bale(pile, s * 5, 0, -8, -s * 0.1);
   }
   // The great door, with nothing behind it but light.
   for (const s of [-1, 1]) pile.add('stone', new BoxGeometry(0.9, 4.2, 0.9), '#8a8170', { at: [spot(3).x + s * 1.75, 2.1, -8] });
