@@ -16,6 +16,11 @@ const VOICES = {
   thimble: { pitch: 150, wave: 'sawtooth', mouth: [480, 1200], long: 0.12 },
   slate: { pitch: 238, wave: 'triangle', mouth: [700, 1900], long: 0.1 },
   surveyor: { pitch: 205, wave: 'triangle', mouth: [640, 1700], long: 0.09 },
+  penny: { pitch: 215, wave: 'triangle', mouth: [600, 1550], long: 0.1, level: 0.9 },
+  trustee: { pitch: 138, wave: 'sawtooth', mouth: [500, 1150], long: 0.13 },
+  tattle: { pitch: 470, wave: 'sawtooth', mouth: [1100, 2600], long: 0.08, level: 0.8 },
+  deacon: { pitch: 122, wave: 'sawtooth', mouth: [460, 1100], bleat: [7, 0.3], long: 0.17 },
+  damson: { pitch: 128, wave: 'sawtooth', mouth: [430, 980], long: 0.16 },
   hand: { pitch: 162, wave: 'square', mouth: [560, 1250], long: 0.1, level: 0.7 },
 };
 const WAYS = { shout: [1.3, 1.9, 1.35], whisper: [1.12, 0.4, 0.8], soft: [0.94, 0.65, 1.15], say: [1, 1, 1] }; // Pitch, loudness, length.

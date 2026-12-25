@@ -1,0 +1,265 @@
+// The acted openings of campaign 3. How to write one is explained in ui/play.js.
+// Every battlefield is finished to the north and bare to the south, so people stand facing the player and the camera stays on that side.
+const all = (ids, what) => Object.fromEntries(ids.map((id) => [id, what]));
+const cast = (...kinds) => kinds.map((kind, i) => [kind, 1 + (i % 5), 7 + Math.floor(i / 5)]);
+
+const ROUND = ['nettle', 'tallow', 'marrow', 'tattle'];
+/** Tattle has good news about everything, including the ice. */
+export const LAMP_INTRO = {
+  bare: true, holds: [6, 5],
+  cast: [['nettle', 2, 7], ['tallow', 3, 7], ['marrow', 4, 7], ['tattle', 5, 7], ['hasp', 1, 7], ['deacon', 5, 2]],
+  stand: { nettle: [-1.5, 4.5, 0.3], tallow: [-0.1, 4.4, 0], marrow: [1.35, 4.3, -0.2], tattle: [2.75, 4.7, -0.4], hasp: [-8, 5, 0], deacon: [8, -0.7, -1.6] },
+  beats: [
+    { title: 'Midnight in the yard. Six weeks since Quill left.', shot: { on: ROUND, wide: 1.8, tilt: 86, ms: 6000, from: { wide: 9, tilt: 83, up: 1.8 } }, looks: { tattle: 'ahead', tallow: [-6, 1, 1], nettle: 'tattle', marrow: 'tattle' }, pose: { tattle: 'proud', nettle: 'slump' }, music: 0.5, wait: 3800 },
+    { who: 'tattle', say: 'Good morning, Coldharrow! Light is up a *tenth!* Warmth is up a *fifth!*', how: 'shout', to: 'nettle', shot: { on: ['marrow', 'tattle'], turn: 14, wide: 1.5 }, does: { tattle: 'hop' } },
+    { who: 'nettle', say: 'It\'s *midnight.*', to: 'tattle', shot: { on: ['nettle', 'tallow'], turn: -12, wide: 1.5 } },
+    { who: 'tattle', say: 'I\'m practising for the morning. Night is up a *half!*', to: 'nettle', shot: { on: ['marrow', 'tattle'], turn: 14, wide: 1.5 } },
+    { who: 'nettle', say: 'I\'ve got *ice* in my *beard!*', to: 'tattle', shot: { on: ['nettle'], turn: -12, wide: 1.8 }, does: { nettle: 'shiver' } },
+    { who: 'tattle', say: 'Ice is up a *third!* We\'ve never *had* so much!', to: 'nettle', shot: { on: ['marrow', 'tattle'], turn: 14, wide: 1.5 }, pose: { tattle: 'proud' } },
+    { who: 'tattle', say: 'And brave Augusta Gilt faced Squire Thrale on his *own front steps!*', to: 'marrow', does: { tattle: 'hop' } },
+    { who: 'marrow', say: 'That was us.', to: 'tattle', wait: 700 },
+    { who: 'tattle', say: 'It\'s been a very good *story* for us.', how: 'soft', to: 'marrow', does: { tattle: 'gulp' }, wait: 300 },
+    { who: 'tallow', say: 'Fifty-seven. Fifty-eight. Fifty-nine.', how: 'soft', to: 'nettle', looks: { tallow: [-6, 1, 1] }, shot: { on: ['tallow'], turn: -6, wide: 1.7 }, music: 0.1, wait: 500 },
+    { who: 'tattle', say: 'And all *sixty-three* are well!', to: 'tallow', shot: { on: ROUND, wide: 1.6, tilt: 88 }, wait: 300 },
+    { who: 'tallow', say: 'I\'ve got to fifty-*nine.*', to: 'tattle', shot: { on: ['tallow'], turn: -6, wide: 1.6 }, looks: { nettle: 'tallow', marrow: 'tallow' }, wait: 500 },
+    { who: 'tattle', say: 'Then fifty-nine is up to *sixty-three!*', how: 'whisper', to: 'tallow', shot: { on: ['marrow', 'tattle'], turn: 14, wide: 1.5 }, does: { tattle: 'shifty' } },
+    { who: 'tallow', say: 'Thimble\'s stall is empty. And Bramble\'s. And little *Pip\'s.* Where have they–', to: 'nettle', cut: true, shot: { on: ['nettle', 'tallow'], turn: -12, wide: 1.5 }, walk: { hasp: [[-2.9, 4.8]] } },
+    { who: 'hasp', say: 'Moved, madam. To somewhere more suitable.', to: 'tallow', shot: { on: ['hasp', 'nettle'], turn: -14, wide: 1.5 }, turns: { hasp: 0.4 }, does: { nettle: 'fright' }, signs: { nettle: '!' }, music: 0 },
+    { who: 'tallow', say: 'Nobody told me.', to: 'hasp', shot: { on: ['tallow'], turn: -8, wide: 1.7 } },
+    { who: 'hasp', say: 'No, madam. It\'s in the *book.*', how: 'soft', to: 'tallow', shot: { on: ['hasp', 'nettle'], turn: -14, wide: 1.5 }, wait: 500 },
+    { who: 'tallow', say: 'I\'ve said good night to every one of them since they were *born.* I don\'t need a book.', how: 'soft', to: 'hasp', shot: { on: ['tallow'], turn: -8, tilt: 91, wide: 1.6 }, wait: 1000 },
+    { note: 'Across the yard, a lamp goes out. A big ram is carrying it away.', shot: { on: [[1.6, -0.7, 2.4]], tilt: 87, wide: 1.8 }, walk: { deacon: [[-1.8, -0.7]] }, pace: 420, turns: all(ROUND, 3), looks: all(ROUND, 'deacon'), sound: 'chain', music: 0.3, wait: 4300 },
+    { who: 'nettle', say: 'That\'s *Deacon!* He once said grace over a *puddle.* It took ten minutes!', to: 'marrow', shot: { on: ['nettle', 'tallow'], turn: -12, wide: 1.5 }, turns: { nettle: 0.3, tallow: 0, marrow: -0.2, tattle: -0.4 }, looks: { tallow: 'deacon' } },
+    { who: 'nettle', say: 'OI! *DEACON!* PUT THAT DOWN!', how: 'shout', to: 'deacon', does: { nettle: 'stamp' }, wait: 600 },
+    { shot: { on: ['deacon'], tilt: 88, wide: 1.6 }, still: true, music: 0, wait: 1600 },
+    { who: 'nettle', say: 'Why won\'t he look *round?*', how: 'soft', still: false, to: 'tallow', shot: { on: ['nettle', 'tallow'], turn: -12, wide: 1.4 } },
+    { who: 'marrow', say: 'Iron\'s got him.', to: 'nettle', shot: { on: ['marrow'], turn: 6, tilt: 92, wide: 1.8 }, music: 0.4 },
+    { who: 'tallow', say: 'Then we wake him up. *Gently.* That\'s number eleven, that is.', to: 'nettle', shot: { on: ['nettle', 'tallow', 'marrow'], wide: 1.6, tilt: 93, ms: 4800, from: { wide: 3.4 } }, pose: { nettle: 'tower', tallow: 'tower', marrow: 'tower', tattle: 'duck' }, music: 1 },
+  ],
+};
+
+const MILLDOOR = ['nettle', 'tallow', 'clarion', 'pockets'], WHEEL = [0, 1.4, -1.5];
+/** Everybody looked at the floor, and a Trustee has lost a button. */
+export const TREADWHEEL_INTRO = {
+  bare: true, holds: [3, 1],
+  cast: [['nettle', 1, 7], ['tallow', 2, 7], ['clarion', 3, 7], ['pockets', 4, 7], ['trustee', 5, 7], ['treadmarrow', 3, 3]],
+  stand: { nettle: [-2.55, 4.3, 0.4], tallow: [-1.2, 4.5, 0.2], clarion: [0.1, 4.4, 0], pockets: [1.4, 4.6, -0.2], trustee1: [8, 4.4, 0], treadmarrow1: [0, -1.5, 0] },
+  beats: [
+    { title: 'The mill. No wind for a week. Something heavy is walking.', shot: { on: ['tallow', 'clarion', 'pockets'], wide: 2, tilt: 87, ms: 6200, from: { on: [[0, -1.5, 2.6]], wide: 5, tilt: 84 } }, turns: { nettle: 2.8, tallow: 3, clarion: 3.1, pockets: -3 }, looks: all(MILLDOOR, WHEEL), pose: { treadmarrow1: 'trudge' }, sound: 'heavy', music: 0.3, wait: 4200 },
+    { who: 'tallow', say: 'She said she\'d do an *hour.* That was Monday.', to: 'pockets', shot: { on: ['tallow', 'clarion', 'pockets'], wide: 1.5, tilt: 88 }, turns: { nettle: 0.4, tallow: 0.2, clarion: 0, pockets: -0.2 }, sound: 'heavy' },
+    { who: 'pockets', say: 'It\'s *Thursday.*', to: 'tallow', wait: 500 },
+    { who: 'nettle', say: 'She *hates* that wheel. Eleven years she walked one. Why would she *offer?*', to: 'tallow', shot: { on: ['nettle', 'tallow'], turn: -12, wide: 1.5 }, does: { nettle: 'stamp' } },
+    { who: 'tallow', say: 'Because Gilt asked who could. And everybody looked at the floor.', how: 'soft', to: 'nettle', wait: 600 },
+    { shot: { on: MILLDOOR, wide: 1.6, tilt: 88 }, pose: all(MILLDOOR, 'mourn'), looks: all(MILLDOOR, 'ahead'), sound: 'heavy', music: 0.1, wait: 1700 },
+    { who: 'clarion', say: 'We\'re doing it *again.*', how: 'whisper', to: 'pockets', shot: { on: ['clarion', 'pockets'], turn: 8, wide: 1.5 }, pose: all(MILLDOOR, 'easy') },
+    { who: 'pockets', say: 'I looked at the *ceiling.* I\'ve felt sick about it since Monday.', how: 'soft', to: 'clarion', does: { pockets: 'sag' } },
+    { who: 'clarion', say: 'MARROW! IT\'S US! YOU CAN GET *DOWN* NOW!', how: 'shout', to: 'treadmarrow1', shot: { on: ['clarion'], wide: 2.2, tilt: 92 }, does: { clarion: 'honk' }, turns: { clarion: 2.9 }, wait: 300 },
+    { shot: { on: [[0, -1.5, 2.6]], tilt: 89, wide: 1.6 }, sound: 'heavy', music: 0, wait: 1500 },
+    { shot: { on: [[0, -1.5, 2.6]], tilt: 91, wide: 1.4 }, sound: 'heavy', walk: { trustee1: [[2.8, 4.3]] }, wait: 1300 },
+    { who: 'trustee1', say: 'She\'s doing *marvellously.* We\'d rather she wasn\'t distracted.', to: 'clarion', shot: { on: ['pockets', 'trustee1'], turn: 12, wide: 1.6 }, turns: { clarion: 0, trustee1: -0.4 }, looks: all(MILLDOOR, 'trustee1'), pose: { trustee1: 'proud' }, music: 0.3 },
+    { who: 'pockets', say: 'That\'s a *beautiful* button.', to: 'trustee1', does: { pockets: 'loom' } },
+    { who: 'trustee1', say: 'Isn\'t it? Miss Gilt gave it to me herself. It means I\'m *trusted.*', to: 'pockets' },
+    { who: 'tallow', say: 'When did she last *sit down?*', to: 'trustee1', shot: { on: ['nettle', 'tallow'], turn: -12, wide: 1.5 }, looks: all(['nettle', 'clarion'], 'trustee1') },
+    { who: 'trustee1', say: 'Sitting isn\'t on the *form.* There\'s "walking" and there\'s "finished".', to: 'tallow', shot: { on: ['trustee1'], turn: 12, tilt: 90, wide: 1.8 }, does: { trustee1: 'shrug' } },
+    { who: 'tallow', say: 'And who says when it\'s *finished?*', how: 'soft', to: 'trustee1', shot: { on: ['tallow'], turn: -8, tilt: 91, wide: 1.7 }, sound: 'heavy', music: 0.1, wait: 500 },
+    { who: 'trustee1', say: 'Do you know, nobody\'s ever *asked.*', to: 'tallow', shot: { on: ['trustee1'], turn: 12, tilt: 90, wide: 1.7 }, does: { trustee1: 'tilt' }, wait: 400 },
+    { who: 'trustee1', say: 'Now, if you\'ll excuse... where\'s my *button?*', to: 'pockets', shot: { on: ['pockets', 'trustee1'], turn: 12, wide: 1.6 }, pose: { trustee1: 'bent' } },
+    { who: 'pockets', say: 'What button?', to: 'trustee1', looks: { pockets: 'ahead' }, does: { pockets: 'shifty' }, wait: 600 },
+    { who: 'nettle', say: 'He\'s not *trusted* any more! Can I hit him?', to: 'tallow', shot: { on: ['nettle', 'tallow'], turn: -12, wide: 1.5 }, does: { nettle: 'hop' }, music: 0.5 },
+    { who: 'tallow', say: 'Belts first. The wheel drags her round, and the belts drag the wheel.', to: 'nettle' },
+    { who: 'tallow', say: 'And *nobody* looks at the floor.', to: 'clarion', shot: { on: MILLDOOR, wide: 1.6, tilt: 93, ms: 4800, from: { wide: 3.4, turn: -16 } }, pose: all(MILLDOOR, 'tower'), looks: all(['nettle', 'clarion', 'pockets'], 'tallow'), sound: 'heavy', music: 1 },
+  ],
+};
+
+const SCULLERY = ['tallow', 'pockets', 'hasp'], UPSTAIRS = [0, 6, -6];
+/** Two burglars, one loud floorboard, and a watchman who would like not to see them. */
+export const COUNT_INTRO = {
+  bare: true, holds: [3, 4],
+  cast: [['tallow', 2, 7], ['pockets', 3, 7], ['hasp', 5, 7]],
+  stand: { tallow: [-0.7, 6, 0.2], pockets: [0.65, 6.1, -0.2], hasp: [8, 6, 0] },
+  beats: [
+    { title: 'The scullery, that night. Upstairs, glasses clink.', shot: { on: ['tallow', 'pockets'], wide: 1.7, tilt: 86, ms: 6000, from: { wide: 7, tilt: 82, up: 1.7 } }, pose: { tallow: 'sneak', pockets: 'sneak' }, looks: all(['tallow', 'pockets'], UPSTAIRS), music: 0.3, wait: 3800 },
+    { who: 'pockets', say: 'In. Look. Out. I know every board in this house.', how: 'whisper', to: 'tallow', shot: { on: ['tallow', 'pockets'], turn: 6, wide: 1.4 }, pose: { pockets: 'proud' } },
+    { who: 'pockets', say: 'So whatever you do, *don\'t* step on the–', how: 'whisper', to: 'tallow', cut: true },
+    { shot: { on: ['tallow', 'pockets'], wide: 1.4, tilt: 89 }, sound: 'step', still: true, signs: { tallow: '!', pockets: '!' }, music: 0, wait: 2000 },
+    { who: 'tallow', say: 'That one?', how: 'whisper', still: false, to: 'pockets', shot: { on: ['tallow'], turn: -6, wide: 1.7 }, wait: 400 },
+    { who: 'pockets', say: 'That *one.*', how: 'whisper', to: 'tallow', shot: { on: ['pockets'], turn: 8, wide: 1.7 }, does: { pockets: 'gulp' } },
+    { who: 'tallow', say: 'I\'ll have to lift my foot *up* again.', how: 'whisper', to: 'pockets', shot: { on: ['tallow', 'pockets'], turn: 6, wide: 1.4 }, wait: 400 },
+    { who: 'pockets', say: 'Wait for a *toast.* They\'re celebrating. There\'ll be a toast.', how: 'whisper', to: 'tallow', looks: { pockets: UPSTAIRS } },
+    { who: 'tallow', say: 'Celebrating *what?*', how: 'soft', to: 'pockets', shot: { on: ['tallow'], turn: -6, wide: 1.6 }, music: 0.1, wait: 1100 },
+    { who: 'tallow', say: 'He\'ll be in the book. "If your name\'s in it, we\'ll *come* for you." She said so.', how: 'whisper', to: 'pockets', shot: { on: ['tallow', 'pockets'], turn: 6, wide: 1.4 } },
+    { who: 'pockets', say: 'Tallow. What if Boxer\'s name\'s crossed *out?*', how: 'whisper', to: 'tallow', pose: { pockets: 'easy' }, wait: 700 },
+    { who: 'tallow', say: 'Then I\'ll want to see the *handwriting.*', how: 'soft', to: 'pockets', shot: { on: ['tallow'], turn: -6, tilt: 91, wide: 1.6 }, pose: { tallow: 'tower' }, wait: 700 },
+    { who: 'pockets', say: 'Right. The door. Watch this. Six years of practice, one hairpin, and it won\'t make a *sound–*', how: 'whisper', to: 'tallow', cut: true, shot: { on: ['pockets'], turn: 8, wide: 1.8 }, does: { pockets: 'hop' }, walk: { hasp: [[1.95, 5.9]] }, pace: 180, music: 0.4 },
+    { who: 'hasp', say: 'Good evening.', how: 'soft', to: 'pockets', shot: { on: ['pockets', 'hasp'], turn: 10, wide: 1.5 }, turns: { hasp: -0.3 }, does: { pockets: 'fright', tallow: 'fright' }, signs: { pockets: '!', tallow: '!' }, sound: 'step', music: 0, wait: 500 },
+    { who: 'hasp', say: 'I\'m on my rounds. I shall be going the *other* way.', how: 'soft', to: 'tallow' },
+    { who: 'pockets', say: 'Why?', how: 'whisper', to: 'hasp', does: { pockets: 'tilt' }, wait: 600 },
+    { who: 'hasp', say: 'He used to say good night to me, sir. The horse.', how: 'soft', to: 'pockets', shot: { on: ['hasp'], turn: 12, tilt: 91, wide: 1.7 }, wait: 700 },
+    { who: 'hasp', say: 'Nobody else ever *has.*', how: 'soft', to: 'pockets', shot: { on: ['hasp'], turn: 12, tilt: 91, wide: 1.5 }, pose: { hasp: 'mourn' }, wait: 1300 },
+    { who: 'tallow', say: 'Good night, Hasp.', how: 'soft', to: 'hasp', shot: { on: ['tallow'], turn: -4, wide: 1.6 }, wait: 700 },
+    { who: 'hasp', say: 'Good night, madam. I didn\'t see you. I didn\'t see you on the *noisy* board, either.', how: 'soft', to: 'tallow', shot: { on: SCULLERY, wide: 1.5, tilt: 89 }, pose: { hasp: 'proud' }, wait: 200 },
+    { sound: 'chain', shot: { on: ['tallow', 'pockets'], wide: 1.5, tilt: 89 }, walk: { hasp: [[8, 6]] }, pace: 200, looks: all(['tallow', 'pockets'], UPSTAIRS), wait: 900 },
+    { who: 'pockets', say: '*Toast!* Go, go, go!', how: 'whisper', to: 'tallow', shot: { on: ['tallow', 'pockets'], wide: 1.5, tilt: 92, ms: 4200, from: { wide: 3 } }, pose: { tallow: 'sneak', pockets: 'sneak' }, sound: 'step', music: 1 },
+  ],
+};
+
+const BANK = ['nettle', 'tallow', 'pockets'], STABLE = [0, 3.6, 3], PENNY = [2.75, 2.1, 5.2];
+/** Boxer is being stolen, and is doing everything he can to help. */
+export const ROAD_INTRO = {
+  bare: true, holds: [6, 6],
+  cast: [['nettle', 1, 10], ['tallow', 2, 10], ['pockets', 3, 11], ['clerk', 5, 9]],
+  voices: { boxer: { name: 'Boxer', side: 'fold', at: STABLE }, penny: { name: 'Mr Penny', side: 'humans', at: PENNY } },
+  stand: { nettle: [-3.3, 7.3, 0.4], tallow: [-2, 7.5, 0.2], pockets: [-0.7, 7.6, 0], clerk1: [2.75, 5.2, -0.6] },
+  beats: [
+    { title: 'The low road, before dawn. The Thunderplough goes by.', shot: { on: [[0, 3, 4]], wide: 5, tilt: 88, ms: 6500, from: { wide: 11, tilt: 84, turn: 20 } }, turns: { nettle: 2.8, tallow: 3, pockets: 3.1 }, looks: { clerk1: STABLE }, pose: all(BANK, 'duck'), sound: 'stomp', music: 0.6, wait: 4300 },
+    { who: 'penny', say: 'Comfortable in there, sir? There\'s a *good...* I\'m so sorry. I don\'t know what one says.', to: 'boxer', shot: { on: ['clerk1'], turn: 14, wide: 2.4 }, looks: { clerk1: STABLE }, music: 0.3 },
+    { who: 'boxer', say: 'It\'s all right. Mind the ditch on your left.', to: 'penny', shot: { on: [[0, 3, 3.6]], turn: 11, tilt: 91, wide: 3.6 } },
+    { who: 'penny', say: 'Oh! *Thank* you. I\'d have gone straight in.', to: 'boxer', shot: { on: ['clerk1'], turn: 14, wide: 2 }, does: { clerk1: 'recoil' } },
+    { who: 'nettle', say: 'He\'s giving them *DIRECTIONS!*', how: 'whisper', to: 'tallow', shot: { on: ['nettle', 'tallow'], turn: -12, wide: 1.5 }, turns: { nettle: 0.4, tallow: 0.2, pockets: 0 }, does: { nettle: 'stamp' } },
+    { who: 'boxer', say: 'There\'s a bolt loose by my knee. I\'d tighten that, if I were you.', to: 'penny', shot: { on: [[0, 3, 3.6]], turn: 11, tilt: 91, wide: 3.6 } },
+    { who: 'nettle', say: 'He\'s *MENDING* it! They\'re *stealing* him, and he\'s *MENDING* it!', how: 'whisper', to: 'pockets', shot: { on: ['nettle', 'tallow'], turn: -12, wide: 1.5 }, does: { nettle: 'fright' } },
+    { who: 'penny', say: 'There\'s a form, sir. "Is the engine satisfied with its treatment?" You\'re the, um. The *engine.*', to: 'boxer', shot: { on: ['clerk1'], turn: 14, wide: 1.9 }, looks: { clerk1: 'ahead' }, wait: 300 },
+    { who: 'boxer', say: 'Put yes. I don\'t want you getting into *trouble.*', how: 'soft', to: 'penny', shot: { on: [[0, 3, 3.6]], turn: 11, tilt: 92, wide: 3.2 }, music: 0.1, wait: 800 },
+    { who: 'penny', say: 'Everybody\'s so much *nicer* than it says in the file.', how: 'soft', to: 'boxer', shot: { on: ['clerk1'], turn: 14, wide: 1.7 }, pose: { clerk1: 'mourn' }, wait: 700 },
+    { who: 'pockets', say: 'He got in by *himself,* Tallow. He signed. What if he won\'t come out?', how: 'whisper', to: 'tallow', shot: { on: ['tallow', 'pockets'], wide: 1.4 }, pose: { pockets: 'easy' } },
+    { who: 'tallow', say: 'There are eight buckles on that harness. I\'ve done them up every time.', how: 'soft', to: 'pockets', shot: { on: ['tallow'], turn: -6, tilt: 91, wide: 1.7 }, pose: { tallow: 'easy' }, looks: { tallow: 'ahead' }, wait: 500 },
+    { who: 'tallow', say: 'He always says *thank you.* Every buckle. Eight times.', how: 'soft', to: 'pockets', shot: { on: ['tallow'], turn: -6, tilt: 91, wide: 1.5 }, wait: 1200 },
+    { who: 'nettle', say: 'So what\'s the *plan?*', how: 'soft', to: 'tallow', shot: { on: ['nettle', 'tallow'], turn: -12, wide: 1.4 } },
+    { who: 'tallow', say: 'We undo them. And he can say it eight times *more.*', to: 'nettle', pose: { tallow: 'proud' }, music: 0.5 },
+    { who: 'pockets', say: 'And the enormous *feet?*', how: 'whisper', to: 'tallow', shot: { on: ['tallow', 'pockets'], wide: 1.4 }, sound: 'stomp', does: { pockets: 'gulp' } },
+    { who: 'tallow', say: 'Never stand in *front* of a horse, Pockets.', to: 'pockets', wait: 300 },
+    { who: 'boxer', say: 'Is somebody up on that bank?', to: 'penny', shot: { on: [[0, 3, 3.6]], turn: 11, tilt: 90, wide: 3.6 }, music: 0, wait: 400 },
+    { who: 'boxer', say: 'They\'ll catch their *death.* Somebody ought to tell them.', to: 'penny', wait: 300 },
+    { who: 'nettle', say: 'I\'m going to rescue him, and then I\'m going to *kick* him.', to: 'tallow', shot: { on: BANK, wide: 1.6, tilt: 92, ms: 4800, from: { wide: 3.6, turn: -16 } }, pose: all(BANK, 'tower'), sound: 'stomp', music: 1 },
+  ],
+};
+
+const CIRCLE = ['damson', 'quill', 'tallow', 'nettle', 'boxer'], WOOD = [0, 2, -9];
+/** An old mare who can see none of them knows all about them, and Tallow finishes a number. */
+export const WOOD_INTRO = {
+  bare: true, holds: 'damson',
+  cast: cast(...CIRCLE),
+  stand: { damson: [-2.7, 4.1, 0.4], quill: [-1.05, 4.2, 0.1], tallow: [0.3, 3.3, 0], nettle: [1.75, 3.5, -0.3], boxer: [3.3, 3.5, -0.4] },
+  beats: [
+    { title: 'A hollow in the wood, three nights later.', shot: { on: ['quill', 'tallow', 'nettle'], wide: 2.2, tilt: 86, ms: 6200, from: { wide: 9, tilt: 83, up: 1.8 } }, pose: { boxer: 'rest', quill: 'slump' }, looks: { damson: 'ahead', quill: 'ahead', tallow: 'boxer', nettle: 'boxer', boxer: 'ahead' }, music: 0.4, wait: 4000 },
+    { who: 'nettle', say: 'There\'s a hen in his *chimney.*', how: 'whisper', to: 'tallow', shot: { on: ['nettle', 'boxer'], turn: 14, wide: 2.1 } },
+    { who: 'tallow', say: 'It\'s keeping her *warm.* Shh. I\'m counting.', how: 'whisper', to: 'nettle', shot: { on: ['tallow', 'nettle'], turn: 4, wide: 1.5 } },
+    { who: 'damson', say: 'You\'ll be the *goat.*', to: 'nettle', shot: { on: ['damson'], turn: -12, wide: 1.9 }, looks: { damson: 'ahead' } },
+    { who: 'nettle', say: 'You can\'t *see!* How did you know?', to: 'damson', shot: { on: ['tallow', 'nettle'], turn: 4, wide: 1.5 }, does: { nettle: 'loom' } },
+    { who: 'damson', say: 'I\'ve got a *nose.*', to: 'nettle', shot: { on: ['damson'], turn: -12, wide: 1.8 }, looks: { damson: 'ahead' }, wait: 600 },
+    { who: 'tallow', say: 'Seventeen. Eighteen.', how: 'soft', to: 'quill', shot: { on: ['quill', 'tallow'], turn: -4, wide: 1.4 }, does: { nettle: 'sag' }, music: 0.1, wait: 900 },
+    { note: 'She comes to Quill, and stops. She puts a hand on her head, and leaves it there.', shot: { on: ['quill', 'tallow'], turn: -4, wide: 1.2, ms: 5000, from: { wide: 1.8 } }, looks: { tallow: 'quill', quill: 'ahead' }, walk: { tallow: [[-0.3, 3.8]] }, music: 0, wait: 4400 },
+    { who: 'tallow', say: '*Nineteen.*', how: 'soft', to: 'quill', wait: 1300 },
+    { who: 'quill', say: 'You said I would be.', how: 'soft', to: 'tallow', shot: { on: ['quill'], turn: -6, wide: 1.6 }, pose: { quill: 'easy' }, wait: 1000 },
+    { who: 'nettle', say: 'I\'m *not* crying. It\'s the hen.', how: 'soft', to: 'tallow', shot: { on: ['nettle', 'boxer'], turn: 14, wide: 2.1 }, wait: 300 },
+    { who: 'quill', say: 'That lamp should *fade.* I\'ve measured it for six weeks. It has not faded by one hundredth.', to: 'damson', shot: { on: ['damson', 'quill'], turn: -10, wide: 1.5 }, does: { quill: 'hop' }, music: 0.4 },
+    { who: 'damson', say: 'Nobody\'s ever had it two nights *running.*', to: 'quill', shot: { on: ['damson'], turn: -12, wide: 1.8 }, looks: { damson: 'ahead' } },
+    { who: 'damson', say: 'Keep it, and it goes cold. Hand it on, and it *doesn\'t.* That\'s all there is to know.', to: 'quill', looks: { damson: 'ahead' }, wait: 500 },
+    { who: 'quill', say: 'That\'s the price! That\'s the thing it never *told* us!', to: 'damson', shot: { on: ['quill'], turn: -6, wide: 1.8 }, does: { quill: 'fright' } },
+    { who: 'damson', say: 'It isn\'t a price, girl. It\'s just what light is *like.*', how: 'soft', to: 'quill', shot: { on: ['damson'], turn: -12, tilt: 91, wide: 1.6 }, looks: { damson: 'ahead' }, music: 0.1, wait: 1200 },
+    { who: 'quill', say: 'I had eleven *pages* of sums.', how: 'soft', to: 'tallow', shot: { on: ['quill', 'tallow'], turn: -4, wide: 1.4 }, does: { quill: 'sag' }, wait: 400 },
+    { who: 'nettle', say: 'White lights. In the *trees.*', how: 'whisper', to: 'tallow', shot: { on: ['tallow', 'nettle'], turn: 4, wide: 1.6 }, looks: all(['nettle', 'tallow', 'quill'], WOOD), turns: { nettle: 2.9, tallow: 3 }, signs: { nettle: '!' }, music: 0.5 },
+    { who: 'tallow', say: 'They\'ve come to take us *home.*', how: 'soft', to: 'nettle', wait: 500 },
+    { who: 'damson', say: 'Four posts, on the old road. Light them, and they\'ll see where they\'re *walking.*', to: 'quill', shot: { on: ['damson', 'quill'], turn: -10, wide: 1.5 }, turns: { nettle: -0.3, tallow: 0 }, looks: { damson: 'ahead' } },
+    { who: 'nettle', say: 'And *I* get a turn with the lamp?', to: 'damson', shot: { on: ['tallow', 'nettle'], turn: 4, wide: 1.5 }, does: { nettle: 'hop' } },
+    { who: 'damson', say: 'You all do. That\'s the *point* of it, goat.', to: 'nettle', shot: { on: ['damson', 'quill', 'tallow', 'nettle'], wide: 1.6, tilt: 92, ms: 5000, from: { wide: 3.4 } }, looks: { damson: 'ahead' }, pose: { quill: 'tower', tallow: 'tower', nettle: 'tower', damson: 'proud' }, music: 1 },
+  ],
+};
+
+const OUTSIDE = ['nettle', 'pockets', 'boxer', 'tallow', 'clarion'], GATE = [0, 2, 0], SKY = [3, 7, -8];
+/** Four ways to break a gate down, and one horse who would like to knock. */
+export const GATE_INTRO = {
+  bare: true, holds: [6, 6],
+  cast: cast(...OUTSIDE),
+  stand: { nettle: [-2.75, 4.6, 0.4], pockets: [-1.45, 4.9, 0.2], boxer: [0.1, 4, 0], tallow: [1.55, 4.8, -0.2], clarion: [2.9, 4.6, -0.4] },
+  beats: [
+    { title: 'The front gate, still dark. It has a lock as big as a loaf.', shot: { on: ['pockets', 'boxer', 'tallow'], wide: 2.2, tilt: 87, ms: 6200, from: { wide: 9, tilt: 84, up: 1.9 } }, turns: { nettle: 2.8, pockets: 3, boxer: 3.1, tallow: -3, clarion: -2.8 }, looks: all(OUTSIDE, GATE), music: 0.6, wait: 4000 },
+    { who: 'nettle', say: 'We go *over* it. Or *through* it. Or we set it on *FIRE.*', to: 'pockets', shot: { on: ['nettle', 'pockets'], turn: -12, wide: 1.5 }, turns: { nettle: 0.4, pockets: 0.2 }, does: { nettle: 'hop' } },
+    { who: 'pockets', say: 'I could have that lock off before you\'d finished being *angry.*', to: 'nettle', pose: { pockets: 'proud' } },
+    { who: 'nettle', say: 'I\'m *never* finished being angry!', how: 'shout', to: 'pockets', does: { nettle: 'stamp' } },
+    { who: 'pockets', say: 'Then there\'s no *rush.*', to: 'nettle', does: { pockets: 'shrug' }, wait: 200 },
+    { who: 'boxer', say: 'I\'d like to knock.', to: 'nettle', shot: { on: ['boxer'], tilt: 93, wide: 1.9 }, turns: { boxer: 0, tallow: -0.2, clarion: -0.4 }, music: 0.1, wait: 500 },
+    { shot: { on: OUTSIDE, wide: 1.6, tilt: 88 }, still: true, looks: all(['nettle', 'pockets', 'tallow', 'clarion'], 'boxer'), music: 0, wait: 1700 },
+    { who: 'nettle', say: 'To *KNOCK?*', still: false, to: 'boxer', shot: { on: ['nettle', 'pockets'], turn: -12, wide: 1.5 }, does: { nettle: 'recoil' } },
+    { who: 'boxer', say: 'It\'s their gate as well. If we break it, they\'ll be *frightened.*', to: 'nettle', shot: { on: ['boxer', 'tallow'], turn: 4, tilt: 91, wide: 1.5 } },
+    { who: 'boxer', say: 'If we knock, they can *open* it.', how: 'soft', to: 'tallow', wait: 600 },
+    { who: 'nettle', say: 'And what do you say when they shout "Who\'s *there?*"', to: 'boxer', shot: { on: ['nettle', 'pockets'], turn: -12, wide: 1.5 } },
+    { who: 'boxer', say: 'I\'ve been thinking about that. All the way down the road.', to: 'nettle', shot: { on: ['boxer'], tilt: 91, wide: 2.3 }, pose: { boxer: 'proud' }, wait: 500 },
+    { who: 'pockets', say: 'And?', to: 'boxer', shot: { on: ['nettle', 'pockets'], turn: -12, wide: 1.5 } },
+    { who: 'boxer', say: 'I\'m going to say, *"It\'s us."*', how: 'soft', to: 'pockets', shot: { on: ['boxer'], tilt: 91, wide: 2.1 }, wait: 1200 },
+    { who: 'nettle', say: 'That\'s *good.* I hate that it\'s good.', how: 'soft', to: 'pockets', shot: { on: ['nettle', 'pockets'], turn: -12, wide: 1.4 }, does: { nettle: 'sag' }, wait: 300 },
+    { who: 'tallow', say: 'And if they don\'t open it?', how: 'soft', to: 'boxer', shot: { on: ['boxer', 'tallow'], turn: 4, tilt: 91, wide: 1.5 }, music: 0.2, wait: 300 },
+    { who: 'boxer', say: 'Then I\'ll knock *again.*', to: 'tallow', wait: 700 },
+    { who: 'clarion', say: 'I crowed early for Thrale once. Right here. I got *you* lot up in the dark.', how: 'soft', to: 'tallow', shot: { on: ['tallow', 'clarion'], turn: 12, wide: 1.5 }, looks: { clarion: SKY }, pose: { clarion: 'mourn' } },
+    { who: 'tallow', say: 'We know, love. We were *there.*', how: 'soft', to: 'clarion', wait: 600 },
+    { who: 'clarion', say: 'So this time I\'ll be on time. Not a *minute* before. Nobody nudge me.', to: 'tallow', shot: { on: ['clarion'], turn: 14, tilt: 92, wide: 1.8 }, pose: { clarion: 'proud' }, music: 0.5 },
+    { who: 'nettle', say: 'And if they come out *hitting?*', to: 'boxer', shot: { on: ['nettle', 'pockets'], turn: -12, wide: 1.5 } },
+    { who: 'tallow', say: 'Then *we* mind the horse, and *he* minds the gate.', to: 'nettle', shot: { on: ['boxer', 'tallow'], turn: 4, tilt: 91, wide: 1.5 }, pose: { tallow: 'tower' } },
+    { who: 'boxer', say: 'I\'ve wiped my *hoof.*', to: 'tallow', shot: { on: OUTSIDE, wide: 1.6, tilt: 93, ms: 5000, from: { wide: 3.6, turn: 16 } }, pose: all(OUTSIDE, 'tower'), music: 1 },
+  ],
+};
+
+const DUSK = ['deacon', 'nettle', 'boxer', 'tallow', 'quill'], MILL = [0, 5, -8];
+/** Everybody has thought of the same thing, and will suggest anything else. */
+export const FURROW_INTRO = {
+  bare: true, holds: [6, 6],
+  cast: cast(...DUSK),
+  stand: { deacon: [-2.85, 6.2, 0.4], nettle: [-1.45, 6.4, 0.2], boxer: [0.05, 5.6, 0], tallow: [1.5, 6.2, -0.2], quill: [2.85, 6.1, -0.4] },
+  beats: [
+    { title: 'Dusk. Every lamp is dark, and the mill is blazing white.', shot: { on: ['nettle', 'boxer', 'tallow'], wide: 2.4, tilt: 86, ms: 6500, from: { wide: 10, tilt: 83, up: 2 } }, turns: { deacon: 2.8, nettle: 3, boxer: 3.1, tallow: -3, quill: -2.8 }, looks: all(DUSK, MILL), music: 0.7, wait: 4300 },
+    { who: 'quill', say: 'She\'s pulled *all* of it into the house. It\'ll go white by morning. So will every graft.', to: 'tallow', shot: { on: ['tallow', 'quill'], turn: 12, wide: 1.5 }, turns: { tallow: -0.2, quill: -0.4 } },
+    { who: 'deacon', say: 'It\'s started again. It says to go home and *lie down.*', how: 'soft', to: 'nettle', shot: { on: ['deacon', 'nettle'], turn: -12, wide: 1.5 }, turns: { deacon: 0.4, nettle: 0.2, boxer: 0 }, pose: { deacon: 'mourn' }, does: { deacon: 'shiver' }, music: 0.2 },
+    { who: 'nettle', say: 'Do *not* say grace over it.', how: 'whisper', to: 'deacon', wait: 300 },
+    { who: 'nettle', say: 'So we smash the *MILL!*', how: 'shout', to: 'quill', does: { nettle: 'stamp' }, looks: { deacon: 'nettle' } },
+    { who: 'quill', say: '*No!* No. It\'s a good mill. It\'s the *pipes.* Cut them, and the light goes in the ground.', to: 'nettle', shot: { on: ['quill'], turn: 14, wide: 1.9 }, does: { quill: 'honk' } },
+    { who: 'quill', say: 'It would go *everywhere.* Only, they\'re a yard down, in solid clay.', to: 'tallow', does: { quill: 'sag' }, wait: 400 },
+    { shot: { on: DUSK, wide: 1.6, tilt: 88 }, still: true, looks: { deacon: 'ahead', nettle: [-3, 0, 9], boxer: 'ahead', tallow: [3, 0, 9], quill: 'ahead' }, music: 0, wait: 2100 },
+    { who: 'nettle', say: 'Pockets has got *four spoons.*', still: false, to: 'tallow', shot: { on: ['deacon', 'nettle'], turn: -12, wide: 1.5 } },
+    { who: 'tallow', say: 'Spoons. *Yes.* Good. How long, with spoons?', to: 'quill', shot: { on: ['tallow', 'quill'], turn: 12, wide: 1.5 }, does: { tallow: 'nod' } },
+    { who: 'quill', say: 'Nineteen *years.*', to: 'tallow', wait: 400 },
+    { who: 'nettle', say: 'What if we *all* had one?', to: 'quill', shot: { on: ['deacon', 'nettle'], turn: -12, wide: 1.5 }, does: { nettle: 'hop' } },
+    { who: 'boxer', say: 'You\'d want a *plough.*', to: 'nettle', shot: { on: ['boxer'], tilt: 91, wide: 2.3 }, music: 0.1, wait: 1000 },
+    { who: 'tallow', say: 'No.', to: 'boxer', shot: { on: ['boxer', 'tallow'], turn: 6, tilt: 90, wide: 1.5 }, looks: { nettle: 'boxer', quill: 'boxer', deacon: 'boxer' }, wait: 500 },
+    { who: 'boxer', say: 'It\'s been a fort, and it\'s been a gun. Nobody\'s ever let it *plough.*', to: 'tallow' },
+    { who: 'tallow', say: 'It\'ll take whatever you give it. And you\'ll give it *everything.* You always do.', how: 'soft', to: 'boxer', shot: { on: ['tallow'], turn: 8, tilt: 91, wide: 1.6 }, pose: { tallow: 'slump' }, wait: 800 },
+    { note: 'Boxer holds out a rope.', shot: { on: ['boxer', 'tallow'], turn: 6, tilt: 90, wide: 1.3, ms: 4200, from: { wide: 1.9 } }, does: { boxer: 'point' }, sound: 'chain', wait: 3000 },
+    { who: 'boxer', say: 'Then don\'t let me give it on my *own.*', how: 'soft', to: 'tallow', wait: 1300 },
+    { who: 'nettle', say: 'Give me one of those. No, a *bigger* one.', to: 'boxer', shot: { on: ['deacon', 'nettle'], turn: -12, wide: 1.5 }, pose: { nettle: 'tower' }, music: 0.5 },
+    { who: 'deacon', say: 'For what we are about to *pull–*', to: 'nettle', cut: true, pose: { deacon: 'proud' } },
+    { who: 'nettle', say: '*AMEN!*', how: 'shout', to: 'deacon', does: { nettle: 'stamp' }, wait: 200 },
+    { note: 'Boxer reaches up, and rings the bell himself. One clear note.', shot: { on: ['boxer'], tilt: 95, wide: 2.2, ms: 4500, from: { wide: 3.4 } }, pose: { boxer: 'tower' }, does: { boxer: 'point' }, sound: 'toll', looks: all(DUSK, MILL), music: 0, wait: 3600 },
+    { who: 'tallow', say: 'All together, then.', to: 'boxer', shot: { on: DUSK, wide: 1.6, tilt: 94, ms: 5000, from: { wide: 3.6, turn: -16 } }, turns: all(DUSK, 0), pose: all(DUSK, 'tower'), music: 1 },
+  ],
+};
+
+const DOORSTEP = ['hasp', 'boxer', 'tallow'], TABLE = ['gilt', 'slate1'];
+/** The most dangerous room on the farm, and the first thing it says is to wipe your feet. */
+export const FARMHOUSE_INTRO = {
+  bare: true, holds: [6, 5],
+  cast: [['hasp', 2, 7], ['boxer', 3, 7], ['tallow', 4, 7], ['gilt', 2, 2], ['slate', 4, 2]],
+  stand: { hasp: [-1.6, 4.6, 0.3], boxer: [0, 4.1, 0], tallow: [1.5, 4.6, -0.3], gilt: [1.7, -3.3, 0], slate1: [3, -3.3, -0.2] },
+  beats: [
+    { title: 'The white front door, just before sunrise.', shot: { on: DOORSTEP, turn: 8, wide: 1.7, tilt: 90, ms: 5600, from: { wide: 4 } }, pose: { gilt: 'slump', slate1: 'proud' }, looks: { gilt: 'ahead', slate1: 'ahead' }, music: 0.4, wait: 3400 },
+    { who: 'boxer', say: 'Morning, Hasp.', to: 'hasp', shot: { on: ['hasp', 'boxer'], turn: -6, wide: 1.5 } },
+    { who: 'hasp', say: 'Good morning, sir. I was told to keep this shut. Nobody told me who *for.*', to: 'boxer', wait: 400 },
+    { note: 'He looks at his keys for a while. Then he turns round, and unlocks it.', shot: { on: ['hasp'], turn: -10, wide: 1.6 }, looks: { hasp: 'ahead' }, does: { hasp: 'nod' }, sound: 'chain', music: 0.1, wait: 3600 },
+    { who: 'hasp', say: 'I\'ve never *opened* one before. Isn\'t that funny? I\'ve only ever done the other thing.', how: 'soft', to: 'tallow', does: { hasp: 'tilt' }, wait: 700 },
+    { who: 'tallow', say: 'How is it?', how: 'soft', to: 'hasp', shot: { on: ['boxer', 'tallow'], turn: 8, wide: 1.5 } },
+    { who: 'hasp', say: '*Draughty,* madam. I like it.', to: 'tallow', shot: { on: ['hasp', 'boxer'], turn: -6, wide: 1.5 }, pose: { hasp: 'proud' }, wait: 300 },
+    { who: 'slate1', say: 'Do wipe your *feet.* We\'re nearly finished.', to: 'boxer', shot: { on: TABLE, tilt: 87, wide: 1.7, fov: 62, ms: 4200, from: { wide: 1.3 } }, turns: { hasp: 3, boxer: 3.1, tallow: -3 }, looks: { gilt: 'ahead' }, music: 0.4 },
+    { shot: { on: ['boxer'], tilt: 90, wide: 2.2 }, turns: { boxer: 0 }, pose: { boxer: 'bent' }, looks: { boxer: 'ahead', slate1: 'boxer', gilt: 'boxer', tallow: 'boxer' }, does: { boxer: 'stamp' }, sound: 'step', music: 0, wait: 1300 },
+    { who: 'tallow', say: 'You\'re *not.*', how: 'whisper', to: 'boxer', shot: { on: ['boxer', 'tallow'], turn: 8, wide: 1.5 }, turns: { tallow: -0.3, hasp: 0.3 } },
+    { who: 'boxer', say: 'It\'s a nice *carpet.*', how: 'whisper', to: 'tallow', does: { boxer: 'stamp' }, sound: 'step', wait: 500 },
+    { who: 'slate1', say: 'Whenever you\'re *ready.*', to: 'boxer', shot: { on: TABLE, tilt: 88, wide: 1.4, fov: 60 }, does: { slate1: 'tilt' }, wait: 500 },
+    { who: 'boxer', say: 'One more.', to: 'slate1', shot: { on: ['boxer'], tilt: 92, wide: 1.9 }, does: { boxer: 'stamp' }, sound: 'step', wait: 700 },
+    { who: 'gilt', say: 'Boxer. Oh, you\'re *up.* You look so much better.', how: 'soft', to: 'boxer', shot: { on: ['gilt'], tilt: 90, wide: 1.8 }, pose: { boxer: 'easy' }, music: 0.2, wait: 500 },
+    { who: 'boxer', say: 'You don\'t, Augusta.', how: 'soft', to: 'gilt', shot: { on: ['boxer'], tilt: 93, wide: 1.6 }, wait: 1000 },
+    { who: 'gilt', say: 'It\'s a good agreement. Nobody would *ever* be cold again. I got it down to twelve clauses.', to: 'tallow', shot: { on: ['gilt'], tilt: 90, wide: 1.7 }, does: { gilt: 'loom' } },
+    { who: 'slate1', say: 'From *nine.* She drives a very hard bargain.', to: 'gilt', shot: { on: TABLE, tilt: 88, wide: 1.4, fov: 60 }, pose: { slate1: 'proud' }, wait: 400 },
+    { who: 'tallow', say: 'And who does it say we *belong* to?', to: 'gilt', shot: { on: ['tallow'], turn: 6, tilt: 92, wide: 1.6 }, music: 0, wait: 700 },
+    { note: 'Nobody answers. Slate turns over a page.', shot: { on: TABLE, tilt: 88, wide: 1.4, fov: 60, ms: 4600, from: { wide: 1.8 } }, still: true, looks: { gilt: [0, 0, 4], slate1: 'ahead', boxer: 'gilt', tallow: 'gilt', hasp: 'gilt' }, sound: 'step', wait: 3400 },
+    { who: 'tallow', say: 'I thought so.', how: 'soft', still: false, to: 'gilt', shot: { on: ['boxer', 'tallow'], turn: 8, tilt: 91, wide: 1.5 }, wait: 500 },
+    { who: 'hasp', say: 'Shall I shut the door, sir? So that nobody comes *in?*', to: 'boxer', shot: { on: ['hasp', 'boxer'], turn: -6, wide: 1.5 }, music: 0.5 },
+    { who: 'boxer', say: 'Leave it open, Hasp. They\'ll want to get *out.*', to: 'hasp', shot: { on: DOORSTEP, wide: 1.6, tilt: 94, ms: 4800, from: { wide: 3.4 } }, turns: all(DOORSTEP, 0), pose: { boxer: 'tower', tallow: 'tower', hasp: 'proud' }, music: 1 },
+  ],
+};
