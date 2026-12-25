@@ -26,7 +26,6 @@ let aiming = false;    // Choosing where to use that hero's signature.
 let plan = null;       // Orders shown as a forecast, waiting for a second tap: { actions, key }.
 let busy = true;       // Something is being played back.
 let sure = false;      // End turn was tapped once with heroes still able to act.
-let mission = 'tool-yard'; // The mission being fought, by its id in campaign/missions.js.
 let game = 0;          // Goes up with each new battle, so an old one stops playing.
 
 // Where everyone stands behind the title.
@@ -246,7 +245,7 @@ async function playBack(events) {
 async function finish() {
   const now = game, won = state.over === 'won';
   saved.set('battle', null);
-  justWon = won && campaign.win(mission, { rounds: state.round, standing: active(state, 'fold').length }) ? mission : null;
+  justWon = won && campaign.win(state.mission, { rounds: state.round, standing: active(state, 'fold').length }) ? state.mission : null;
   clear();
   stage.mark([]);
   sound.play(state.over);
@@ -259,9 +258,9 @@ async function finish() {
   hud.screen('end');
 }
 
-async function begin(from) {
+async function begin(from, id = 'tool-yard') {
   game++;
-  state = from ?? createBattle();
+  state = from ?? createBattle(id);
   justWon = null;
   undo = [];
   clear();
@@ -286,13 +285,11 @@ async function begin(from) {
 let justWon = null; // A mission won for the first time, until the map has shown it.
 /** A battle that was left half done, if this version of the game can still read it. */
 const halfDone = () => { const old = saved.get('battle'); return old?.version === SAVE_VERSION && !old.over ? old : null; };
-const campaign = createCampaign({ saved, sound, calm, onPlay: play, unfinished: () => (halfDone() ? saved.get('mission') ?? 'tool-yard' : null) });
+const campaign = createCampaign({ saved, sound, calm, onPlay: play, unfinished: () => halfDone()?.mission ?? null });
 
-/** Starts a mission from the map. Every mission with `built: true` needs a battle here. */
+/** Starts a mission from the map. Every mission with `built: true` needs a battle in battle/missions.js. */
 function play(id, resume) {
-  mission = id;
-  saved.set('mission', id);
-  begin(resume ? halfDone() : null);
+  begin(resume ? halfDone() : null, id);
 }
 
 /** Stops the battle on screen. It was saved after the last order, so it can be carried on later. */
@@ -316,7 +313,7 @@ function toTitle() {
   $('#start').textContent = half ? 'Farm map' : campaign.started ? 'Continue' : 'Begin the Rebellion';
   $('#start').classList.toggle('main', !half);
   undo = [];
-  state = createBattle(LINE_UP);
+  state = createBattle('tool-yard', LINE_UP);
   stage.show(state);
   stage.pose(state);
   stage.mark([]);
@@ -418,14 +415,14 @@ addEventListener('keydown', (event) => {
 });
 
 $('#start').addEventListener('click', () => { sound.wake(); sound.play('tap'); toMap(); });
-$('#resume').addEventListener('click', () => { sound.wake(); play(saved.get('mission') ?? 'tool-yard', true); });
+$('#resume').addEventListener('click', () => { sound.wake(); play(halfDone()?.mission, true); });
 $('#map-back').addEventListener('click', toTitle);
 $('#to-map').addEventListener('click', toMap);
 $('#leave').addEventListener('click', toMap);
-$('#again').addEventListener('click', () => begin());
+$('#again').addEventListener('click', () => begin(null, state.mission));
 $('#open-menu').addEventListener('click', () => $('#menu').showModal());
 $('#close-menu').addEventListener('click', () => $('#menu').close());
-$('#restart').addEventListener('click', () => { $('#menu').close(); begin(); });
+$('#restart').addEventListener('click', () => { $('#menu').close(); begin(null, state.mission); });
 const showMute = () => { $('#mute').textContent = sound.on ? 'Sound: on' : 'Sound: off'; };
 $('#mute').addEventListener('click', () => { sound.on = !sound.on; sound.wake(); saved.set('sound', sound.on); showMute(); });
 
