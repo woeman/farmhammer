@@ -37,7 +37,7 @@ export function buildBarn(kit, { awake = false } = {}) {
   if (awake) roof(pile);
   if (awake) for (const z of [-7, -3.4, 0.2]) for (const s of [-1, 1]) pile.lamps.push([spot(3).x + s * 3.1, 4.1, z]);
   const x = spot(3).x;
-  strew(pile, [['stook', -4.7, 1.9, 0.4], ['stook', 4.9, 2.2, -0.5, 1.1], ['lantern', 3.3, 2.6, 0.6, 0.8], ['crates', -3, 2.7, 0.7], ['trough', 0.2, 2.4, 1.5], ['stook', -5.6, -1.2, 1], ['stook', 5.6, -1.4, 2]]);
+  strew(pile, [['stook', -4.7, 1.9, 0.4], ['stook', 4.9, 2.2, -0.5, 1.1], ['lantern', 3.3, 2.6, 0.6, 0.8], ['crates', -3, 2.7, 0.7], ...(awake ? [] : [['trough', 0.2, 2.4, 1.5]]), ['stook', -5.6, -1.2, 1], ['stook', 5.6, -1.4, 2]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: { is: 'earth', colors: ['#2a2320', '#3d342c'] }, tile: { is: 'slabs', colors: ['#4d463e', '#756a58'] }, other: 'straw', cover: (cell, kind, col, row) => (kind === 'open' && (cell * 7) % 5 === 1 && row < 8 ? 'other' : 'tile'), joint: 0.9, frames: 0.75, seal: 1, wet: 0.2,
       windows: [[x, -8.6, 1.5, 11], [x - 2.85, -8.6, 0.4, 5], [x + 2.85, -8.6, 0.4, 5]], windowColors: ['#ff9d45', '#ffc27a'], places: { other: [[-6.6, -6, 2, 3, 1], [6.6, -6, 2, 3, 1], [-6.8, 6, 1.6, 3, 1]], dark: [[-8, 0, 1.6, 9, 0.7], [8, 0, 1.6, 9, 0.7]] } },

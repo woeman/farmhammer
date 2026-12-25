@@ -146,12 +146,17 @@ Iron, brass and light from inside, for whatever is built, worn or pressed. The t
 
 ### Places in close detail
 
-The Tool Yard is the first battlefield drawn this way, and the others can follow. Its file is `src/scene/places/toolyard.js`, and it uses:
+Every battlefield is drawn this way. The files are in `src/scene/places/`, and they share:
 
 - `src/scene/ground.js`: one floor with cobbles, a worn slab for each hex, mud, puddles that show the sky and the fires, and window light thrown across it. The place says where shade, water and mud lie.
 - `src/scene/weather.js`: rain, mist, fire, embers, shafts of light and halos. Each is one thing to draw.
 - `src/scene/plants.js`: grass, ivy and fallen leaves.
 - `air.clouds`, `air.rift` and `air.finish` in `src/render/lit.js`: the sky, and the contrast and colour of the whole picture. A place that sets none of them looks as it always did.
+- `src/scene/floors.js` and `places/setting.js`: `layFloor` and `setUp` lay the ground and hang the weather, lights and halos that a place asks for.
+- `src/scene/places/gothic.js`: the iron cathedral. `front`, `spire`, `stack`, `rib`, `banner`, `chain` and more build it, and `strew` puts things round the edge of the board, measured from the edge.
+- `pile.relic(name, ...)` in `src/scene/yard.js`: ruins, dead trees, graves, wells and lanterns from `relics.glb`. They share one picture, so all of a place's relics are drawn at once.
+- `src/scene/life.js`: birds, and farm animals that graze, wander, and run from anyone who comes near and from sparks. A place lists its own in `wild`: `{ herd: ['sheep', 'hen'], birds: { kind: 'rooks', count: 12 }, keep: [[x0, z0, x1, z1]] }`. They are only for looking at, and never touch the rules.
+- `ATLASES` in `tools/build-cast.mjs`: makes `relics.glb` and `herd.glb`. To add a piece, list it there and run `node tools/build-cast.mjs relics herd`.
 - `assets/surfaces/`: pictures of cobbles, mud and rough stone, made from noise by `tools/make-surfaces.mjs`.
 
 ## Speed on phones

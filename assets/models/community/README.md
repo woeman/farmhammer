@@ -2,7 +2,7 @@
 
 These models were made by Meshy users and shared on Meshy's community page. Each model's page showed the CC0 1.0 licence on 25 December 2026, and [Meshy's help centre](https://help.meshy.ai/en/articles/10137554-what-is-the-ownership-of-the-generated-models) says the same of community models. CC0 needs no credit, but the makers are listed here anyway.
 
-The game loads smaller copies of some of these, made by `tools/build-cast.mjs`. To use another one, add it to `CAST` or `SETS` there, then list the new file in `src/scene/models.js` and `sw.js`.
+The game loads smaller copies of some of these, made by `tools/build-cast.mjs`. To use another one, add it to `CAST`, `SETS` or `ATLASES` there, then list the new file in `src/scene/models.js` and `sw.js`.
 
 - Each model stands on y = 0, is centred and faces +Z. Its longest side is about 1.9, so scale it to fit.
 - No model has a skeleton or animation. What a figure holds is part of the figure.
@@ -10,6 +10,8 @@ The game loads smaller copies of some of these, made by `tools/build-cast.mjs`. 
 
 ![Characters and animals](preview-figures.jpg)
 ![Buildings, props, machines and gear](preview-places.jpg)
+
+The pictures leave out the ruins, trees and other pieces added for the fuller battlefields. `assets/models/relics.glb` holds the game's copies of those.
 
 ## Characters
 
@@ -40,6 +42,7 @@ The game loads smaller copies of some of these, made by `tools/build-cast.mjs`. 
 
 | File | Original | Made by | Triangles | Size | Notes |
 | --- | --- | --- | --- | --- | --- |
+| `cow-brown.glb` | [Cow](https://www.meshy.ai/posts/cow-01a033a7-7d89-7471-9964-5f2b2356167c) | Nope | 11,998 | 480 KB | Faces sideways in the file. |
 | `cow.glb` | [Chestnut Brown Cow With Horns](https://www.meshy.ai/posts/chestnut-brown-cow-with-horns-01a1f9a6-b2cd-7113-9b00-b95fe71f8e60) | feral.willow738 | 11,996 | 409 KB |  |
 | `dog.glb` | [Trotting Realistic Kelpie](https://www.meshy.ai/posts/trotting-realistic-kelpie-01a24b9f-6887-754e-88a7-49f7bc633ac7) | brave_thistle598 | 12,000 | 387 KB |  |
 | `goose.glb` | [Snowy White Goose](https://www.meshy.ai/posts/snowy-white-goose-01a233f6-ed89-71e7-9d1a-a702386792bd) | Gale Studio 27 | 12,000 | 328 KB |  |
@@ -47,6 +50,7 @@ The game loads smaller copies of some of these, made by `tools/build-cast.mjs`. 
 | `horse.glb` | [Horse_A](https://www.meshy.ai/posts/0199e185-fbdf-798d-9b32-8848b503fa39) | bonnie040127 | 20,169 | 653 KB |  |
 | `magpie.glb` | [magpie](https://www.meshy.ai/posts/magpie-01a1c80b-afc8-7693-bbb6-b692f9e8731a) | lholbah | 11,998 | 479 KB | Perched on a rock. An Australian magpie. |
 | `pig.glb` | [Standing Spotted Domestic Pig](https://www.meshy.ai/posts/standing-spotted-domestic-pig-01a20fe9-7569-73cc-a396-79ad6399ebdb) | vividmarten | 11,932 | 627 KB |  |
+| `rooster-black.glb` | [Black Rooster](https://www.meshy.ai/posts/black-rooster-01a1ef6a-ea2d-7301-8aec-736501ac6105) | exige34 | 11,932 | 570 KB |  |
 | `sheep.glb` | [White Sheep 3D](https://www.meshy.ai/posts/white-sheep-3d-01a239fb-473e-743d-ba39-6fd76d382e52) | Lena Nix | 13,080 | 681 KB |  |
 | `stoat.glb` | [Brown and White Stoat](https://www.meshy.ai/posts/brown-and-white-stoat-01a20eb6-c170-715f-83d6-d2b40c8ef5a9) | jadelarch513 | 11,956 | 588 KB |  |
 
@@ -54,11 +58,22 @@ The game loads smaller copies of some of these, made by `tools/build-cast.mjs`. 
 
 | File | Original | Made by | Triangles | Size | Notes |
 | --- | --- | --- | --- | --- | --- |
+| `arch-mossy.glb` | [Crumbling Stone Arch Gate](https://www.meshy.ai/posts/crumbling-stone-arch-gate-01a2358a-aa1a-74aa-a12a-68a76a5b4009) | bravefern | 11,792 | 643 KB |  |
+| `arch-tracery.glb` | [Gothic Carved Stone Archway](https://www.meshy.ai/posts/gothic-carved-stone-archway-01a1fc38-86d3-7437-8a5c-4f76a9b2f0eb) | Colton Vance | 11,972 | 778 KB |  |
+| `arches-ivy.glb` | [Arches of the Verdant Ruins](https://www.meshy.ai/posts/019e7247-e0cf-78cd-8a96-233edb2dee1d) | sagarikamof | 15,984 | 746 KB |  |
 | `barn-timber.glb` | [myrova-barn](https://www.meshy.ai/posts/myrova-barn-01a078ef-ad60-762d-a840-a7c81e4d1b7f) | retrowolke2021 | 15,996 | 548 KB |  |
 | `chapel-ruin.glb` | [Ruined Stone Gothic Chapel](https://www.meshy.ai/posts/ruined-stone-gothic-chapel-01a1ef12-d6cd-71ab-b161-0f765a8e59d4) | Della Ogden | 15,974 | 866 KB |  |
 | `chapel-stone.glb` | [Church](https://www.meshy.ai/posts/church-01a04dbb-70b7-77a9-ac4b-20b6cc9ccacc) | theanh75 | 16,000 | 563 KB |  |
+| `church-ruin.glb` | [Церковь](https://www.meshy.ai/posts/01a1bb41-70bf-709c-bf50-585d08321368) | nazarok20121 | 16,020 | 847 KB |  |
+| `cliff.glb` | [detailed wide cliff](https://www.meshy.ai/posts/019ed13b-2e29-7b74-8199-97deb091dd32) | rezasotodeh2025 | 3,126 | 570 KB |  |
+| `crypt.glb` | [Untitled post](https://www.meshy.ai/posts/01a1179a-3f6e-7292-968d-b7eb31b4292f) | Gadus | 15,984 | 691 KB |  |
 | `farmhouse-brick.glb` | [Brick House](https://www.meshy.ai/posts/brick-house-01a046f6-1d58-75ad-aa03-c751fb2b7b80) | theanh75 | 15,996 | 596 KB |  |
+| `graves.glb` | [Untitled post](https://www.meshy.ai/posts/01a11798-73f0-732c-89ea-c03073753f6c) | Gadus | 15,974 | 696 KB |  |
 | `longhouse-timber.glb` | [Untitled](https://www.meshy.ai/posts/01a18402-6ee1-75c8-850b-1c1d776d7ee1) | missa | 15,844 | 662 KB |  |
+| `mine-mouth.glb` | [mine shaft entrance](https://www.meshy.ai/posts/mine-shaft-entrance-01a20933-73ee-7430-9236-799768e8864d) | reyes033 | 16,038 | 646 KB |  |
+| `tower-ruin.glb` | [Ancient Ruined Gothic Tower](https://www.meshy.ai/posts/ancient-ruined-gothic-tower-01a23296-71fc-779b-9fdd-c6706824ddef) | iron.maple104 | 15,904 | 644 KB |  |
+| `tree-hanging.glb` | [Страшное дерево](https://www.meshy.ai/posts/01a1adaf-2f60-7431-8786-a3273f1cb7a5) | birabeat | 11,832 | 621 KB |  |
+| `tree-roots.glb` | [dead tree](https://www.meshy.ai/posts/dead-tree-01a114ed-5458-7129-a2e8-0768aab88ac0) | anushagoudyaragani | 11,932 | 688 KB |  |
 | `windmill-ruin.glb` | [Untitled](https://www.meshy.ai/posts/01a11c61-dd11-7237-9515-a5330e78a126) | missa | 15,998 | 682 KB |  |
 | `windmill-timber.glb` | [Medieval Weathered Windmill](https://www.meshy.ai/posts/medieval-weathered-windmill-01a23109-cefc-7169-b620-771adbf7e460) | Beau Faye | 16,000 | 658 KB |  |
 
@@ -84,6 +99,7 @@ The game loads smaller copies of some of these, made by `tools/build-cast.mjs`. 
 | File | Original | Made by | Triangles | Size | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `barrels-crates.glb` | [crates and barrels](https://www.meshy.ai/posts/019e815e-86a7-733d-b389-adad333a4d0d) | JJPSTUDIO | 4,000 | 221 KB |  |
+| `campfire-pot.glb` | [Campfire](https://www.meshy.ai/posts/campfire-01a202be-7b2d-772a-86c2-8b97c5294fd5) | Warface | 3,996 | 265 KB |  |
 | `cart-harvest.glb` | [Rustic Wooden Harvest Cart](https://www.meshy.ai/posts/rustic-wooden-harvest-cart-01a1ed36-4b0a-71cd-bd86-87a4da888e49) | Caleb Boone | 3,998 | 187 KB |  |
 | `cart-wooden.glb` | [medieval wooden cart](https://www.meshy.ai/posts/medieval-wooden-cart-01a1c6c5-e1c5-703a-86c3-5e557223ec2d) | rawchex | 3,966 | 206 KB |  |
 | `fence-leaning.glb` | [Mossy Leaning Weathered Fence](https://www.meshy.ai/posts/mossy-leaning-weathered-fence-01a22201-21b9-70a8-91cc-9e965afd2212) | brave_thistle598 | 4,000 | 189 KB |  |
@@ -92,9 +108,11 @@ The game loads smaller copies of some of these, made by `tools/build-cast.mjs`. 
 | `hay-round.glb` | [round-hay-bale-1-5k](https://www.meshy.ai/posts/019f8f5c-3609-75b0-9db5-579ea9df2b92) | chrisnatca | 1,530 | 95 KB |  |
 | `lamp-post.glb` | [Rustic Medieval Wooden Street Lamp](https://www.meshy.ai/posts/rustic-medieval-wooden-street-lamp-01a26d8a-9cef-71e1-bc31-37b792366a7b) | Atelier Loom 10 | 4,000 | 158 KB |  |
 | `lantern-gothic.glb` | [Gothic Metal Soul Lantern](https://www.meshy.ai/posts/gothic-metal-soul-lantern-01a1ef45-2fcc-76b1-8b7d-a3f5c55ce87f) | coral_drifter514 | 3,998 | 225 KB | Pale green glass with faint faces in it. |
+| `lantern-post.glb` | [Rustic Lantern Post](https://www.meshy.ai/posts/01a0da5a-9f8f-7594-bb87-06f1c06f3512) | RaBBiT_Studios | 3,982 | 205 KB |  |
 | `log-fallen.glb` | [Charred Silence](https://www.meshy.ai/posts/01a2598a-dcb9-7585-9aeb-01cc63bad954) | richardarias27135 | 4,000 | 214 KB |  |
 | `plough.glb` | [Rustic Weathered Wooden Plow](https://www.meshy.ai/posts/rustic-weathered-wooden-plow-01a1f3f7-b937-70c2-a1d5-caff4e11b2a2) | MintTundra544 | 4,000 | 191 KB |  |
 | `scarecrow.glb` | [пугало](https://www.meshy.ai/posts/01a14dee-1047-728c-95dd-a96d43c48a32) | pooljurkowski52 | 3,999 | 233 KB |  |
+| `sheaf-stook.glb` | [Straw Bails](https://www.meshy.ai/posts/straw-bails-01a1fff8-0185-742d-8f74-590cf2a523b7) | csbarnett1975 | 9,112 | 248 KB |  |
 | `tool-rack.glb` | [Vintage Rusty Tools On A Wooden Rack](https://www.meshy.ai/posts/vintage-rusty-tools-on-a-wooden-rack-01a22ad9-f421-77aa-824e-544ef4d4ad94) | hyper_larch639 | 4,000 | 207 KB |  |
 | `tree-dead.glb` | [A dead tree](https://www.meshy.ai/posts/a-dead-tree-01a1a6a7-363d-7543-abd4-91fd4d24750d) | won3tt | 4,000 | 177 KB |  |
 | `tree-gnarled.glb` | [Twisted Ancient Tree](https://www.meshy.ai/posts/01a21270-3956-755d-ab4e-cacfa7bc6e65) | alensosetmoiplenis | 3,982 | 214 KB |  |
@@ -103,3 +121,4 @@ The game loads smaller copies of some of these, made by `tools/build-cast.mjs`. 
 | `wagon-hay.glb` | [Hay Wagon Lower Polly Slight Color Change](https://www.meshy.ai/posts/hay-wagon-lower-polly-slight-color-change-01a25ae4-feac-74c5-98a0-4daf11b6f40a) | LunarJetty825 | 8,988 | 349 KB |  |
 | `wall-ruined.glb` | [Ruined Stone Wall With Roots](https://www.meshy.ai/posts/ruined-stone-wall-with-roots-01a1ef7b-d18c-77b4-8a6a-7c28a1e8c91b) | cosmic.cinder589 | 3,976 | 159 KB |  |
 | `wall-stone.glb` | [Stylized Mossy Stone Wall](https://www.meshy.ai/posts/stylized-mossy-stone-wall-01a1ee7b-c7cb-701d-9c38-c90965ef913c) | EmberMallow557 | 5,978 | 253 KB |  |
+| `well-stone.glb` | [Water Well](https://www.meshy.ai/posts/water-well-01a0dfc0-9093-7236-8c40-f56dd9038dea) | GigaMesh | 3,966 | 165 KB |  |

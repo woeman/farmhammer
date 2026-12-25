@@ -52,7 +52,7 @@ export function buildField(kit) {
   return {
     root,
     lights: { shed: new Vector3(0, 4.2, 9.6), lamps: [new Vector3(-6.9, 3.4, -7.6), new Vector3(7, 3.4, 5.6)] },
-    wild: { herd: ['sheep', 'sheep', 'sheep', 'hen', 'hen', 'rooster', 'pig'], birds: { kind: 'rooks', count: 14, perch: [[-5.4, 4.6, -9.3], [5.3, 2.5, -7.9], [-3.2, 2.3, 9.4], [-4.4, 1.7, -8.6]] } },
+    wild: { keep: [[-2, -12, 2.8, -7.6], [-5.4, 7.8, 5.4, 10]], herd: ['sheep', 'sheep', 'sheep', 'hen', 'hen', 'rooster', 'pig'], birds: { kind: 'rooks', count: 14, perch: [[-5.4, 4.6, -9.3], [5.3, 2.5, -7.9], [-3.2, 2.3, 9.4], [-4.4, 1.7, -8.6]] } },
     wayOut: [[1.5, -8.4], [1.1, -13], [-3, -24], [-9, -40]],
     air: { sky: ['#040a14', '#12302e', '#6a4422'], clouds: 1, rift: 0.7, stars: 0.6, moon: ['#9fdcd0', 3.9], rim: ['#ffa04e', 1.5], fill: ['#4f8a88', '#2a2a1a', 1], fog: '#0f2222', finish: { haze: 1.5, light: 1.4, contrast: 1.2, color: 1.05, shade: '#02080a', glow: 0.75 } },
   };

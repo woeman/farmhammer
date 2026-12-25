@@ -158,7 +158,7 @@ export function buildNight(kit, { terrain, ground, weather, hour, key }) {
   return {
     root, passing: true,
     lights: { shed: new Vector3(0.4, 4.4, -8.8), lamps: [new Vector3(-6.9, 3.4, -8.2), new Vector3(7.1, 3.4, 6.4)] },
-    wild: { seed: hour + 3, herd: HERDS[hour % HERDS.length], birds: { kind: 'rooks', count: 14 } },
+    wild: { seed: hour + 3, ...(ground === 'field' && { keep: [[-2.6, -12, 2.6, -7.6], [-5.4, 7.8, 5.4, 10]] }), herd: HERDS[hour % HERDS.length], birds: { kind: 'rooks', count: 14 } },
     wayOut: [[0.4, -8.6], [0.6, -13], [-2, -24], [-7, -40]],
     air: { clouds: 1, rift: 0.5, finish: FINISH, ...HOURS[(hour - 1) % HOURS.length], ...WEATHER[weather] },
   };

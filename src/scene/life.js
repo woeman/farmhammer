@@ -121,17 +121,24 @@ class Herd {
         const rim = allHexes().filter(([c, r]) => (c === 0 || c === COLS - 1 || r === 0 || r === ROWS - 1) && free(cellAt(c, r))), [c, r] = rim[Math.floor(between(0, rim.length))] ?? [0, 0];
         ({ x, z } = hexAt(c, r));
       } else { const [x0, z0, x1, z1] = keep[Math.floor(between(0, keep.length))]; x = between(x0, x1); z = between(z0, z1); }
-      if (who.every((o) => Math.hypot(o.x - x, o.z - z) > one.way.shy + 0.4) && this.all.every((o) => o === one || Math.hypot(o.x - x, o.z - z) > 0.8)) return { x, z };
+      if (who.every((o) => Math.hypot(o.x - x, o.z - z) > one.way.shy + 0.4) && this.all.every((o) => o === one || Math.hypot(o.x - x, o.z - z) > 1.7)) return { x, z };
     }
     return null;
   }
 
   settle() {
     const side = this.all.map((_, i) => this.keep[i % this.keep.length]);
-    this.all.forEach((one, i) => { const [x0, z0, x1, z1] = side[i]; one.x = this.between(x0, x1); one.z = this.between(z0, z1); one.to = null; one.pace = one.scare = 0; });
+    this.all.forEach((one, i) => {
+      const [x0, z0, x1, z1] = side[i];
+      for (let k = 0; k < 12; k++) { // Not on top of one another.
+        one.x = this.between(x0, x1); one.z = this.between(z0, z1);
+        if (this.all.slice(0, i).every((o) => Math.hypot(o.x - one.x, o.z - one.z) > 1.7)) break;
+      }
+      one.to = null; one.pace = one.scare = 0;
+    });
   }
 
-  startle(x, z) { for (const one of this.all) if (Math.hypot(one.x - x, one.z - z) < 6.5) { one.scare = Math.max(one.scare, this.between(0.8, 1.6)); if (!one.to) one.from = { x, z }; } }
+  startle(x, z) { for (const one of this.all) if (Math.hypot(one.x - x, one.z - z) < 6.5) { one.scare = Math.max(one.scare, this.between(0.8, 1.6)); one.from = { x, z }; } }
 
   update(dt, who, free) {
     const step = Math.min(dt, 0.05);
