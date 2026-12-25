@@ -28,7 +28,7 @@ export const THE_FARMHOUSE = {
   start: [['tallow', 2, 8], ['boxer', 3, 7], ['clarion', 4, 8], ['marrow', 3, 8],
     ['augusta', 2, 2], ['director', 4, 2], ['trustee', 3, 4], ['latchkeeper', 1, 4], ['latchkeeper', 5, 4]],
   waves: [
-    { round: 3, units: [['trustee', 0, 0], ['navvy', 6, 0]] },
+    { round: 3, units: [['trustee', 0, 0]] },
     { round: 5, units: [['clerk', 6, 0], ['navvy', 0, 0]] },
   ],
   light: { start: 3, most: 6 },
@@ -74,7 +74,7 @@ export const THE_FARMHOUSE = {
   words: {
     place: 'The farmhouse dining room', turn: 'The new masters', enemies: 'A pen is scratching.',
     help: [
-      ['Make them both leave.', 'Gilt and Slate have one Nerve of 34 between them. Anything that hurts either one comes off it.'],
+      ['Make them both leave.', 'Gilt and Slate have one Nerve of 32 between them. Anything that hurts either one comes off it.'],
       ['Seven pages.', 'They sign one at the end of each round. After the seventh, the farm is sold.'],
       ['Costs.', 'Each Trustee who runs takes 3 off their Nerve. Nobody else running does anything to them.'],
       ['They sit until 18.', 'At 18 Nerve or less they get up from the table and come for you.'],

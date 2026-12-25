@@ -25,7 +25,7 @@ export const THE_OPEN_GATE = {
   id: 'the-open-gate',
   terrain,
   start: [['boxer', 3, 5], ['nettle', 1, 7], ['clarion', 5, 7], ['marrow', 3, 7],
-    ['ox', 3, 3], ['latchkeeper', 1, 3], ['latchkeeper', 5, 3], ['crier', 4, 2], ['ram', 3, 2]],
+    ['ox', 3, 3], ['latchkeeper', 1, 3], ['latchkeeper', 5, 3], ['crier', 4, 2]],
   waves: [
     { round: 2, units: [['trustee', 2, 0], ['latchkeeper', 4, 0]] },
     { round: 4, units: [['ram', 1, 0], ['crier', 5, 0]] },
