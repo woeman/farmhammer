@@ -8,7 +8,7 @@ export const SIGILS = {
   nettle: { hue: '#ff6436', glass: ['#a3201a', '#4c1a4e'], petals: 5 },
   quill: { hue: '#6fe6d2', glass: ['#14655f', '#7a4a1e'], petals: 4 },
   pockets: { hue: '#b8ff5c', glass: ['#3f6a18', '#5a2a4e'], petals: 7 },
-  clarion: { hue: '#ffd23f', glass: ['#d86a1a', '#c22f4e'], petals: 12 },
+  clarion: { hue: '#ffb52e', glass: ['#d86a1a', '#c22f4e'], petals: 12 },
   marrow: { hue: '#f6ead0', glass: ['#7a5a3a', '#4c4a72'], petals: 9 },
 };
 
