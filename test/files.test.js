@@ -5,6 +5,9 @@ import { ROSTER } from '../src/battle/roster.js';
 import { AUDIO } from '../src/ui/audio-list.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
+/** Some people wear somebody else's figure. */
+const FIGURE = Object.fromEntries([...readFileSync(new URL('../src/scene/actors.js', import.meta.url), 'utf8').match(/FIGURE = \{([^}]*)\}/)[1].matchAll(/(\w+): '(\w+)'/g)].map((m) => [m[1], m[2]]));
+
 const root = new URL('../', import.meta.url);
 const read = (file) => readFileSync(new URL(file, root), 'utf8');
 const exists = (file) => existsSync(new URL(file, root));
@@ -38,7 +41,7 @@ test('everyone who can turn up in a mission has their model loaded for it', () =
   for (const [id, mission] of Object.entries(MISSIONS)) {
     const extra = source.match(new RegExp(`\\n  '?${id}'?: \\[(.*)\\]`))?.[1] ?? '';
     const loaded = new Set(['boxer', ...always, ...names(extra)]), text = JSON.stringify(mission);
-    for (const kind of Object.keys(ROSTER)) if (text.includes(`"${kind}"`)) assert.ok(loaded.has(kind), `${kind} in ${id}`);
+    for (const kind of Object.keys(ROSTER)) if (text.includes(`"${kind}"`)) assert.ok(loaded.has(FIGURE[kind] ?? kind), `${kind} in ${id}`);
   }
 });
 

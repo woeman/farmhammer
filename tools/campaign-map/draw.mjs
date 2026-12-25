@@ -1,5 +1,5 @@
 // Draws a campaign map's pictures into assets/map/ and prints where the pins go:
-//   node tools/campaign-map/draw.mjs [farm | windmill] [scale]
+//   node tools/campaign-map/draw.mjs [farm | windmill | masters] [scale]
 // The windmill's land also gets three small pictures of the mill as it grows, to lay over the big one.
 // Needs Playwright. The browser makes the WebP files itself.
 import { createServer } from 'node:http';
@@ -11,7 +11,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const root = new URL('../../', import.meta.url), land = process.argv[2] ?? 'farm', scale = process.argv[3] ?? '1';
 /** The part of the picture with the mill in it, in hundredths: left, top, width, height. src/ui/campaign.css has the same numbers. */
 const MILL = [28, 0, 58, 22];
-const SHOTS = land === 'farm' ? [['held', 'held'], ['won', 'won']]
+const SHOTS = land === 'farm' ? [['held', 'held'], ['won', 'won']] : land === 'masters' ? [['masters-held', 'held'], ['masters-won', 'won']]
   : [['windmill-held', 'held&stage=0'], ['windmill-won', 'won&stage=3'], ...[1, 2, 3].map((n) => [`windmill-mill-${n}`, `won&stage=${n}`, MILL])];
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.glb': 'model/gltf-binary' };
 const server = createServer(async (request, response) => {

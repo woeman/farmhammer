@@ -6,10 +6,12 @@ import { DIRECTIONS, around, distance } from '../src/battle/hex.js';
 import { LEVERS, STRAIN_CHOKE, STRAIN_SAFE, canPull, canRing, driveLine, driver, stillHere } from '../src/battle/machine.js';
 import { nextHumanAction } from '../src/battle/ai.js';
 import { MISSIONS, startWith } from '../src/battle/missions.js';
-import { act, active, approachMachine, canAttack, canDream, canOpenStore, createBattle, find, inBlast, jobsFor, movesFor, sheet, signatureCells, terrainAt } from '../src/battle/rules.js';
+import { act, active, approachMachine, canAttack, canDream, canOpenStore, createBattle, find, hooks, inBlast, jobsFor, movesFor, sheet, signatureCells, terrainAt } from '../src/battle/rules.js';
 import { CAMPAIGNS } from '../src/campaign/missions.js';
 import { GRAFTS } from '../src/battle/grafts.js';
 import { JOBS, LAMPLIGHT } from '../src/missions/company-camp.js';
+import { FINDS } from '../src/missions/count.js';
+import { next } from '../src/missions/low-road.js';
 import { millOf } from '../src/missions/ring-it-yourself.js';
 import { seeded } from '../src/battle/random.js';
 
@@ -34,7 +36,7 @@ function worth(state, care) {
   // A charge goes off as soon as the turn ends, so count what it will do.
   for (const u of active(state)) if (inBlast(state, u.cell)) score += sheet(u).side === 'humans' ? 4 : -4 * (1 + care);
   for (const { cell } of state.charges) for (const p of state.props) if (p.hp > 0 && distance(p.cell, cell) <= 1) score -= 26;
-  if (!humans.length || (state.mission === 'company-camp' && !state.goal.alarm)) return score; // Nobody hits back in a camp that is asleep.
+  if (!humans.length || hooks(state).quiet?.(state)) return score; // Nobody hits back while they are asleep.
   for (const a of active(state, 'fold')) {
     const gaps = humans.map((h) => distance(h.cell, a.cell) - sheet(h).stride - sheet(h).reach);
     score -= Math.min(...humans.map((h) => distance(h.cell, a.cell))) * 0.4;
@@ -62,6 +64,9 @@ function steps(state, from, to) {
   }
   return 20;
 }
+
+/** Heroes standing where the mission is about to land something. */
+const caught = (state) => active(state, 'fold').filter((u) => hooks(state).blast(state, u.cell)).length;
 
 /** How well each mission's own goal is going, for a player who has read it. */
 const GOALS = {
@@ -102,6 +107,20 @@ const GOALS = {
     return state.goal.done.length * 60 - near * 2.5 - (state.goal.alarm ? 45 + exposed(state) : heroes.filter((h) => LAMPLIGHT.includes(h.cell)).length * 30);
   },
   'ring-it-yourself': (state) => millOf(state).hp * 5 + (state.goal.sluice ? -12 : 0) - exposed(state),
+  'the-lamp-round': ({ goal }) => goal.lamps.reduce((sum, l) => sum - (l.is === 'gone' ? 25 : l.is === 'held' ? 12 : 0), 0),
+  'the-treadwheel'(state) {
+    const heroes = active(state, 'fold'), her = state.units.find((u) => u.kind === 'treadmarrow');
+    return -her.hp * 1.5 - state.goal.belts.reduce((sum, b) => sum + 2 + Math.min(...heroes.map((h) => distance(h.cell, b))), 0) - caught(state) * 6;
+  },
+  'the-count'(state) {
+    const heroes = active(state, 'fold'), left = Object.keys(FINDS).filter((id) => !state.goal.found.includes(id));
+    const near = left.length ? left.reduce((sum, id) => sum + Math.min(...heroes.map((h) => steps(state, h.cell, FINDS[id].cell))), 0) : heroes.reduce((sum, h) => sum + Math.max(0, 7 - Math.floor(h.cell / 7)), 0);
+    return state.goal.found.length * 60 - near * 2.5 - state.goal.noise * 7 - (state.goal.awake ? 30 + exposed(state) : 0);
+  },
+  'the-low-road'(state) {
+    const heroes = active(state, 'fold');
+    return (8 - state.goal.buckles) * 26 - heroes.reduce((sum, h) => sum + Math.max(0, distance(h.cell, state.goal.at) - 2) * 3, 0) - caught(state) * (next(state).id === 'furrow' ? 7 : 5);
+  },
   'the-bill': (state) => -(find(state, 'slate1')?.hp ?? 0) * 4 - active(state, 'humans').filter((u) => u.kind === 'tractor').reduce((sum, u) => sum + 16 + u.hp, 0) - exposed(state),
 };
 

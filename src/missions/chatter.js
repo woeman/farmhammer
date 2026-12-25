@@ -10,7 +10,19 @@ export const RUNNING = {
   blaster: ['It wasn\'t lit! It was never lit! Mostly!'],
   clerk: ['I shall be writing a letter about this! From a long way off!'],
   tractor: ['She\'s blown a gasket, and so have I!'],
+  trustee: ['I resign! Verbally! It\'ll be in writing later!', 'It\'s only a coat! I was only holding the coat!', 'I never wanted trust! I wanted a warm office!'],
 };
+/** An animal's first words as its graft lets go. */
+export const WAKING = {
+  latchkeeper: ['Whose keys are these? Why have I got ALL the keys?', 'I\'m so sorry. Did I just confiscate you?'],
+  ram: ['Bless us all. What was I leaning on?', 'I\'ve had the strangest week. Is it still winter?'],
+  ox: ['Oh. It\'s quiet. It\'s lovely and quiet.', 'I was pulling something. What was I pulling?'],
+  crier: ['I said WHAT? Out loud? To EVERYONE?', 'Don\'t quote me. Please, nobody quote me.'],
+};
+/** And what the ones nearby say, still half under. */
+export const STIRRING = { latchkeeper: ['Is that... are we allowed to stop?'], ox: ['If he\'s sitting down, I\'m sitting down.'] };
+export const DOUBTING = { nettle: ['He says you\'re only here for my turnips. ...ARE you?'], quill: ['That isn\'t true. I\'m nearly certain that isn\'t true.'] };
+export const LEVIED = { pockets: ['That\'s THEFT! I should know!'], clarion: ['He gave me a receipt. He took my light and gave me a receipt.'] };
 /** The Company's own, for whoever says it. Any human can say the rest. */
 export const PANICKING_AS = { navvy: ['If he\'s off, I\'m off. That\'s just solidarity.'], clerk: ['This is now an unscheduled break!'] };
 export const LAYING = ['Fingers in your ears, please!', 'Stand well back! Further! No, further than that!'];
@@ -29,7 +41,8 @@ export function cues(lines, event, state, { said, names, present }) {
     if (said.has(i) || !line.on(event, state, unit)) return;
     let [who, text] = line.say;
     // A hero who isn't in this battle stays quiet, unless the line explains a rule. Then someone else says it.
-    if (names.has(who) && !present.has(who)) { if (!line.teaches || !present.size) return; [who] = present; }
+    // `always` is for a friend who is out of reach but not out of earshot.
+    if (!line.always && names.has(who) && !present.has(who)) { if (!line.teaches || !present.size) return; [who] = present; }
     said.add(i);
     out.push([who, text]);
   });

@@ -31,6 +31,7 @@ const MARKS = {
   risk: { color: '#ff4a2e', ring: [0.2, 0.32], fill: 0, sides: 3 },
   peril: { color: '#ff4a2e', ring: [0.02, 0.42], fill: 0, sides: 3 },
   threat: { color: '#ff4a2e', ring: [0.9, 0.93], fill: 0.17 },
+  creak: { color: '#dfe6ff', ring: [0.2, 0.32], fill: 0, sides: 3 },
   wave: { color: '#9fb4ff', ring: [0.5, 0.62], fill: 0.1 },
 };
 
@@ -82,7 +83,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   const surgeOnce = (ms, high) => tween(ms, (t) => { surge = Math.sin(Math.PI * t) * high; }).then(() => { surge = 0; });
   let place = null, plough = null, ground = [];
   let clock = 0, tolled = 0; // Milliseconds, for keeping the arrival in time with its music.
-  const engine = { choked: false, strain: 0 }; // How the machine feels, for its glow.
+  const engine = { choked: false, strain: 0, cold: false }; // How the machine feels, for its glow.
   const actors = new Map();
   const lantern = makeLantern(kit);
   const barricades = new Map();
@@ -126,6 +127,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       actor.turn = actor.wanted;
       actor.ring.visible = false;
       if (state.lying?.includes(unit.kind)) actor.lie();
+      if (state.over === 'won') actor.wideAwake();
     }
   }
 
@@ -157,10 +159,14 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     place = look.setPlace(state);
     place.reset?.();
     place.lay?.(ground);
-    if (state.bell || state.machine) {
+    const taken = hooks(state).engine?.(state) ?? null; // Somebody else has it.
+    if (state.bell || state.machine || taken) {
       if (!plough) { plough = new Plough(kit, tween, effects); scene.add(plough.root); }
     }
-    plough?.snap(state);
+    plough?.snap(state, taken);
+    engine.cold = Boolean(taken?.cold);
+    if (!plough?.root.visible) look.furnace.color.copy(look.flame);
+    if (taken) Object.assign(engine, { choked: false, strain: 0 });
     if (state.machine) Object.assign(engine, { choked: state.machine.choked, strain: state.machine.strain });
     for (const actor of actors.values()) actor.root.visible = actor.arm.visible = false; // Someone who ran may have dropped a tool.
     for (const [cell] of barricades) dropBarricade(cell);
@@ -240,7 +246,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       await wait(110);
       await actor.strike(far);
       if (far) {
-        const color = { quill: '#ffb04a', tallow: '#ffd27a', fowler: '#e8ecff', marrow: '#fff3d0' }[actor.kind] ?? '#ffd9b0';
+        const color = { quill: '#ffb04a', tallow: '#ffd27a', fowler: '#e8ecff', marrow: '#fff3d0', crier: '#dfe6ff', trustee: '#dfe6ff' }[actor.kind] ?? '#ffd9b0';
         from.lerp(to, 0.28);
         effects.sparks(from.x, from.y, from.z, 6);
         if (actor.kind === 'marrow') await effects.lob(from, to, color); else await effects.bolt(from, to, color, 130);
@@ -281,6 +287,14 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       const way = wayOut(state, cell), wall = actor.kind === 'thrale' ? way.length - (place.beyond ?? 0) : null;
       actor.runAway(way, scene, wall);
       await wait(380);
+    },
+    async wake({ unit }, state) {
+      const actor = actors.get(unit), { x, y, z } = actor.root.position;
+      effects.motes(x, y + actor.height * 0.6, z, 26, [2.6, 1.7, 0.7]);
+      effects.ring(x, y + 0.06, z, 1.5, 420, '#ffcf8a');
+      const one = find(state, unit), stay = hooks(state).rooted?.(state, one);
+      actor.wakeUp(stay ? [] : wayOut(state, one.cell), stay);
+      await wait(480);
     },
     async heap({ unit }) {
       const actor = actors.get(unit), { x, y, z } = actor.root.position;
@@ -383,6 +397,69 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       await actor.strike(false);
       jar(1);
     },
+    /* The New Masters */
+    async levy({ unit, by }) {
+      const from = chest(actors.get(unit)), to = chest(actors.get(by));
+      effects.motes(from.x, from.y, from.z, 10);
+      await effects.bolt(from, to, '#ffd27a', 260);
+      effects.motes(to.x, to.y, to.z, 10, [1.6, 1.8, 2.4]);
+    },
+    async doubt({ unit }) { const p = actors.get(unit).root.position; await effects.ring(p.x, p.y + 0.06, p.z, 1.6, 420, '#9fb4ff'); },
+    async slip({ unit }, state) {
+      const actor = actors.get(unit);
+      syncSigns(state);
+      actor.ring.visible = false;
+      const { x, z } = spot(find(state, unit).cell), way = place.exits?.[0].points ?? place.wayOut;
+      await actor.walk([[x, 0.1, z - 2.2]], { pace: 150 }).then(() => actor.walk(way.slice(1).map(([a, b]) => [a, 0.02, b]), { pace: 110 }).then(() => { actor.root.visible = false; }));
+    },
+    async doom({ unit, cell }, state) {
+      const actor = actors.get(unit), { x, z } = spot(cell);
+      actor.faceTo(x, z);
+      syncSigns(state);
+      await effects.ring(x, floorAt(cell) + 0.06, z, 2.6, 520, '#dfe6ff');
+    },
+    async belt({ unit, cell }, state) {
+      const actor = actors.get(unit), { x, z } = spot(cell);
+      if (find(state, unit).cell !== cell) actor.faceTo(x, z);
+      await actor.strike(false);
+      syncSigns(state);
+      effects.dust(x, z, 18);
+      effects.sparks(x, 0.8, z, 18, [3, 3.4, 4.6]);
+      jar(0.8);
+      await wait(260);
+    },
+    async noise({ cell, why }) {
+      if (cell === null) { await wait(200); return; }
+      const { x, z } = spot(cell);
+      if (why === 'creak') effects.dust(x, z, 5);
+      await effects.ring(x, 0.24, z, 2.2, 360, '#dfe6ff');
+    },
+    async find({ unit, cell }, state) {
+      const { x, z } = spot(cell);
+      actors.get(unit).faceTo(x, z);
+      actors.get(unit).bounce(0.3);
+      await wait(200);
+      syncSigns(state);
+      effects.motes(x, 0.8, z, 26);
+      await effects.ring(x, 0.24, z, 1.8, 380);
+    },
+    async buckle({ unit, left }, state) {
+      const actor = actors.get(unit), { x, z } = plough.root.position;
+      actor.faceTo(x, z);
+      await actor.strike(false);
+      const p = chest(actor).lerp(new Vector3(x, 1.8, z), 0.5);
+      effects.sparks(p.x, p.y, p.z, 20, [3, 2.4, 1.2]);
+      plough.jolt(left ? 0.6 : 1.8, left ? 420 : 900);
+      if (left) { await wait(260); return; }
+      // The last one. Its white light goes out, and Boxer's comes on.
+      engine.cold = false;
+      syncSigns(state);
+      jar(1.2);
+      surgeOnce(1600, 0.7);
+      effects.motes(x, 2.4, z, 60);
+      await effects.ring(x, 0.3, z, 9, 900);
+    },
+    async bridge() { const p = plough.root.position; await effects.ring(p.x, 0.3, p.z, 6, 520, '#ff8a6b'); },
     async overtime({ unit }) { const p = actors.get(unit).root.position; actors.get(unit).bounce(0.2); await effects.ring(p.x, p.y + 0.06, p.z, 4, 460, '#cfe0ff'); },
     async mark({ unit }) { const p = actors.get(unit).root.position; await effects.ring(p.x, p.y + 0.06, p.z, 1.3, 380, '#ff6a4a'); },
     async hitch({ unit }) { const p = chest(actors.get(unit)); effects.sparks(p.x, p.y - 0.5, p.z, 16, [3, 3.4, 4.6]); await wait(220); },
@@ -855,7 +932,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     return toScreen(a.root.position.clone().add(a.lean.position).setY(a.root.position.y + a.height + 0.2));
   };
   /** The words that sit on the board, and where they are on the screen. */
-  const labels = () => signs.labels().map(({ sign, x, y, z }) => ({ ...toScreen(new Vector3(x, y, z)), text: sign.pins !== undefined ? `${sign.pins} pins` : sign.text, warn: sign.kind === 'winch' }));
+  const labels = () => signs.labels().map(({ sign, x, y, z }) => ({ ...toScreen(new Vector3(x, y, z)), text: sign.pins !== undefined ? `${sign.pins} pins` : sign.text, warn: sign.warn ?? sign.kind === 'winch' }));
   const cellPoint = (cell) => { const { x, z } = spot(cell); return toScreen(new Vector3(x, floorAt(cell), z)); };
 
   /* ---------- Drawing ---------- */
@@ -877,9 +954,9 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     lantern.swing.getWorldPosition(look.skull.position);
     look.skull.position.y -= 0.9;
     look.skull.position.z += 0.5;
-    if (plough?.root.visible) { plough.update(time, engine); look.furnace.position.copy(plough.point(0, 2.2, 3.6)); }
+    if (plough?.root.visible) { plough.update(time, engine); look.furnace.position.copy(plough.point(0, 2.2, 3.6)); if (engine.cold) look.furnace.color.set('#b9cfff'); else look.furnace.color.copy(look.flame); }
     effects.update(dt);
-    signs.update(time);
+    signs.update(time, dt);
     props.update(time);
     if (chase !== null) { pan.z += (chase - pan.z) * (1 - Math.exp(-dt / 160)); if (Math.abs(chase - pan.z) < 0.02) chase = null; }
     look.update(time, surge);
@@ -917,7 +994,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     get scenery() { return place; },
     tween,
     /** For one frame, the skull burns cold white. */
-    flicker: () => { cold = true; }, ready, pick, above, cellPoint, resize, setView, advance, draw, wait, pinch, drag, turnToFoes,
+    flicker: () => { cold = true; }, ready, pick, above, cellPoint, at: (cell) => { const { x, z } = spot(cell); return toScreen(new Vector3(x, floorAt(cell) + 1, z)); }, resize, setView, advance, draw, wait, pinch, drag, turnToFoes,
     get moving() { return tweens.size > 0 || effects.busy || chase !== null; },
     get quality() { return quality; },
     set quality(value) { quality = value; },

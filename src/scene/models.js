@@ -18,6 +18,10 @@ const EXTRA = {
   'company-camp': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/clerk', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/gilt', 'cast/hasp'],
   'ring-it-yourself': ['cast/hasp', 'cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/blaster', 'cast/clerk', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/gilt', 'mill', 'engine'],
   'the-bill': ['cast/navvy', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/slate', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/gilt', 'cast/hasp', 'mill', 'house'],
+  'the-lamp-round': ['cast/ram', 'cast/crier', 'cast/hasp', 'cast/gilt', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
+  'the-treadwheel': ['cast/ram', 'cast/trustee', 'cast/hasp', 'cast/gilt', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
+  'the-count': ['cast/ox', 'cast/crier', 'cast/trustee', 'cast/hasp', 'cast/gilt', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
+  'the-low-road': ['cast/navvy', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/hasp', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'engine'],
   'the-deed': ['cast/gilt', 'cast/fowler', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/thrale', 'house'],
 };
 

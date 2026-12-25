@@ -71,3 +71,7 @@ body:not([data-screen=battle]) #speech { display: none; }
 @media (min-aspect-ratio: 6/5) { #speech { left: calc((100vw - 330px) / 2); } }
 @media (min-aspect-ratio: 6/5) and (max-height: 480px) { #story .page { min-height: 0; } #speech { top: calc(var(--t) + 72px); } #pick > div { max-height: 100dvh; overflow: auto; } #pick-list { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { #speech { animation: none; } }
+/* A graft that has somebody. The lock is shut until they wake. */
+.tag.wintered .n::before { content: ""; display: inline-block; width: 9px; height: 7px; margin-right: 3px; vertical-align: 0; background: #dfe6ff; box-shadow: 0 0 2px #000; }
+.tag.wintered .n { position: relative; }
+.tag.wintered .n::after { content: ""; position: absolute; left: 2px; bottom: 7px; width: 5px; height: 5px; border: 1.5px solid #dfe6ff; border-bottom: 0; border-radius: 4px 4px 0 0; box-sizing: border-box; }

@@ -4,7 +4,7 @@ import { planAtMachine } from './machine-ai.js';
 import { act, active, blastCells, canAttack, canSmash, damage, find, hooks, inBlast, layCells, reachable, sheet, sight, standing, terrainAt, unitAt } from './rules.js';
 
 // Surveyors mark first. Blasters go before the crowd, so there is room for a charge.
-const ORDER = ['slate', 'surveyor', 'blaster', 'chainman', 'tractor', 'navvy', 'clerk', 'fowler', 'hand', 'gateman', 'foreman', 'thrale', 'straw', 'tallstraw'];
+const ORDER = ['slate', 'treadmarrow', 'crier', 'surveyor', 'blaster', 'chainman', 'tractor', 'latchkeeper', 'ram', 'ox', 'trustee', 'navvy', 'clerk', 'fowler', 'hand', 'gateman', 'foreman', 'thrale', 'straw', 'tallstraw'];
 
 /** Steps to walk from every cell to the nearest of `goals`, ignoring whoever stands in the way. */
 function walkMap(state, goals) {
@@ -68,7 +68,7 @@ function choose(state, unit, random) {
   // Some missions give people somewhere better to be than next to an animal.
   const goals = hooks(state).lure?.(state, unit), lured = goals?.length ? walkMap(state, goals) : null;
   const busy = lured && hooks(state).handsFull?.(state, unit), prize = hooks(state).prize;
-  const gun = sheet(unit).reach > 2, leads = unit.kind === 'foreman' || sheet(unit).overtime;
+  const gun = sheet(unit).reach > 2, leads = unit.kind === 'foreman' || sheet(unit).overtime || sheet(unit).orders;
   const foreman = active(state, 'humans').find((u) => u.kind === 'foreman');
   let best = null;
   for (const cell of cells) {
@@ -89,7 +89,7 @@ function choose(state, unit, random) {
       if (!canAttack(state, unit, target, cell)) continue;
       const there = cell === unit.cell ? state : act(state, { type: 'move', unit: unit.id, to: cell }).state;
       const hit = damage(there, find(there, unit.id), find(there, target.id)).total;
-      options.push({ cell, target: target.id, score: place + (lured ? 6 : 40) + hit * (lured ? 1 : 6) + (prize?.(state, target) ?? 0) + (hit >= target.hp ? 40 : 0) + (state.lantern.carrier === target.id ? 3 : 0) + (sheet(unit).marks && !target.marked ? 6 : 0) + (sheet(unit).hitches && !target.hitched ? 5 : 0) + (1 - target.hp / sheet(target).hp) * 6 });
+      options.push({ cell, target: target.id, score: place + (lured ? 6 : 40) + hit * (lured ? 1 : 6) + (prize?.(state, target) ?? 0) + (hit >= target.hp ? 40 : 0) + (state.lantern.carrier === target.id ? 3 : 0) + (sheet(unit).marks && !target.marked ? 6 : 0) + (sheet(unit).hitches && !target.hitched ? 5 : 0) + (sheet(unit).doubts && !target.doubt ? 5 : 0) + (1 - target.hp / sheet(target).hp) * 6 });
     }
     for (const option of options) if (!best || option.score > best.score) best = option;
   }

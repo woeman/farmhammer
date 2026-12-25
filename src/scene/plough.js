@@ -25,6 +25,8 @@ export class Plough {
     this.step = { value: 0 };   // How big the paces are, from 0 to 1.
     holder.traverse((node) => { if (node.isMesh) { this.body = node; this.walkLegs(node); } });
     this.glow = this.body.material.emissiveIntensity;
+    this.warm = this.body.material.emissive.getHex();
+    this.cold = false;
     this.heat = 0;
     this.turn = this.wanted = Math.PI;
     this.root.visible = false;
@@ -49,16 +51,18 @@ export class Plough {
   }
 
   /** Puts it where the rules say, with no movement. */
-  snap(state) {
-    this.root.visible = Boolean(state.machine);
+  /** `taken` is { cell } when somebody else has it. */
+  snap(state, taken = null) {
+    const at = state.machine ?? taken;
+    this.root.visible = Boolean(at);
     for (const id of [...this.chains.keys()]) this.unhook(id);
     this.step.value = 0;
     this.sway.position.set(0, 0, 0);
     this.sway.rotation.set(0, 0, 0);
-    if (!state.machine) return;
-    const { x, z } = spot(state.machine.cell);
+    if (!at) return;
+    const { x, z } = spot(at.cell);
     this.root.position.set(x, 0.16, z);
-    this.face(state.machine.direction);
+    this.face(at.direction);
     this.turn = this.wanted;
   }
 
@@ -76,12 +80,13 @@ export class Plough {
     return this.tween(180 + 260 * Math.abs(off), (t) => { this.turn = from + off * ease(t); this.stride.value = t * 6; }).then(() => { this.step.value = 0; this.turn = this.wanted; });
   }
 
-  update(time, { choked, strain }) {
+  update(time, { choked, strain, cold = false }) {
+    if (cold !== this.cold) { this.cold = cold; this.body.material.emissive.set(cold ? '#b4ccff' : this.warm); }
     this.sway.rotation.y = this.turn;
     this.sway.position.y = choked ? -0.12 : Math.sin(time * 1.6) * 0.025;
     const want = choked ? 0.12 : 0.8 + strain * 0.16;
     this.heat += (want - this.heat) * 0.08;
-    this.body.material.emissiveIntensity = this.glow * this.heat * (1 + 0.15 * Math.sin(time * (5 + strain)) * Math.sin(time * 2.3));
+    this.body.material.emissiveIntensity = this.glow * this.heat * (cold ? 2.4 : 1) * (1 + 0.15 * Math.sin(time * (5 + strain)) * Math.sin(time * 2.3));
     for (const chain of this.chains.values()) this.hang(chain);
   }
 
