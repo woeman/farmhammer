@@ -58,9 +58,10 @@ export class Actor {
     if (unit.kind === 'boxer') {
       const holder = place(kit.model('boxer'), 3.5, 0, 0, 0);
       holder.position.y = 0;
-      const { update, hammer } = poseBoxer(holder, kit);
+      const { update, hammer, parts } = poseBoxer(holder, kit);
       holder.scale.setScalar(0.84);
       this.breathe = update;
+      this.parts = parts; // His body and head, for scenes. The rest of him is not worked like the others.
       this.arm = hammer;
       this.lean.add(holder);
       this.height = 3;

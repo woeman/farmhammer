@@ -2,11 +2,13 @@
 //
 //   sound.music('battle')      changes the music: title, battle, thunderplough, walk, victory, defeat, or null for silence.
 //   sound.play('hit')          plays one effect. The names are in audio-list.js.
+//   sound.voice('quill', 'shout')  one word from somebody: see voice.js. sound.munch() is a mouthful, and sound.dip(0.1) turns the music down for a while.
 //   sound.screen('title')      picks the music that goes with a screen. hud.screen() calls it.
 //
 // Browsers only allow sound after a tap. Music asked for before that starts with the first tap anywhere.
 // Any button with data-sound="all" or data-sound="music" becomes a switch, and the choice is remembered.
 import { AUDIO } from './audio-list.js';
+import { munch, utter } from './voice.js';
 
 const SCREEN_MUSIC = { title: 'title', map: 'title', battle: 'battle' };
 const ENDINGS = { won: 'victory', lost: 'defeat' };
@@ -142,6 +144,16 @@ export const sound = {
       musicBus.gain.setTargetAtTime(MUSIC_LEVEL * 0.4, now, 0.08);
       musicBus.gain.setTargetAtTime(MUSIC_LEVEL, now + HUSH[name], 0.6);
     }
+  },
+
+  /** One word in somebody's own voice. */
+  voice(kind, how, options) { if (on && ctx?.state === 'running') utter(ctx, effectsBus, kind, how, options); },
+  munch() { if (on && ctx?.state === 'running') munch(ctx, effectsBus); },
+  /** How loud the music is under a scene, from 0 to 1. */
+  dip(level = 1, quick = 0.3) {
+    if (!ctx) return;
+    musicBus.gain.cancelScheduledValues(ctx.currentTime);
+    musicBus.gain.setTargetAtTime(MUSIC_LEVEL * level, ctx.currentTime, quick);
   },
 
   /** `arrive: false` goes straight to the war machine's loop, for a battle picked up half way. */

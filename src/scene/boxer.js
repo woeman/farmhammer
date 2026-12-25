@@ -52,7 +52,7 @@ export function poseBoxer(holder, kit) {
     bone('graftArm').quaternion.copy(sway.setFromAxisAngle(X, -breath * 0.014)).multiply(graftRest);
     bone('arm').quaternion.copy(sway.setFromAxisAngle(X, Math.sin(time * 1.5 - 0.6) * 0.03)).multiply(armRest);
   };
-  return { update, hammer };
+  return { update, hammer, parts: { body: chest, head } };
 }
 
 function makeHammer(kit) {
