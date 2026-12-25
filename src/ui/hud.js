@@ -64,10 +64,11 @@ export function createHud() {
       const inside = Math.min(innerWidth - half - 4, Math.max(half + 4, x));
       const node = el('div', { className: `float${words ? ' words' : ''}` }, el('b', {}, text));
       // Words keep clear of the bars at the top and of each other, even when a whole crowd shouts at once.
+      // The gap checked is a little under the 27 they move by, or rounding can leave two of them stuck pushing apart for ever.
       let down = y;
       if (words) {
         down = Math.max(y, document.body.hasAttribute('data-machine') ? 134 : 74);
-        for (let i = 0; i < shouts.length; i++) if (Math.abs(shouts[i].y - down) < 27 && Math.abs(shouts[i].x - inside) < shouts[i].half + half) { down = shouts[i].y + 27; i = -1; }
+        for (let i = 0; i < shouts.length; i++) if (Math.abs(shouts[i].y - down) < 26.5 && Math.abs(shouts[i].x - inside) < shouts[i].half + half) { down = shouts[i].y + 27; i = -1; }
         const shout = { x: inside, y: down, half };
         shouts.push(shout);
         setTimeout(() => shouts.splice(shouts.indexOf(shout), 1), 1850);
