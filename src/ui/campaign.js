@@ -148,6 +148,8 @@ export function createCampaign({ saved, sound, calm, screen, onPlay, onForget, u
     const kept = mission.keeps && progress.farm[mission.keeps[0]] !== null && row('Saved', `${progress.farm[mission.keeps[0]]} of ${mission.keeps[1]} ${mission.keeps[2]}`);
     // The last win of a campaign points on to the next one.
     const next = CAMPAIGNS[CAMPAIGNS.indexOf(campaign) + 1], onward = next && status === 'won' && finished(progress, campaign) && campaignStatus(progress, next) === 'open' && !next.missions.some((m) => progress.won[m.id]);
+    // Any other win points on to the next battle, so nobody has to hunt for its seal.
+    const ahead = status === 'won' && find(nextUp(progress, missions)), after = ahead && statusOf(progress, ahead.id) === 'open' && ahead;
     const playable = status === 'won' || status === 'open';
     $('#mission').replaceChildren(...[
       el('p', { className: 'when', textContent: `${n + 1}. ${mission.when}` }),
@@ -157,10 +159,16 @@ export function createCampaign({ saved, sound, calm, screen, onPlay, onForget, u
       note && el('p', { className: `note ${status}`, textContent: note }),
       (playable || half) && el('div', { className: 'row' },
         playable && half && button('Start again', false, false),
-        half ? button('Carry on', true, true) : button(status === 'won' ? 'Play again' : 'To battle', !onward, false),
-        onward && onwardTo(next)),
+        half ? button('Carry on', true, true) : button(status === 'won' ? 'Play again' : 'To battle', !onward && !after, false),
+        after && goTo(after), onward && onwardTo(next)),
     ].filter(Boolean));
     $('#mission').dataset.status = status;
+  }
+
+  function goTo(mission) {
+    const b = el('button', { textContent: `Next: ${mission.name}`, className: 'main' });
+    b.addEventListener('click', () => { sound.wake(); sound.play('tap'); choose(mission.id, true); });
+    return b;
   }
 
   function onwardTo(next) {
