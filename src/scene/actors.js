@@ -8,7 +8,7 @@ import { poseBoxer } from './boxer.js';
 const STRIDE = { tallow: 0.28, marrow: 0.35, quill: 0.45, pockets: 0.4, clarion: 0.4, straw: 0, tallstraw: 0, tractor: 0, slate: 0.28 };
 const REACH = { nettle: [-0.5, 0.75], hand: [-0.5, 0.8], foreman: [-1.5, -0.35], pockets: [0.5, -0.7], clarion: [0.4, -0.9], quill: [0, -0.3], marrow: [0.25, -0.55], thrale: [0.3, -1], straw: [-0.5, 0.8], tallstraw: [-0.5, 0.8],
   navvy: [0.25, -0.55], surveyor: [-0.2, 0.45], chainman: [0.6, -1.3], blaster: [0.3, -0.8], clerk: [0.2, -0.6], slate: [0.2, -0.7] };
-const HEIGHT = { tallow: 2.15, nettle: 2.35, quill: 2.05, pockets: 1.8, clarion: 2.25, foreman: 2.35, gateman: 2.25, marrow: 2.6, thrale: 2.55, tallstraw: 2.95, navvy: 2.25, surveyor: 2.3, chainman: 2.35, clerk: 2.25, slate: 2.35 };
+const HEIGHT = { tallow: 2.15, nettle: 2.35, quill: 2.05, pockets: 1.8, clarion: 2.25, foreman: 2.35, gateman: 2.25, marrow: 2.6, thrale: 2.55, tallstraw: 2.95, navvy: 2.25, surveyor: 2.3, chainman: 2.35, clerk: 2.25, slate: 2.35, gilt: 2.3, hasp: 2.15 };
 /** Hired Hands wear what they have. */
 const SHADES = ['#ffffff', '#c9d2e6', '#e8c9a0', '#b9c4a4'];
 const TURN = Math.PI * 2;

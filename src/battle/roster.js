@@ -36,6 +36,9 @@ export const ROSTER = {
     trait: ['Lob', 'Walls do not stop her shots. She cannot hit anyone right next to her.'],
     signature: { id: 'curdle', name: 'Curdle', cost: 3, pick: 'cell', text: 'Hits a hex and all six around it. Humans caught in it have 2 less Stride on their next turn.' },
   },
+  // Animals who don't fight. They only stand in scenes.
+  gilt: { side: 'fold', story: true, name: 'Augusta Gilt', role: 'Sow, keeper of the figures', hp: 1, power: 0, guard: 0, stride: 3, reach: 1 },
+  hasp: { side: 'fold', story: true, name: 'Hasp', role: 'Ferret, senior Latchkeeper', hp: 1, power: 0, guard: 0, stride: 3, reach: 1 },
   hand: { side: 'humans', name: 'Hired Hand', role: 'Paid by the day', hp: 6, power: 4, guard: 0, stride: 3, reach: 1 },
   gateman: { side: 'humans', name: 'Gateman', role: 'Hides behind a hurdle', hp: 9, power: 4, guard: 2, stride: 2, reach: 1, trait: ['Hurdle', 'High Guard. Surround him, or push him into something.'] },
   fowler: { side: 'humans', name: 'Fowler', role: 'Fires rock salt', hp: 5, power: 4, guard: 0, stride: 2, reach: 4, trait: ['Long gun', 'Shoots from 4 hexes away.'] },

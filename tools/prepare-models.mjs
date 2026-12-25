@@ -2,17 +2,18 @@
 //   <name>.glb        rigged where needed, with compressed textures and a glow map
 //
 // Not needed to run the game. To use it:
-//   npm install --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions sharp
+//   npm install --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp
 //   node tools/prepare-models.mjs <folder with raw .glb files>
 import path from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, prune, quantize, textureCompress } from '@gltf-transform/functions';
+import { dedup, prune, textureCompress } from '@gltf-transform/functions';
 import sharp from 'sharp';
+import { squeeze } from './squeeze-models.mjs';
 
 const MODELS = {
-  boxer: { raw: 'm_boxer.glb', color: 2048, detail: 1024, rig: true },
-  engine: { raw: 'm_engine.glb', color: 2048, detail: 1024 },
+  boxer: { raw: 'm_boxer.glb', color: 1536, detail: 1024, rig: true },
+  engine: { raw: 'm_engine.glb', color: 1536, detail: 1024 },
   shed: { raw: 'm_barn.glb', color: 1024, detail: 1024 },
   skull: { raw: 'm_skull.glb', color: 1024, detail: 512 },
 };
@@ -48,11 +49,12 @@ await Promise.all(Object.entries(MODELS).filter(([name]) => !only.length || only
   if (spec.rig) rig(full);
   await addGlow(full);
   await full.transform(
-    textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /^(baseColor|emissive)/, resize: [spec.color, spec.color], quality: 82 }),
-    textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /^(normal|metallicRoughness)/, resize: [spec.detail, spec.detail], quality: 80 }),
-    dedup(), prune({ keepLeaves: true }), quantize(),
+    textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /^(baseColor|emissive)/, resize: [spec.color, spec.color], quality: 78 }),
+    textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /^(normal|metallicRoughness)/, resize: [spec.detail, spec.detail], quality: 64 }),
+    dedup(), prune({ keepLeaves: true }),
   );
   await io.write(`assets/models/${name}.glb`, full);
+  await squeeze(`assets/models/${name}.glb`);
   console.log(name, 'done');
 }));
 
