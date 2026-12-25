@@ -1,4 +1,4 @@
-import { Box3, Group, GLTFLoader, cloneSkinned } from '../../vendor/three.js';
+import { Box3, Group, GLTFLoader, TextureLoader, cloneSkinned } from '../../vendor/three.js';
 
 const NAMES = ['boxer', 'engine', 'shed', 'skull'];
 
@@ -6,6 +6,11 @@ const NAMES = ['boxer', 'engine', 'shed', 'skull'];
 export async function loadModels(onProgress) {
   const files = NAMES.flatMap((name) => [name, `${name}-panes`]);
   const loader = new GLTFLoader();
+  // Load textures as plain images. The default fetches them again, which strict pages block.
+  loader.register((parser) => {
+    parser.textureLoader = new TextureLoader(parser.options.manager);
+    return { name: 'plain-images' };
+  });
   let done = 0;
   const loaded = await Promise.all(files.map(async (file) => {
     const gltf = await loader.loadAsync(`assets/models/${file}.glb`);
