@@ -51,7 +51,7 @@ export function buildBarn(kit, { awake = false } = {}) {
     air: awake ? { finish: { haze: 1.1, light: 1.3, contrast: 1.12, color: 1.05, shade: '#0a0406', glow: 0.7 }, sky: ['#0c1222', '#1c2033', '#3a2a2a'], stars: 0.6, moon: ['#ffcf96', 2.6], rim: ['#ffad5c', 2.6], fill: ['#8f8494', '#5a4028', 1.3], fog: '#2a2028' } : { sky: ['#120d1e', '#3b2436', '#b0602c'], clouds: 1, rift: 1, moon: ['#a99bd0', 2.1], rim: ['#ff9a45', 3], fill: ['#6e6488', '#4a3020', 0.85], fog: '#2c1c24', finish: { haze: 1.5, light: 1.3, contrast: 1.22, color: 1.06, shade: '#0a040c', glow: 0.8 } },
     // The dream grows warmer with every light he reaches.
     warmer: { moon: ['#ffd9a0', 3.6], rim: ['#ffb56a', 4.2], fill: ['#a3a0a8', '#8a6030', 1.5] },
-    warmth: ({ goal }) => (awake ? 0 : goal.step / 4),
+    warmth: ({ goal }) => (awake ? 0 : goal.step / 8),
   };
 }
 

@@ -69,6 +69,7 @@ const SHELL = [
   'src/scene/places/home.js',
   'src/scene/places/thefall.js',
   'src/ui/hud.js',
+  'src/ui/lesson.css',
   'src/ui/machine.css',
   'src/ui/sound.css',
   'src/ui/sound.js',

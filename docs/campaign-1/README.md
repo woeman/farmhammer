@@ -8,7 +8,7 @@ Status: draft for Will's review. The story, maps and numbers are proposals until
 
 | # | Mission | When | Squad | Goal | New to the player |
 |---|---|---|---|---|---|
-| 1 | [The Long Barn](1-long-barn.md) | First night, in a dream | Boxer | Walk to the light | Moving, hitting, Guard |
+| 1 | [The Long Barn](1-long-barn.md) | First night, in a dream | Boxer, then Tallow | Walk to the light | Moving, hitting, Guard, Nerve, Panic, Light |
 | 2 | [Falling Iron](2-falling-iron.md) | Second night | Boxer, Tallow | Reach three grafts first | The lantern, Light, healing, Major's Dream |
 | 3 | [The Tool Yard](3-tool-yard.md) | Fifth night | Boxer, Tallow, Nettle, Quill | Make them all run | Shoulder to Shoulder, Panic, cover |
 | 4 | [Market Wagon](4-market-wagon.md) | Sixth day, morning | Boxer and 2 picks, then Pockets | Pull the wagon apart | A moving target |

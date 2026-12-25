@@ -76,6 +76,8 @@ export const useBoard = (state) => setRows(state.terrain.length / COLS);
 
 /** What makes a mission different from a plain fight. Every hook is optional: see missions.js. */
 export const hooks = (state) => MISSIONS[state.mission].rules ?? {};
+/** Whether the player has Light to look after yet. */
+export const showsLight = (state) => MISSIONS[state.mission].light !== null && !hooks(state).dark?.(state);
 const dawnReach = (unit) => (sheet(unit).carries ?? DAWN_REACH) + (sheet(unit).note ? NOTE_REACH - DAWN_REACH : 0);
 const dazzled = (state, unit) => active(state, 'humans').filter((u) => !sheet(u).machine && distance(u.cell, unit.cell) <= dawnReach(unit));
 /** Enemies who can be frightened, on the hexes around this one. */
@@ -317,6 +319,8 @@ export function danger(state, hero, cells) {
  *   { type: 'chain', unit }             { type: 'batter', unit }
  * and where the squad has the bell rope:
  *   { type: 'ring' }
+ * and where a battle is only lessons:
+ *   { type: 'skip' }
  */
 export function act(before, action) {
   return change(before, action.type, (plays) => plays[action.type](), action);
@@ -653,6 +657,10 @@ function change(before, name, doing, action = { type: name }) {
       own.roundOver?.(state, tell);
       if (state.over) return;
       if (bellDue(state)) wake(); else newRound();
+    },
+    skip() {
+      must(own.skip, 'this battle has to be fought');
+      end('won');
     },
     ring() {
       must(canRing(state), 'the rope is not to be pulled now');

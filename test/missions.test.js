@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { AUDIO } from '../src/ui/audio-list.js';
-import { COLS, cellAt } from '../src/battle/hex.js';
+import { COLS, around, cellAt } from '../src/battle/hex.js';
 import { MISSIONS } from '../src/battle/missions.js';
 import { STAGES } from '../src/battle/forms.js';
 import { ROSTER } from '../src/battle/roster.js';
-import { act, active, createBattle, find, hooks, jobFor } from '../src/battle/rules.js';
+import { act, active, canDream, createBattle, find, hooks, jobFor, showsLight } from '../src/battle/rules.js';
 import { CAMPAIGNS } from '../src/campaign/missions.js';
 import { playBattle } from '../tools/autoplay.js';
 
@@ -92,6 +92,35 @@ test('the Long Barn cannot be lost, and moves on a step at a time', () => {
   assert.equal(active(state, 'humans').length, 1);
   assert.equal(find(state, 'boxer').moved, false, 'each step starts fresh');
   for (let seed = 1; seed <= 6; seed++) assert.equal(playBattle(seed, { mission: 'long-barn', care: 0, slip: 22 }).result, 'won');
+});
+
+test('the Long Barn teaches Nerve, then Panic, then Light', () => {
+  const { rules } = MISSIONS['long-barn'], at = (step, row) => { const state = createBattle('long-barn'); state.goal.step = step; find(state, 'boxer').cell = cellAt(3, row); return state; };
+  const hit = (state) => { const target = active(state, 'humans').reduce((a, b) => (b.hp > a.hp ? b : a)); find(state, 'boxer').cell = around(target.cell).find((c) => state.terrain[c] === 'open' && !state.units.some((u) => !u.out && u.cell === c)); return act(state, { type: 'attack', unit: 'boxer', target: target.id }); };
+  for (const row of [1, 7]) {
+    // The last straw figure falls, and a man with 5 Nerve gets up at the far end.
+    let state = at(3, row);
+    state = act(state, { type: 'wait', unit: 'boxer' }).state;
+    assert.equal(rules.lesson(state).title, 'Nerve');
+    assert.deepEqual([state.light, showsLight(state)], [0, false], 'no Light is shown yet');
+    state = hit(state).state;
+    assert.equal(rules.lesson(state).title, 'Panic');
+    assert.equal(active(state, 'humans').length, 3);
+    const { state: after, events } = hit(state);
+    assert.equal(events.filter((e) => e.type === 'run').length, 3, 'one hit sends all three home');
+    assert.equal(rules.lesson(after).title, 'Light');
+    assert.deepEqual([after.light, showsLight(after), after.lantern.carrier, canDream(after)], [2, true, 'tallow', false]);
+    assert.deepEqual(rules.point(after, { chosen: 'tallow', aiming: false, plan: null }), { signature: true });
+    const healed = act(after, { type: 'signature', unit: 'tallow', cell: find(after, 'boxer').cell }).state;
+    assert.equal(healed.goal.step, after.goal.step + 1);
+    assert.equal(rules.lesson(healed), null);
+    assert.equal(active(healed, 'humans').length, 3);
+  }
+});
+
+test('only the lessons can be skipped', () => {
+  assert.equal(act(createBattle('long-barn'), { type: 'skip' }).state.over, 'won');
+  assert.throws(() => act(createBattle('falling-iron'), { type: 'skip' }));
 });
 
 test('Falling Iron: ending a move on a graft takes it, and three win', () => {
