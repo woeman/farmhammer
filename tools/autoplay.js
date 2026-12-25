@@ -79,6 +79,12 @@ const GOALS = {
   },
   'ring-it-yourself': (state) => millOf(state).hp * 5 + (state.goal.sluice ? -12 : 0) - exposed(state),
   'the-bill': (state) => -(find(state, 'slate1')?.hp ?? 0) * 4 - active(state, 'humans').filter((u) => u.kind === 'tractor').reduce((sum, u) => sum + 16 + u.hp, 0) - exposed(state),
+  // Digging matters most, then being where the digging is, and keeping men away from it.
+  'threshing-floor'(state) {
+    const by = (cell, side) => active(state, side).filter((u) => distance(u.cell, cell) === 1).length, marrow = find(state, 'marrow');
+    return state.goal.dug * 9 + by(31, 'fold') * 2 - by(31, 'humans') * 5 - (marrow && !marrow.out ? Math.max(0, distance(marrow.cell, 28) - 1) * 2 : 0);
+  },
+  'the-deed'(state) { const thrale = state.units.find((u) => u.kind === 'thrale'); return (thrale ? -thrale.hp * 1.5 : 0) + (state.goal.called ? 36 : 0); }, // The two he calls are part of the plan, not a setback.
 };
 
 /** One hero's best turn: maybe a move, then maybe a hit or a signature. */

@@ -1,6 +1,8 @@
 // Materials, lights and sky for the yard.
 import { BackSide, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PointLight, Scene, ShaderMaterial, Vector3 } from '../../vendor/three.js';
 import { buildBarn } from '../scene/places/barn.js';
+import { buildGarden } from '../scene/places/garden.js';
+import { buildThreshingFloor } from '../scene/places/threshing.js';
 import { buildField } from '../scene/places/field.js';
 import { buildGate } from '../scene/places/gate.js';
 import { buildLane } from '../scene/places/lane.js';
@@ -8,12 +10,13 @@ import { buildPasture } from '../scene/pasture.js';
 import { buildYard } from '../scene/yard.js';
 
 /**
- * What each mission is played on, by its id. A builder returns { root, lights: { shed, lamps }, wayOut },
+ * What each mission is played on, by its id, and places that only scenes use (a state's `place`). A builder returns { root, lights: { shed, lamps }, wayOut },
  * and can add `air` to change any part of AIR below, and `warmer` with `warmth(state)`, from 0 to 1, to let the light change during a battle.
- * It is called once, when the board already has the mission's size. If the ground can change in battle,
+ * `dress(state)` hears whenever something has happened, and `tick(dt, time)` keeps things moving.
+ * `exits` lists several ways out: [{ cell, points }]. It is called once, when the board already has the mission's size. If the ground can change in battle,
  * it also returns lay(terrain, added), rise(t) and reset(): see pasture.js.
  */
-const SCENERY = { 'long-barn': buildBarn, 'falling-iron': buildField, 'tool-yard': buildYard, 'market-wagon': buildLane, gatehouse: buildGate, 'the-bell': buildPasture };
+const SCENERY = { 'long-barn': buildBarn, 'falling-iron': buildField, 'tool-yard': buildYard, 'market-wagon': buildLane, gatehouse: buildGate, 'the-bell': buildPasture, 'threshing-floor': buildThreshingFloor, 'the-deed': buildGarden, 'barn-awake': (kit) => buildBarn(kit, { awake: true }) };
 
 /** The night everywhere unless a place says otherwise: colours from the top of the sky down, then each light as [colour, power]. */
 const AIR = { sky: ['#0c1222', '#26283f', '#5a3524'], stars: 1, moon: ['#a9bfff', 3.3], rim: ['#ffad5c', 1.6], fill: ['#7d8fc4', '#4a3420', 1.1], fog: '#1b1d2c' };
@@ -129,7 +132,7 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
     scene, kit, skull, furnace: shed,
     /** Shows the scenery for a state's mission, building it the first time, with its light as it should be by now. */
     setPlace(state) {
-      const place = places[state.mission] ??= SCENERY[state.mission](kit);
+      const place = places[state.place ?? state.mission] ??= SCENERY[state.place ?? state.mission](kit);
       if (here !== place) {
         if (here) scene.remove(here.root);
         scene.add(place.root);
@@ -143,7 +146,7 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
       return place;
     },
     /** Lets the light drift to where a state wants it. */
-    setMood(state) { wanted = here.warmth?.(state) ?? 0; },
+    setMood(state) { wanted = here.warmth?.(state) ?? 0; here.dress?.(state); },
     /** `surge` brightens the skull while its power is used. */
     update(time, surge = 0) {
       flames.forEach(({ light, power }, i) => { light.intensity = power * (1 + 0.12 * Math.sin(time * 7 + i * 2) * Math.sin(time * 3.1 + i)) * (light === skull ? 1 + surge * 26 : 1); });

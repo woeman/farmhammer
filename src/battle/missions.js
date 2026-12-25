@@ -17,12 +17,15 @@
 //   props:   things that can be broken, [[kind, column, row, hp?]], or a function of state.farm. See company.js
 //   goal:    the mission's own data, copied into state.goal
 //   words:   { place, before, after, lines, ... } the story, from src/missions/
-//   rules:   what makes it more than a plain fight. All optional. `tell` is { say, hurt, heal, end, join, wake, arrivals }:
+//   words:   (`prologue` and `epilogue` are scenes somewhere else, told before `before` and after `after`:
+//            { place, cast, stand, lying, scene, flicker }, where `place` is a name in SCENERY in src/render/lit.js)
+//   rules:   what makes it more than a plain fight. All optional. `tell` is { say, hurt, heal, end, join, clear, wake, arrivals, leave }:
 //     settle(state, tell)        ends the battle when the goal is met; without it, the last human to run ends it
 //     moved(state, unit, tell)   someone ended a move          gone(state, unit, tell)   someone is leaving the board
 //     newRound / humansTurn / roundOver (state, tell)          the clock
 //     job(state, unit)           { name, small } if this hero has a job to do here, or a list with an `id` each;
 //                                work(state, unit, tell, job) does it
+//     chore(state, unit)         the same as job, for a human. `order` decides when he does it, with { type: 'use' }
 //     inTheWay(state)            cells that something is parked on
 //     rooted(state, unit)        someone who can't walk
 //     propBroke(state, prop, tell)   a stack, a leg or the mill has just broken
@@ -41,6 +44,8 @@ import { BLACK_SMOKE } from '../missions/black-smoke.js';
 import { COMPANY_CAMP } from '../missions/company-camp.js';
 import { FALLING_IRON } from '../missions/falling-iron.js';
 import { GATEHOUSE } from '../missions/gatehouse.js';
+import { THE_DEED } from '../missions/the-deed.js';
+import { THRESHING_FLOOR } from '../missions/threshing-floor.js';
 import { LONG_BARN } from '../missions/long-barn.js';
 import { MARKET_WAGON } from '../missions/market-wagon.js';
 import { RING_IT_YOURSELF } from '../missions/ring-it-yourself.js';
@@ -53,11 +58,13 @@ export const MISSIONS = {
   'tool-yard': { id: 'tool-yard', terrain: TERRAIN, start: START, words: TOOL_YARD_WORDS },
   'market-wagon': MARKET_WAGON,
   gatehouse: GATEHOUSE,
+  'threshing-floor': THRESHING_FLOOR,
   'the-bell': BELL,
   'black-smoke': BLACK_SMOKE,
   'company-camp': COMPANY_CAMP,
   'ring-it-yourself': RING_IT_YOURSELF,
   'the-bill': THE_BILL,
+  'the-deed': THE_DEED,
 };
 
 /** The opening positions for a mission where the player picked these heroes. */

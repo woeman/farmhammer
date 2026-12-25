@@ -75,7 +75,8 @@ export function terrainAt(state, cell) {
 }
 /** Things that block the way but not shots, and shelter whoever is behind them. People can shoot between the machine's legs. */
 const LOW = new Set(['bale', 'cart', 'trough', 'barricade', 'machine', 'wagon', 'prop']);
-const standable = (state, cell) => !LOW.has(terrainAt(state, cell)) && terrainAt(state, cell) !== 'wall' && terrainAt(state, cell) !== 'dark';
+const CLOSED = new Set([...LOW, 'wall', 'dark', 'pit']);
+const standable = (state, cell) => !CLOSED.has(terrainAt(state, cell));
 const isFree = (state, cell) => cell !== null && standable(state, cell) && !unitAt(state, cell);
 
 /** Everywhere a unit could walk now: cell -> { cost, from }. Allies let each other through. */
@@ -189,9 +190,10 @@ export function signatureCells(state, unit) {
   return within(unit.cell, 3).filter((cell) => isFree(state, cell) && state.lantern.cell !== cell);
 }
 
-/** The jobs this hero could do from where they stand, besides fighting: [{ id, name, small, off }]. A mission's own may be one, a list or null. */
+/** The jobs this hero could do from where they stand, besides fighting: [{ id, name, small, off }]. A mission's own may be one, a list or null. Humans have chores instead. */
 export function jobsFor(state, unit) {
-  if (unit.acted || unit.out || sideOf(unit) !== 'fold') return [];
+  if (unit.acted || unit.out) return [];
+  if (sideOf(unit) !== 'fold') return [hooks(state).chore?.(state, unit)].filter(Boolean);
   const fuse = chargeNear(state, unit.cell);
   return [fuse && { id: 'fuse', name: 'Pull the fuse', small: 'Puts it out' }, ...[hooks(state).job?.(state, unit)].flat()].filter(Boolean);
 }
@@ -312,6 +314,8 @@ export function act(before, action) {
     }
   };
   const end = (result, why = null) => { state.over = result; state.why = why; say('over', { result }); };
+  /** Everyone still here on the human side goes home, with no Panic and no Light. */
+  const leave = () => { for (const unit of active(state, 'humans')) { unit.out = true; say('run', { unit: unit.id }); } };
   /** The bell tolls by itself. In the humans' turn that cuts them short, and the squad goes next. */
   const wake = () => {
     toll(state, tell);
@@ -319,7 +323,7 @@ export function act(before, action) {
     if (state.turn === 'humans') newRound();
   };
   const broke = (s, prop) => own.propBroke?.(s, prop, tell), holds = (s, prop) => own.propHolds?.(s, prop, tell) ?? false;
-  const tell = { say, hurt, heal, end, join, clear, wake, arrivals: () => arrivals(), strikeProp: (prop, cause) => hitProp(state, prop, cause, { say }, broke, holds) };
+  const tell = { say, hurt, heal, end, join, clear, leave, wake, arrivals: () => arrivals(), strikeProp: (prop, cause) => hitProp(state, prop, cause, { say }, broke, holds) };
   /** Someone new steps onto the board, on this hex or the nearest free one. */
   function join(kind, cell, { ready: fresh = true } = {}) {
     const human = ROSTER[kind].side === 'humans';

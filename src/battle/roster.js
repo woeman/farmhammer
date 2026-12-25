@@ -32,7 +32,7 @@ export const ROSTER = {
     signature: { id: 'dawn', name: 'First Light', cost: 3, pick: 'self', text: 'Every human within 3 hexes loses 2 Nerve. Guard does not help.' },
   },
   marrow: {
-    side: 'fold', name: 'Marrow', role: 'Cow, artillery', hp: 12, power: 5, guard: 1, stride: 2, reach: 5, near: 2, lobs: true,
+    side: 'fold', name: 'Marrow', role: 'Cow, artillery', hp: 12, power: 4, guard: 1, stride: 2, reach: 5, near: 2, lobs: true,
     trait: ['Lob', 'Walls do not stop her shots. She cannot hit anyone right next to her.'],
     signature: { id: 'curdle', name: 'Curdle', cost: 3, pick: 'cell', text: 'Hits a hex and all six around it. Humans caught in it have 2 less Stride on their next turn.' },
   },
@@ -43,7 +43,7 @@ export const ROSTER = {
   gateman: { side: 'humans', name: 'Gateman', role: 'Hides behind a hurdle', hp: 9, power: 4, guard: 2, stride: 2, reach: 1, trait: ['Hurdle', 'High Guard. Surround him, or push him into something.'] },
   fowler: { side: 'humans', name: 'Fowler', role: 'Fires rock salt', hp: 5, power: 4, guard: 0, stride: 2, reach: 4, trait: ['Long gun', 'Shoots from 4 hexes away.'] },
   foreman: { side: 'humans', name: 'Foreman', role: 'Keeps the others in line', hp: 8, power: 4, guard: 1, stride: 3, reach: 2, trait: ['Stand your ground!', 'He and humans next to him ignore Panic.'] },
-  thrale: { side: 'humans', name: 'Squire Thrale', role: 'Owns it all, on paper', hp: 20, power: 6, guard: 2, stride: 3, reach: 2, trait: ['To me!', 'The first time he drops below 10 Nerve, two Hired Hands come to help.'] },
+  thrale: { side: 'humans', name: 'Squire Thrale', role: 'Owns it all, on paper', hp: 20, power: 5, guard: 2, stride: 3, reach: 2, trait: ['To me!', 'The first time he drops below 10 Nerve, two Hired Hands come to help.'] },
   // The Improvement Company, from campaign 2. A `machine` has a boiler where people have Nerve: nothing frightens it.
   surveyor: { side: 'humans', name: 'Surveyor', role: 'Measures the farm', hp: 5, power: 3, guard: 0, stride: 3, reach: 3, marks: true, trait: ['Marked', 'Whoever he hits takes 1 more from every other human this turn.'] },
   navvy: { side: 'humans', name: 'Navvy', role: 'Digs for the Company', hp: 7, power: 4, guard: 1, stride: 3, reach: 1 },

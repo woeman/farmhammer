@@ -8,7 +8,7 @@
 |---|---|
 | **Place** | Inside the threshing barn, tall as a church. A treadwheel on the left, the broken floor in the middle, big doors at the top and bottom, both open |
 | **Squad** | 1 Boxer, plus 2 picks. Suggested: Tallow and Quill. **Marrow joins in round 2**, beside her treadwheel |
-| **Enemies** | Two Hired Hands at each door, then waves from both |
+| **Enemies** | Two Hired Hands at the top door and one at the bottom, then waves from both |
 | **Win** | Reach 12 on the dig |
 | **Lose** | Every hero is down |
 | **Extra goal** | The dig never goes down |
@@ -18,7 +18,7 @@
 
 | Round | Top door | Bottom door |
 |---|---|---|
-| 2 | A Fowler | A Gateman |
+| 2 | A Fowler | A Gateman and a Hired Hand |
 | 4 | Two Hired Hands and Foreman Ruddock | |
 | 5 | | Two Hired Hands and a Gateman |
 | 7 | A Hired Hand and a Fowler | A Hired Hand |
@@ -87,4 +87,4 @@
 
 - The pit is one hex in the rules and should look much deeper than it is. Light the machine from below as it appears.
 - Two fronts means the camera must show the whole board at once. Don't zoom in.
-- The tests found this gentle. If it plays that way, add a Hired Hand to round 5.
+- Built. With two men at each door from the start, the suggested squad won only about two in three, so one of them now comes in round 2. The map picture still shows four.

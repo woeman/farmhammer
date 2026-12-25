@@ -64,7 +64,7 @@
 
 ## Scene 3: the vote
 
-*Evening, in the long barn. Boxer is propped up on a bale. An empty bucket stands on the floor. Each animal has a nail.*
+*Evening, in the long barn. Boxer is on his feet, leaning on a bale. An empty bucket stands on the floor. Each animal has a nail.*
 
 - **Tattle:** The question! What's to be done with the farmhouse? A nail in the bucket to lock it up!
 - **Nettle:** I say we eat the curtains.
@@ -97,4 +97,5 @@
 - The gap where Boxer should be is the difficulty. Leave his start hex empty in the squad screen, with his collar hanging on it.
 - Tallow is always in this squad, because the last scenes need her and her lantern.
 - The tune in the last scene must be our own, and stays wordless in this campaign.
+- Built. Thrale's Power is 5, not 6, so a squad without Marrow still has a fair chance.
 - The flicker is a single frame of cold white. Players who miss it should be able to argue about it with players who didn't.
