@@ -28,6 +28,7 @@ const SHELL = [
   'src/scene/places/barn.js',
   'src/scene/places/field.js',
   'src/scene/places/gate.js',
+  'src/scene/places/index.js',
   'src/scene/places/lane.js',
   'src/scene/places/pieces.js',
   'src/scene/stage.js',

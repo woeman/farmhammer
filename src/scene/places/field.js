@@ -3,7 +3,7 @@ import { BoxGeometry, CylinderGeometry, Group, IcosahedronGeometry, Vector3 } fr
 import { spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { FALLING_IRON } from '../../missions/falling-iron.js';
-import { Pile } from '../yard.js';
+import { Pile, backdrop } from '../yard.js';
 import { board, hedge, lamp, land, pickFrom, stones, tufts } from './pieces.js';
 
 export function buildField(kit) {
@@ -43,5 +43,6 @@ export function buildField(kit) {
   for (const [x, z] of [[-6.8, 6.9], [7, -6.8]]) stones(pile, between, x, z, { count: 5, size: [0.2, 0.42] });
   pile.add('stone', new IcosahedronGeometry(0.7, 0), '#6a655d', { at: [8.6, 0.2, 1.5] });
   pile.build(kit, root);
+  root.add(...backdrop(kit, between));
   return { root, lights: { shed: new Vector3(5.4, 1.6, 7.6), lamps: [new Vector3(-6.9, 3.4, -7.6), new Vector3(7, 3.4, 5.6)] } };
 }

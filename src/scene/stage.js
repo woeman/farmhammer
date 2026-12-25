@@ -3,10 +3,11 @@
 import { Color, Group, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, Raycaster, RingGeometry, CircleGeometry, Vector2, Vector3, WebGLRenderer } from '../../vendor/three.js';
 import { COLS, ROWS, around, spot } from '../battle/hex.js';
 import { facing } from '../battle/ai.js';
-import { active, find, sideOf, terrainAt } from '../battle/rules.js';
+import { active, find, hooks, sideOf, terrainAt } from '../battle/rules.js';
 import { createIron } from '../render/iron.js';
 import { Actor } from './actors.js';
 import { createEffects } from './effects.js';
+import { createSigns } from './signs.js';
 import { WAY_OUT, floorAt, makeBarricade, makeLantern } from './yard.js';
 
 const TITLE_FAR = 13;
@@ -40,7 +41,8 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
   /** Calls `step` with 0 to 1 over `ms`, and resolves at the end. */
   const tween = (ms, step) => new Promise((done) => tweens.add({ age: 0, ms, step, done }));
   const wait = (ms) => tween(ms, () => {});
-  const effects = createEffects(scene, textures.puff, tween);
+  const effects = createEffects(scene, textures.puff, tween), signs = createSigns(scene, kit);
+  const syncSigns = (state) => signs.sync(hooks(state).signs?.(state) ?? [], (id) => actors.get(id).lean);
 
   /* ---------- Marked hexes ---------- */
 
@@ -68,6 +70,7 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
   /* ---------- Actors, lantern and barricades ---------- */
 
   let shake = 0, surge = 0;
+  const surgeOnce = (ms, high) => tween(ms, (t) => { surge = Math.sin(Math.PI * t) * high; }).then(() => { surge = 0; });
   const actors = new Map();
   const lantern = makeLantern(kit);
   const barricades = new Map();
@@ -76,6 +79,8 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
 
   function hangLantern(state) {
     const { carrier, cell } = state.lantern;
+    lantern.crook.visible = Boolean(carrier) || cell !== null;
+    if (!lantern.crook.visible) return;
     if (carrier) {
       actors.get(carrier).lean.add(lantern.crook);
       const [x, z] = SIDE[find(state, carrier).kind];
@@ -113,6 +118,16 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     for (const unit of active(state)) actors.get(unit.id).face(facing(state, unit));
   }
 
+  /** The actor for a unit, made the first time they are needed. */
+  function meet(unit) {
+    if (!actors.has(unit.id)) {
+      const actor = new Actor(kit, unit, sideOf(unit), tween);
+      actors.set(unit.id, actor);
+      scene.add(actor.root);
+    }
+    return actors.get(unit.id);
+  }
+
   /** Shows a state at once, with no movement. */
   function show(state) {
     // Anything still moving belongs to what was shown before, so it stops here for good.
@@ -120,14 +135,12 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     effects.clear();
     surge = shake = 0;
     for (const [cell] of barricades) dropBarricade(cell);
-    for (const unit of state.units) {
-      if (!actors.has(unit.id)) {
-        const actor = new Actor(kit, unit, sideOf(unit), tween);
-        actors.set(unit.id, actor);
-        scene.add(actor.root);
-      }
-      actors.get(unit.id).snap(unit);
-    }
+    look.goTo(state);
+    look.settle();
+    for (const actor of actors.values()) actor.root.visible = false;
+    for (const unit of state.units) meet(unit).snap(unit);
+    signs.clear();
+    syncSigns(state);
     state.barricades.forEach(addBarricade);
     hangLantern(state);
     turnToFoes(state);
@@ -209,7 +222,65 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
       actor.runAway(wayOut(state, find(state, unit).cell), scene);
       await wait(380);
     },
-    async panic({ from }) { const { x, z } = spot(from); await effects.ring(x, floorAt(from) + 0.06, z, 3.6, 380, '#9fb4ff'); },
+    async heap({ unit }) {
+      const actor = actors.get(unit), { x, y, z } = actor.root.position;
+      effects.sparks(x, y + 1, z, 30, [1.6, 1.1, 0.4]);
+      effects.dust(x, z, 14);
+      actor.heap();
+      await wait(460);
+    },
+    async rise({ units }, state) {
+      for (const id of units) { const unit = find(state, id), actor = meet(unit); actor.snap(unit); effects.dust(actor.root.position.x, actor.root.position.z, 16); actor.rise(); }
+      turnToFoes(state);
+      await wait(640);
+    },
+    async join({ unit: id }, state) {
+      const unit = find(state, id), actor = meet(unit);
+      actor.snap(unit);
+      turnToFoes(state);
+      await actor.rise(unit.kind === 'clarion' ? 6 : 1.6);
+      effects.dust(actor.root.position.x, actor.root.position.z, 16);
+      effects.motes(actor.root.position.x, 0.6, actor.root.position.z, 18);
+      actor.bounce();
+    },
+    async step({ step: n }, state) { syncSigns(state); surgeOnce(900, 0.25 + n * 0.1); await wait(200); },
+    async take({ cell }, state) {
+      const { x, z } = spot(cell);
+      effects.motes(x, 0.6, z, 34);
+      syncSigns(state);
+      await effects.ring(x, floorAt(cell) + 0.06, z, 2.6, 420);
+    },
+    async lift({ unit }, state) { syncSigns(state); actors.get(unit).bounce(); await wait(320); },
+    async drop({ cell }, state) { const { x, z } = spot(cell); syncSigns(state); effects.dust(x, z, 14); await wait(200); },
+    async land({ cell }, state) {
+      const { x, z } = spot(cell), at = floorAt(cell);
+      await effects.bolt(new Vector3(x - 7, 26, z - 13), new Vector3(x, at + 0.4, z), '#ffb347', 520);
+      syncSigns(state);
+      if (!calm.matches) shake = 1;
+      effects.sparks(x, at + 0.3, z, 40);
+      effects.dust(x, z, 16);
+      await effects.ring(x, at + 0.06, z, 3.4, 460);
+    },
+    async roll({ at }, state) { await signs.roll(at, tween); syncSigns(state); },
+    async halt({ unit }) { actors.get(unit).bounce(0.2); const { x, z } = actors.get(unit).root.position; await effects.ring(x, 0.22, z, 1.9, 420, '#dfe6ff'); },
+    async pin({ unit, left }, state) {
+      const { x, z } = actors.get(unit).root.position;
+      actors.get(unit).bounce(0.2);
+      effects.sparks(x, 0.8, z, 16);
+      syncSigns(state);
+      if (left) await wait(260); else { if (!calm.matches) shake = 1; effects.dust(x, z, 20); await signs.collapse(tween); }
+    },
+    async winch({ unit }) { actors.get(unit).bounce(); await wait(300); },
+    async bare({ unit }) { const p = chest(actors.get(unit)); effects.sparks(p.x, p.y - 0.3, p.z, 12, [3, 2.6, 1.2]); await wait(160); },
+    async dawn({ unit, units }) {
+      const p = actors.get(unit).root.position;
+      actors.get(unit).bounce(0.5);
+      surgeOnce(900, 0.5);
+      effects.motes(p.x, p.y + 1, p.z, 36);
+      await effects.ring(p.x, p.y + 0.1, p.z, 5.6, 620);
+      for (const id of units) actors.get(id).shake();
+    },
+    async panic({ from, reach = 2 }) { const { x, z } = spot(from); await effects.ring(x, floorAt(from) + 0.06, z, reach * 1.8, 380, '#9fb4ff'); },
     async down({ unit }, state) { if (state.lantern.carrier !== unit) hangLantern(state); actors.get(unit).fall(); await wait(620); },
     async lantern({ unit }, state) {
       hangLantern(state);
@@ -229,7 +300,7 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
   };
 
   /** Plays one event. Resolves when the next one may start. */
-  async function play(event, state) { await plays[event.type]?.(event, state); }
+  async function play(event, state) { look.goTo(state); await plays[event.type]?.(event, state); }
 
   /* ---------- Camera ---------- */
 
@@ -287,14 +358,15 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     } else { Object.assign(goal, VIEWS.board); Object.assign(now, goal); }
   }
 
-  async function setView(name) {
-    if (view === name) return;
+  async function setView(name, atOnce = false) {
+    if (view === name) { if (atOnce) Object.assign(now, goal); return; }
     view = name;
     zoom = 1; pan.x = pan.z = 0;
     const from = { ...now };
     frame();
     const to = name === 'title' ? { ...VIEWS.title, distance: titleFar() } : VIEWS.board;
     Object.assign(goal, to);
+    if (atOnce) { Object.assign(now, to); return; }
     await tween(calm.matches ? 1 : 1500, (t) => {
       const k = t * t * (3 - 2 * t);
       for (const key of Object.keys(goal)) now[key] = from[key] + (goal[key] - from[key]) * k;
@@ -335,6 +407,8 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
   }
 
   const above = (id) => { const a = actors.get(id); return toScreen(a.root.position.clone().add(a.lean.position).setY(a.root.position.y + a.height + 0.2)); };
+  /** The words that sit on the board, and where they are on the screen. */
+  const labels = () => signs.labels().map(({ sign, x, y, z }) => ({ ...toScreen(new Vector3(x, y, z)), text: sign.pins !== undefined ? `${sign.pins} pins` : sign.text, warn: sign.kind === 'winch' }));
   const cellPoint = (cell) => { const { x, z } = spot(cell); return toScreen(new Vector3(x, floorAt(cell), z)); };
 
   /* ---------- Drawing ---------- */
@@ -355,6 +429,7 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     look.skull.position.y -= 0.9;
     look.skull.position.z += 0.5;
     effects.update(dt);
+    signs.update(time);
     look.update(time, surge);
     for (const { ringPaint } of [looks.target, looks.power]) ringPaint.opacity = 0.75 + 0.25 * Math.sin(time * 5);
 
@@ -375,7 +450,9 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
   }
 
   return {
-    show, pose, play, mark, ready, pick, above, cellPoint, resize, setView, advance, draw, wait, pinch, drag, turnToFoes,
+    show, pose, play, labels,
+    /** Whoever is talking gives a small hop. */
+    speak: (id) => actors.get(id)?.bounce(0.14), mark, ready, pick, above, cellPoint, resize, setView, advance, draw, wait, pinch, drag, turnToFoes,
     get moving() { return tweens.size > 0 || effects.busy; },
     get quality() { return quality; },
     set quality(value) { quality = value; },

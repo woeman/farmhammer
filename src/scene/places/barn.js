@@ -3,7 +3,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, TorusGeometry, Vect
 import { spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { LONG_BARN } from '../../missions/long-barn.js';
-import { Pile } from '../yard.js';
+import { Pile, backdrop } from '../yard.js';
 import { FLOOR, bale, board, land, pickFrom, tufts, wall } from './pieces.js';
 
 export function buildBarn(kit) {
@@ -32,6 +32,7 @@ export function buildBarn(kit) {
   pile.add('stone', new TorusGeometry(1.75, 0.42, 6, 14, Math.PI), '#8a8170', { at: [spot(3).x, 4.1, -8] });
   pile.add('brass', new TorusGeometry(1.4, 0.07, 6, 18, Math.PI), '#b98a3e', { at: [spot(3).x, 4.1, -7.75] });
   pile.build(kit, root);
+  root.add(...backdrop(kit, between));
   return { root, lights: { shed: new Vector3(spot(3).x, 3, -7), lamps: [new Vector3(-6.2, 3, 3), new Vector3(6.2, 3, -2)] } };
 }
 

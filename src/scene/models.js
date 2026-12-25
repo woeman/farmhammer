@@ -1,6 +1,6 @@
 import { Box3, Group, GLTFLoader, TextureLoader, cloneSkinned } from '../../vendor/three.js';
 
-const NAMES = ['boxer', 'shed', 'skull', 'figures'];
+const NAMES = ['boxer', 'shed', 'skull', 'figures', 'rebellion'];
 
 /** Loads every model once. `onProgress` gets a number from 0 to 1. */
 export async function loadModels(onProgress) {
@@ -25,7 +25,7 @@ export async function loadModels(onProgress) {
   };
   /** One of the stand-in figures: { holder, arm }. The arm holds the tool, and may be missing. */
   const getFigure = (name, dress) => {
-    const holder = scenes.figures.getObjectByName(name).clone();
+    const holder = (scenes.figures.getObjectByName(name) ?? scenes.rebellion.getObjectByName(name)).clone();
     holder.traverse((node) => wear(node, dress));
     return { holder, arm: holder.getObjectByName(`${name}-arm`) };
   };

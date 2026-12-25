@@ -10,7 +10,10 @@ import { TERRAIN } from '../battle/toolyard.js';
 
 const FLOOR = 0.16;
 /** How high someone's feet are on a hex. */
-export const floorAt = (cell) => FLOOR + (TERRAIN[cell] === 'step' ? 0.42 : TERRAIN[cell] === 'rough' ? -0.07 : 0);
+export const floorAt = (cell) => FLOOR + (standing[cell] === 'step' ? 0.42 : standing[cell] === 'rough' ? -0.07 : 0);
+let standing = TERRAIN;
+/** Tells `floorAt` which battle's ground people are on. */
+export const setGround = (terrain) => { standing = terrain; };
 /** Where people run to: the gap in the wall beside the shed, then the dark road. */
 export const WAY_OUT = [[1.5, -8.4], [1.1, -13], [-3, -24], [-9, -40]];
 
@@ -31,7 +34,11 @@ export class Pile {
   }
 
   build(kit, parent) {
-    for (const [surface, list] of Object.entries(this.parts)) parent.add(kit.surface(surface, mergeGeometries(list)));
+    for (const [surface, list] of Object.entries(this.parts)) {
+      const joined = mergeGeometries(list);
+      joined.userData.own = true; // Nothing else uses it, so it can go when the place does.
+      parent.add(kit.surface(surface, joined));
+    }
   }
 }
 
@@ -240,7 +247,7 @@ function well(pile, x, z) {
 }
 
 /** Harvest moon, hills and the old windmill, for the low camera angles. */
-function backdrop(kit, between) {
+export function backdrop(kit, between) {
   const far = new Pile();
   far.add('moon', new CircleGeometry(8, 48), '#ff9a3e', { at: [-5, 10.5, -62] });
   const hill = (z, base, rise, color, step) => {

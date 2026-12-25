@@ -4,7 +4,7 @@ import { spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { MARKET_WAGON } from '../../missions/market-wagon.js';
 import { FLOOR, bale, board, hedge, land, pickFrom, stones, tufts } from './pieces.js';
-import { Pile } from '../yard.js';
+import { Pile, backdrop } from '../yard.js';
 
 export function buildLane(kit) {
   const root = new Group(), pile = new Pile(), random = seeded(31), between = (a, b) => a + random() * (b - a);
@@ -43,5 +43,6 @@ export function buildLane(kit) {
   pile.add('iron', new BoxGeometry(1.2, 0.09, 0.03), '#2a0a08', { at: [6.2, 2.42, 7.07], turn: [0, 0.1, 0.05] });
   pile.add('iron', new BoxGeometry(0.7, 0.09, 0.03), '#2a0a08', { at: [6.2, 2.24, 7.07], turn: [0, 0.1, 0.05] });
   pile.build(kit, root);
+  root.add(...backdrop(kit, between));
   return { root, lights: { shed: new Vector3(0, 5, -9), lamps: [new Vector3(-7, 4, -6), new Vector3(7, 4, -6)] } };
 }

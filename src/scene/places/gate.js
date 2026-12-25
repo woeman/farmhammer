@@ -3,7 +3,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry
 import { colRow, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { GATEHOUSE } from '../../missions/gatehouse.js';
-import { Pile } from '../yard.js';
+import { Pile, backdrop } from '../yard.js';
 import { FLOOR, bale, board, hedge, lamp, land, pickFrom, stones, tufts, wall, wheel } from './pieces.js';
 
 export function buildGate(kit) {
@@ -35,6 +35,7 @@ export function buildGate(kit) {
   for (const s of [-1, 1]) { wall(pile, between, s * 7.7, 1.4, s * 7.7, 7.6, 1.6); hedge(pile, between, s * 7.7, -8.4, s * 7.7, -1.8); }
   lamp(pile, -6.9, 3.4); lamp(pile, 7, 3.4); lamp(pile, -6.6, -7.4);
   pile.build(kit, root);
+  root.add(...backdrop(kit, between));
   return { root, lights: { shed: new Vector3(0, 3, 6.6), lamps: [new Vector3(-6.9, 3.4, 3.4), new Vector3(7, 3.4, 3.4)] } };
 }
 

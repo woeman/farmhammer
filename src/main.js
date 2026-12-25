@@ -532,6 +532,7 @@ let last = 0, slow = 20, running = true;
 function tick(ms, step) {
   stage.advance(calm.matches && !stage.moving ? 2 : ms / 1000, step);
   if (document.body.dataset.screen !== 'loading') hud.place(state, stage.above);
+  if (document.body.dataset.screen === 'battle') hud.signs(stage.labels());
 }
 function frame(ms, step) {
   tick(ms, step);
@@ -575,7 +576,7 @@ start().catch((error) => {
 globalThis.farmhammer = {
   get state() { return state; },
   get busy() { return busy; },
-  begin, tap, tick, frame,
+  begin, play, tap, tick, frame,
   stop: () => { running = false; },
   go: () => { running = true; requestAnimationFrame(loop); },
   point: (col, row) => stage.cellPoint(cellAt(col, row)),

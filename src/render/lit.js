@@ -1,6 +1,7 @@
 // Materials, lights and sky for the yard.
 import { BackSide, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PointLight, Scene, ShaderMaterial, Vector3 } from '../../vendor/three.js';
-import { buildYard } from '../scene/yard.js';
+import { NIGHT, PLACES } from '../scene/places/index.js';
+import { setGround } from '../scene/yard.js';
 
 const SURFACES = {
   stone: { texture: 'stone', roughness: 0.86, bump: 2.2 },
@@ -13,9 +14,10 @@ const SURFACES = {
 };
 
 export function buildLitScene({ getModel, getFigure, textures, settings }) {
-  const s = { glow: 5, sky: ['#0c1222', '#26283f', '#5a3524'], ...settings };
+  const s = { glow: 5, ...settings };
   const scene = new Scene();
   const cache = {};
+  const sky = { top: { value: new Color() }, middle: { value: new Color() }, low: { value: new Color() }, stars: { value: 1 } };
   const kit = {
     figure: (name) => getFigure(name, (base) => kit.stuff(base.name)),
     model: (name) => getModel(name, (base) => {
@@ -42,12 +44,11 @@ export function buildLitScene({ getModel, getFigure, textures, settings }) {
       return mesh;
     },
     sky(geometry) {
-      const [top, middle, low] = s.sky.map((c) => new Color(c));
       const mesh = new Mesh(geometry, new ShaderMaterial({
         side: BackSide, depthWrite: false,
-        uniforms: { top: { value: top }, middle: { value: middle }, low: { value: low } },
+        uniforms: sky,
         vertexShader: 'varying vec3 dir; void main() { dir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: `varying vec3 dir; uniform vec3 top, middle, low;
+        fragmentShader: `varying vec3 dir; uniform vec3 top, middle, low; uniform float stars;
           float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
           void main() {
             vec3 d = normalize(dir);
@@ -55,7 +56,7 @@ export function buildLitScene({ getModel, getFigure, textures, settings }) {
             float moon = max(0.0, dot(d, normalize(vec3(-5.0, 10.5, -62.0))));
             c += vec3(1.0, 0.55, 0.2) * (pow(moon, 90.0) * 0.2 + pow(moon, 10.0) * 0.05);
             vec3 grid = d * 110.0, cell = floor(grid);
-            c += step(0.994, hash(cell)) * smoothstep(0.3, 0.05, distance(fract(grid), vec3(0.5))) * smoothstep(0.1, 0.35, d.y) * 0.7;
+            c += step(0.994, hash(cell)) * smoothstep(0.3, 0.05, distance(fract(grid), vec3(0.5))) * smoothstep(0.1, 0.35, d.y) * 0.7 * stars;
             gl_FragColor = vec4(c, 1.0);
           }`,
       }));
@@ -63,9 +64,6 @@ export function buildLitScene({ getModel, getFigure, textures, settings }) {
       return mesh;
     },
   };
-
-  const yard = buildYard(kit);
-  scene.add(yard.root);
 
   const moon = new DirectionalLight('#a9bfff', 3.3);
   moon.position.set(9, 15, 11);
@@ -76,7 +74,8 @@ export function buildLitScene({ getModel, getFigure, textures, settings }) {
   moon.shadow.normalBias = 0.035;
   const rim = new DirectionalLight('#ffad5c', 1.6);
   rim.position.set(-8, 9, -16);
-  scene.add(moon, rim, new HemisphereLight('#7d8fc4', '#4a3420', 1.1));
+  const fill = new HemisphereLight('#7d8fc4', '#4a3420', 1.1);
+  scene.add(moon, rim, fill);
   const warm = (at, power, reach) => {
     const light = new PointLight('#ff9a3c', power, reach, 1.7);
     light.position.copy(at);
@@ -84,14 +83,51 @@ export function buildLitScene({ getModel, getFigure, textures, settings }) {
     return light;
   };
   const skull = warm(new Vector3(0, 2, 0), 7, 8);
-  const flames = [skull, warm(yard.lights.shed, 26, 12), ...yard.lights.lamps.map((at) => warm(at, 18, 9))].map((light) => ({ light, power: light.intensity }));
+  const flames = [skull, ...[26, 18, 18].map((power, i) => warm(new Vector3(), power, i ? 9 : 12))].map((light) => ({ light, power: light.intensity }));
 
+  /* The place the battle is in. Each is built the first time it is needed, and only one is kept. */
+  let here = null, built = null, air = null, warmth = 0;
+  const wanted = { to: 0 };
+
+  function breathe() {
+    const { warmer = null } = PLACES[here], mix = (key) => new Color(air[key]).lerp(new Color(warmer?.[key] ?? air[key]), warmth), blend = (key) => air[key] + ((warmer?.[key] ?? air[key]) - air[key]) * warmth;
+    ['top', 'middle', 'low'].forEach((band, i) => sky[band].value.set(air.sky[i]).lerp(new Color((warmer?.sky ?? air.sky)[i]), warmth));
+    sky.stars.value = blend('stars');
+    moon.color.copy(mix('moon')); moon.intensity = blend('moonPower');
+    rim.color.copy(mix('rim')); rim.intensity = blend('rimPower');
+    fill.color.copy(mix('high')); fill.groundColor.copy(mix('low')); fill.intensity = blend('fill');
+    scene.fog?.color.copy(mix('fog'));
+  }
+
+  /** Shows the place a battle happens in, and how far its light has changed. */
+  function goTo(state) {
+    setGround(state.terrain);
+    const place = PLACES[state.mission];
+    if (here !== state.mission) {
+      if (built) {
+        built.root.removeFromParent();
+        // Surfaces and models are shared, so only this place's own shapes are thrown away.
+        built.root.traverse((node) => { if (node.isMesh && node.geometry.userData.own) node.geometry.dispose(); });
+      }
+      here = state.mission;
+      air = { ...NIGHT, ...place.air };
+      built = place.build(kit);
+      scene.add(built.root);
+      [built.lights.shed, ...built.lights.lamps].forEach((at, i) => flames[i + 1].light.position.copy(at));
+      warmth = place.warmth?.(state) ?? 0;
+      breathe();
+    }
+    wanted.to = place.warmth?.(state) ?? 0;
+  }
   return {
-    scene, kit, skull,
+    scene, kit, skull, goTo,
+    /** Sets the light to match a state at once. */
+    settle() { warmth = wanted.to; breathe(); },
     /** `surge` brightens the skull while its power is used. */
     update(time, surge = 0) {
       flames.forEach(({ light, power }, i) => { light.intensity = power * (1 + 0.12 * Math.sin(time * 7 + i * 2) * Math.sin(time * 3.1 + i)) * (light === skull ? 1 + surge * 26 : 1); });
       skull.distance = 8 + surge * 16;
+      if (Math.abs(wanted.to - warmth) > 0.002) { warmth += (wanted.to - warmth) * 0.03; breathe(); }
     },
   };
 }
