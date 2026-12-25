@@ -8,6 +8,7 @@ import { Document, NodeIO } from '@gltf-transform/core';
 import { KHRONOS_EXTENSIONS } from '@gltf-transform/extensions';
 import { quantize, simplifyPrimitive, weldPrimitive } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
+import { writeFile } from 'node:fs/promises';
 
 const V = (a) => new Vector3(...a);
 const mixed = (hex) => new Color(hex);
@@ -275,11 +276,89 @@ const FIGURES = {
   },
 };
 
-/* ---------- Writing the file ---------- */
+/* Everyone who joins later in campaign 1 has their own file, so the first battle's figures stay as they are. */
+const REBELLION = {
+  straw() { return scarecrow({ tall: 0, hat: false }); },
+  tallstraw() { return scarecrow({ tall: 0.36, hat: true }); },
+  pockets() {
+    const fur = '#6f6157', pale = '#b9a48f', pink = '#c98a78', coat = '#3f4a35', leg = ironLeg(0.16, 0.5);
+    return {
+      soft: [
+        egg([0, 0.8, 0], [0.29, 0.34, 0.25], fur), egg([0, 0.78, 0.1], [0.2, 0.27, 0.18], pale), egg([0, 0.84, -0.03], [0.32, 0.31, 0.26], coat, { k: 0.02 }), skirt(0.72, 0.36, 0.29, 0.38, coat, 7, 0.03),
+        limb([0, 1.08, 0.02], [0, 1.22, 0.08], 0.15, 0.13, fur), egg([0, 1.36, 0.08], [0.2, 0.18, 0.21], fur), limb([0, 1.33, 0.2], [0, 1.27, 0.5], 0.12, 0.045, fur), egg([0, 1.275, 0.54], [0.035, 0.03, 0.03], pink, { k: 0.02 }),
+        ...[-1, 1].flatMap((s) => [egg([s * 0.21, 1.55, 0], [0.13, 0.14, 0.03], pink, { k: 0.02 }), egg([s * 0.21, 1.55, -0.02], [0.15, 0.16, 0.03], fur, { k: 0.02 }), egg([s * 0.105, 1.41, 0.23], [0.03, 0.032, 0.03], '#120d0b', { k: 0.01 })]),
+        limb([-0.15, 0.5, 0], [-0.17, 0.1, 0.02], 0.1, 0.06, fur), limb([-0.17, 0.06, 0], [-0.18, 0.05, 0.16], 0.055, 0.045, pink),
+        limb([0.27, 1.0, 0], [0.4, 0.8, 0.12], 0.09, 0.07, coat), limb([0.4, 0.8, 0.12], [0.34, 0.86, 0.34], 0.065, 0.045, fur), limb([-0.27, 1.0, 0], [-0.4, 0.8, 0.12], 0.09, 0.07, coat), limb([-0.4, 0.8, 0.12], [-0.26, 0.8, 0.34], 0.065, 0.045, fur),
+        limb([0, 0.5, -0.24], [0.1, 0.18, -0.55], 0.06, 0.045, pink), limb([0.1, 0.18, -0.55], [0.38, 0.1, -0.78], 0.045, 0.025, pink), limb([0.38, 0.1, -0.78], [0.62, 0.2, -0.7], 0.025, 0.012, pink),
+        egg([0, 0.62, -0.34], [0.26, 0.3, 0.17], '#7a5a34', { k: 0.03 }), egg([0, 0.93, -0.32], [0.24, 0.07, 0.17], '#5c4226', { k: 0.02 }),
+      ],
+      iron: [...leg.iron, box([0.17, 0.22, 0.04], '#2b2a2f', [-0.26, 0.84, 0.4], [-0.3, 0.2, 0])],
+      brass: [...leg.brass, ring(0.075, 0.016, BRASS, [0.105, 1.41, 0.27]), rod([0.18, 1.42, 0.24], [0.21, 1.46, 0.06], 0.012, 0.012, BRASS, 5), ball(0.03, BRASS, [0.1, 0.92, -0.49]), ball(0.03, BRASS, [-0.1, 0.92, -0.49])],
+      glow: [...leg.glow, put(new CylinderGeometry(0.06, 0.06, 0.02, 12), AMBER, [0.105, 1.41, 0.27], [Math.PI / 2, 0, 0])],
+      arm: { pivot: [0.34, 0.86, 0.36], wood: [rod([0, -0.12, -0.03], [0, 0.12, 0.03], 0.03, 0.03, WOOD)], iron: [rod([0, 0.1, 0.02], [0, 0.62, 0.16], 0.03, 0.03, '#6a6e76'), box([0.2, 0.1, 0.07], '#6a6e76', [0, 0.66, 0.17], [0.25, 0, 0]), box([0.06, 0.13, 0.07], '#6a6e76', [-0.075, 0.75, 0.19], [0.25, 0, 0]), box([0.06, 0.13, 0.07], '#6a6e76', [0.075, 0.75, 0.19], [0.25, 0, 0])], brass: [ring(0.04, 0.014, BRASS, [0, 0.13, 0.03], [Math.PI / 2, 0, 0])], glow: [] },
+    };
+  },
+  clarion() {
+    const red = '#8f2a1d', gold = '#c98a34', dark = '#20342f', leg = ironLeg(-0.15, 0.56);
+    const plume = (k) => { const a = (k - 2) * 0.24; return [[Math.sin(a) * 0.1, 0.95, -0.3], [Math.sin(a) * 0.35, 1.45, -0.56], [Math.sin(a) * 0.62, 1.52, -0.84], [Math.sin(a) * 0.78, 1.22, -1.02]]; };
+    return {
+      soft: [
+        egg([0, 0.86, 0], [0.32, 0.38, 0.36], red), egg([0, 1.02, 0.12], [0.29, 0.32, 0.26], gold), limb([0, 1.2, 0.08], [0, 1.58, 0.06], 0.2, 0.12, gold), egg([0, 1.7, 0.09], [0.13, 0.14, 0.15], red),
+        limb([0, 1.69, 0.2], [0, 1.65, 0.36], 0.05, 0.018, '#d9a02a', 0.02), egg([0, 1.55, 0.21], [0.045, 0.09, 0.04], '#c4241a', { k: 0.02 }),
+        ...[0, 1, 2, 3].map((i) => egg([0, 1.87 - Math.abs(i - 1) * 0.03, 0.18 - i * 0.085], [0.035, 0.1, 0.06], '#c4241a', { k: 0.03 })),
+        ...[-1, 1].map((s) => egg([s * 0.105, 1.73, 0.15], [0.025, 0.028, 0.028], '#f3b45a', { k: 0.01 })),
+        ...[0, 1, 2, 3, 4].flatMap((k) => plume(k).slice(1).map((p, i) => limb(plume(k)[i], p, 0.075 - i * 0.018, 0.057 - i * 0.018, k % 2 ? dark : '#2f5a4c', 0.03))),
+        egg([-0.35, 0.95, -0.02], [0.09, 0.3, 0.25], '#6d1f16', { turn: [0.2, 0, -0.25] }), egg([0.35, 0.98, -0.02], [0.09, 0.27, 0.23], '#6d1f16', { turn: [0.1, 0, 0.3] }), limb([0.38, 0.98, 0.05], [0.3, 1.02, 0.34], 0.08, 0.05, red),
+        limb([0.15, 0.56, 0], [0.16, 0.1, 0.02], 0.08, 0.04, '#d9a02a'), egg([0.17, 0.05, 0.1], [0.1, 0.035, 0.15], '#d9a02a', { k: 0.03 }),
+        skirt(0.86, 0.5, 0.3, 0.42, '#2c2440', 9, 0.035),
+      ],
+      iron: [...leg.iron, ring(0.21, 0.04, IRON, [0, 1.28, 0.08], [Math.PI / 2 - 0.15, 0, 0]), spike(0.03, 0.2, '#8b9099', [0.17, 0.14, -0.09], [-1.7, 0, 0])],
+      brass: [...leg.brass, rod([0, 1.3, 0.24], [0, 1.36, 0.42], 0.05, 0.13, BRASS, 14), ring(0.13, 0.016, BRASS, [0, 1.36, 0.42], [-0.32, 0, 0]), ...[0.72, 0.84].map((y) => ball(0.025, BRASS, [0.08, y, 0.36]))],
+      glow: [...leg.glow, put(new CylinderGeometry(0.1, 0.1, 0.02, 14), AMBER, [0, 1.352, 0.4], [Math.PI / 2 - 0.32, 0, 0])],
+      arm: { pivot: [0.3, 1.02, 0.36], wood: [rod([0, -0.98, -0.02], [0, 0.6, 0.06], 0.024, 0.024, WOOD)], iron: [ring(0.12, 0.014, IRON, [0, 0.74, 0.07])], brass: [spike(0.06, 0.3, BRASS, [0, 0.98, 0.08]), rod([-0.24, 0.74, 0.07], [0.24, 0.74, 0.07], 0.014, 0.014, BRASS, 5), spike(0.05, 0.12, BRASS, [0.28, 0.74, 0.07], [0, 0, -Math.PI / 2])], glow: [ball(0.075, AMBER, [0, 0.74, 0.07])] },
+    };
+  },
+  pony() {
+    const coat = '#a98a5e', mane = '#e6d3ab', hoof = '#2b2420';
+    return {
+      soft: [
+        egg([0, 0.92, -0.05], [0.33, 0.34, 0.62], coat), egg([0, 0.98, 0.38], [0.27, 0.32, 0.26], coat), egg([0, 0.98, -0.5], [0.31, 0.32, 0.28], coat),
+        limb([0, 1.1, 0.48], [0, 1.52, 0.72], 0.2, 0.135, coat), egg([0, 1.6, 0.78], [0.135, 0.15, 0.17], coat), limb([0, 1.58, 0.86], [0, 1.37, 1.1], 0.12, 0.085, coat), egg([0, 1.35, 1.13], [0.085, 0.075, 0.07], '#6b5138', { k: 0.03 }),
+        ...[-1, 1].flatMap((s) => [limb([s * 0.08, 1.72, 0.72], [s * 0.12, 1.9, 0.72], 0.045, 0.02, coat, 0.03), egg([s * 0.12, 1.6, 0.86], [0.02, 0.03, 0.03], '#120d0b', { k: 0.01 }),
+          ...[0.4, -0.5].flatMap((z) => [limb([s * 0.18, 0.82, z], [s * 0.19, 0.42, z], 0.11, 0.07, coat), limb([s * 0.19, 0.42, z], [s * 0.19, 0.14, z + 0.01], 0.06, 0.055, coat), egg([s * 0.19, 0.12, z + 0.01], [0.1, 0.09, 0.11], mane, { k: 0.03 }), limb([s * 0.19, 0.05, z + 0.02], [s * 0.19, 0.04, z + 0.04], 0.08, 0.08, hoof, 0.02)])]),
+        limb([0, 1.78, 0.68], [0, 1.45, 0.48], 0.075, 0.09, mane), limb([0, 1.45, 0.48], [0, 1.2, 0.25], 0.09, 0.05, mane), limb([0, 1.76, 0.78], [0, 1.6, 0.95], 0.06, 0.03, mane),
+        limb([0, 1.08, -0.74], [0, 0.72, -0.95], 0.08, 0.1, mane), limb([0, 0.72, -0.95], [0, 0.36, -0.93], 0.1, 0.03, mane),
+      ],
+      iron: [ring(0.36, 0.028, '#33353a', [0, 0.95, 0.12], [0, 0, 0])],
+      brass: [ball(0.035, BRASS, [0, 1.32, 0.1])],
+      wood: [put(new TorusGeometry(0.27, 0.065, 8, 18), '#5a2d1c', [0, 1.06, 0.55], [-0.5, 0, 0], [1, 1.2, 1])],
+      glow: [],
+    };
+  },
+};
+
+function scarecrow({ tall, hat }) {
+  const straw = '#c9a04c', pale = '#dcbc6e', cloth = hat ? '#2a2733' : '#5d4a37', y = tall;
+  const tuft = (at, way, n, color = pale) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2, r = 0.07 + 0.05 * (i % 2); return rod(at, [at[0] + way[0] + Math.cos(a) * r * (way[0] ? 0.3 : 1), at[1] + way[1] + (way[0] ? Math.cos(a) * r : 0), at[2] + way[2] + Math.sin(a) * r], 0.014, 0.004, color, 4); });
+  return {
+    soft: [
+      egg([0, 1.12 + y, 0], [0.28, 0.33, 0.21], straw), egg([0, 1.15 + y, -0.01], [0.3, 0.29, 0.22], cloth, { k: 0.02 }), skirt(1.0 + y, 0.56, 0.27, 0.36, cloth, 7, 0.04),
+      egg([0, 1.62 + y, 0.02], [0.19, 0.21, 0.19], '#b79a68'), limb([0, 1.42 + y, 0], [0, 1.48 + y, 0], 0.13, 0.12, straw),
+      ...[-1, 1].flatMap((s) => [limb([s * 0.26, 1.32 + y, 0], [s * 0.62, 1.26 + y, 0.12], 0.1, 0.08, cloth), egg([s * 0.075, 1.65 + y, 0.18], [0.035, 0.012, 0.02], '#1a120c', { turn: [0, 0, s * 0.5], k: 0.01 })]),
+      egg([0, 1.54 + y, 0.185], [0.085, 0.01, 0.02], '#1a120c', { k: 0.01 }),
+      ...(hat ? [] : [egg([0, 1.79, 0], [0.2, 0.07, 0.2], '#4a3b2a', { k: 0.02 })]),
+    ],
+    iron: hat ? [put(new CylinderGeometry(0.2, 0.17, 0.46, 18), '#1d1b20', [0, 2.02 + y, 0], [-0.08, 0, 0.06]), put(new CylinderGeometry(0.33, 0.33, 0.03, 20), '#1d1b20', [0, 1.8 + y, 0.01], [-0.08, 0, 0.06])] : [],
+    brass: hat ? [put(new CylinderGeometry(0.182, 0.178, 0.07, 18), '#7d2a22', [0, 1.86 + y, 0.005], [-0.08, 0, 0.06])] : [], glow: [],
+    wood: [rod([0, 0, -0.05], [0, 1.4 + y, -0.05], 0.045, 0.04, '#5f4526', 6), rod([-0.66, 1.3 + y, 0], [0.66, 1.3 + y, 0], 0.03, 0.03, '#5f4526', 6), ...tuft([0.62, 1.26 + y, 0.12], [0.22, -0.04, 0.05], 9), ...tuft([-0.62, 1.26 + y, 0.12], [-0.22, -0.04, 0.05], 9), ...tuft([0, 0.62, 0], [0, -0.34, 0], 16), ...tuft([0, 1.45 + y, 0.1], [0, -0.16, 0.12], 8)],
+    arm: { pivot: [0.6, 1.26 + y, 0.16], wood: [rod([0, -0.7, 0], [0, 0.6, 0.12], 0.024, 0.024, WOOD)], iron: [-0.09, 0, 0.09].map((x) => rod([x, 0.6, 0.12], [x * 1.4, 0.95, 0.2], 0.016, 0.005, '#8b9099', 5)).concat([box([0.22, 0.035, 0.03], '#6a6e76', [0, 0.6, 0.12])]), brass: [], glow: [] },
+  };
+}
+
+/* ---------- Writing the files ---------- */
 
 await MeshoptSimplifier.ready;
-const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene();
-const materials = Object.fromEntries(['soft', 'wood', 'iron', 'brass', 'glow'].map((name) => [name, doc.createMaterial(name)]));
+let doc, buffer, materials;
 
 function primitive(kind, data, ratio) {
   const make = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
@@ -296,20 +375,29 @@ function primitive(kind, data, ratio) {
   return prim;
 }
 
-for (const [name, make] of Object.entries(FIGURES)) {
-  const parts = make(), node = doc.createNode(name), body = doc.createMesh(`${name}-body`);
-  body.addPrimitive(primitive('soft', sculpt(parts.soft, 0.026), 0.4));
-  for (const kind of ['iron', 'brass', 'glow']) { const data = hard(parts[kind]); if (data) body.addPrimitive(primitive(kind, data)); }
-  node.addChild(doc.createNode(`${name}-body`).setMesh(body));
-  if (parts.arm) {
-    const mesh = doc.createMesh(`${name}-arm`);
-    for (const kind of ['wood', 'iron', 'brass', 'glow']) { const data = hard(parts.arm[kind]); if (data) mesh.addPrimitive(primitive(kind, data)); }
-    node.addChild(doc.createNode(`${name}-arm`).setMesh(mesh).setTranslation(parts.arm.pivot));
+async function write(file, figures) {
+  doc = new Document(); buffer = doc.createBuffer();
+  const scene = doc.createScene();
+  materials = Object.fromEntries(['soft', 'wood', 'iron', 'brass', 'glow'].map((name) => [name, doc.createMaterial(name)]));
+  for (const [name, make] of Object.entries(figures)) {
+    const parts = make(), node = doc.createNode(name), body = doc.createMesh(`${name}-body`);
+    body.addPrimitive(primitive('soft', sculpt(parts.soft, 0.026), 0.4));
+    for (const kind of ['wood', 'iron', 'brass', 'glow']) { const data = hard(parts[kind] ?? []); if (data) body.addPrimitive(primitive(kind, data)); }
+    node.addChild(doc.createNode(`${name}-body`).setMesh(body));
+    if (parts.arm) {
+      const mesh = doc.createMesh(`${name}-arm`);
+      for (const kind of ['wood', 'iron', 'brass', 'glow']) { const data = hard(parts.arm[kind]); if (data) mesh.addPrimitive(primitive(kind, data)); }
+      node.addChild(doc.createNode(`${name}-arm`).setMesh(mesh).setTranslation(parts.arm.pivot));
+    }
+    scene.addChild(node);
+    console.log(name, body.listPrimitives().reduce((n, p) => n + p.getIndices().getCount() / 3, 0), 'triangles');
   }
-  scene.addChild(node);
-  console.log(name, body.listPrimitives().reduce((n, p) => n + p.getIndices().getCount() / 3, 0), 'triangles');
+  await doc.transform(quantize({ quantizeColor: 8 }));
+  const data = await new NodeIO().registerExtensions(KHRONOS_EXTENSIONS).writeBinary(doc);
+  await writeFile(`assets/models/${file}.glb`, data);
+  console.log(`${file}: ${Math.round(data.length / 1024)} KB`);
 }
-await doc.transform(quantize({ quantizeColor: 8 }));
-const file = await new NodeIO().registerExtensions(KHRONOS_EXTENSIONS).writeBinary(doc);
-await (await import('node:fs/promises')).writeFile('assets/models/figures.glb', file);
-console.log(`${Math.round(file.length / 1024)} KB`);
+
+// Name the files to make, or leave it empty for all: node tools/sculpt-figures.js rebellion
+const FILES = { figures: FIGURES, rebellion: REBELLION };
+for (const file of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(FILES)) await write(file, FILES[file]);
