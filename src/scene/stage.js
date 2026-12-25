@@ -296,6 +296,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     },
     async join({ unit: id }, state) {
       const unit = find(state, id), actor = enlist(unit);
+      if (state.bell && unit.kind === 'boxer') return; // He comes out of the barn in the harness.
       actor.snap(unit);
       turnToFoes(state);
       await actor.rise(unit.kind === 'clarion' ? 6 : 1.6);
@@ -400,6 +401,44 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       await wait(260);
     },
     async sunrise() { await wait(500); },
+    async alarm(event, state) {
+      const { x, z } = spot(24);
+      everyone(state, 'humans', (actor) => actor.bounce(0.5));
+      jar(0.8);
+      syncSigns(state);
+      effects.ring(x, 0.3, z, 13, 900, '#ffb347');
+      await wait(700);
+    },
+    async job({ unit, job, cell }, state) {
+      const { x, z } = spot(cell), y = floorAt(cell);
+      actors.get(unit).faceTo(x, z);
+      await actors.get(unit).strike(false);
+      syncSigns(state);
+      const [count, color] = { powder: [40, [1.1, 1.5, 2]], boiler: [36, [1.1, 1.1, 1.2]], plans: [18, [2.2, 2, 1.6]], urn: [30, [1.5, 1, 0.6]] }[job] ?? [20];
+      effects.motes(x, y + 0.6, z, count, color);
+      effects.dust(x, z, 8);
+      await wait(420);
+    },
+    /** All the light in the mill goes into the harness, and the mill cracks. */
+    async sluice({ unit, cell }, state) {
+      const { x, z } = spot(cell), actor = actors.get(unit);
+      actor.faceTo(x, z);
+      await actor.strike(false);
+      surgeOnce(2600, 1);
+      effects.motes(x, 1.2, z, 60);
+      await wait(500);
+      const to = plough.point(0, 2.4, 0.6);
+      for (let i = 0; i < 7; i++) wait(i * 90).then(() => effects.bolt(new Vector3(x, 2.6 - i * 0.25, z), to, '#ffd27a', 340).then(() => effects.sparks(to.x, to.y, to.z, 14)));
+      await wait(700);
+      jar(1.6);
+      effects.sparks(x, 2, z, 50, [4, 3, 1.4]);
+      effects.dust(x, z, 34);
+      Object.assign(engine, { choked: state.machine.choked, strain: state.machine.strain });
+      await effects.ring(x, 0.3, z, 17, 1100, '#ffd27a');
+    },
+    async ease({ strain }) { engine.strain = strain; const p = plough.point(0, 3.6, -0.4); effects.motes(p.x, p.y, p.z, 14); await wait(200); },
+    async bill({ unit }) { const p = chest(actors.get(unit)); actors.get(unit).shake(); effects.sparks(p.x, p.y, p.z, 22, [2.4, 2.4, 3]); await wait(380); },
+    async whistle({ unit }) { const p = actors.get(unit).root.position; actors.get(unit).bounce(0.25); await effects.ring(p.x, p.y + 0.1, p.z, 9, 700, '#dfe6ff'); },
     async beam({ unit }, state) {
       const actor = actors.get(unit), wagon = signs.get('timber').position;
       actor.faceTo(wagon.x, wagon.z);
@@ -574,7 +613,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       effects.motes(p.x, p.y, p.z, lever === 'stand' ? 24 : 12, [1.1, 1.1, 1.2]);
       await wait(120);
     },
-    async drive({ path, direction, broken, crushed, thrown }, state) {
+    async drive({ path, direction, broken, crushed, thrown, flat = [], trodden = [] }, state) {
       const left = [...thrown];
       await plough.faceNow(direction);
       for (const cell of crushed) { const { x, z } = spot(cell); effects.dust(x, z, 14); dropBarricade(cell); }
@@ -593,6 +632,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       reach(path[0], 0);
       await plough.walk(path.slice(1), { onStep: (cell, i) => { stomp(); reach(cell, i + 1); } });
       for (const { unit, to } of left) toss(unit, to);
+      for (const id of flat) { const thing = state.props.find((p) => p.id === id), { x, z } = spot(thing.cell); effects.dust(x, z, 18); props.set(thing); }
+      trodden.forEach(props.lift);
       ground = [...state.terrain];
       place.lay(ground);
       hangLantern(state);
