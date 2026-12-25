@@ -84,6 +84,15 @@ An endless mode, opened from the title or the list of campaigns, or with `#rota`
 - `src/scene/places/night.js` dresses a map as one of five kinds of ground, in the night's weather. `src/ui/rota.js` is the page, and `src/campaign/rota.js` keeps the results.
 - `node tools/night-watch.js [nights] [first number]` plays whole nights and prints how long three kinds of player last. An average player holds about 4 or 5 hours.
 
+## Signatures and tempers
+
+Every hero has one signature, and each has its own sign, staging, camera and sound. Once a hero wears their first graft, the player can also give them a **temper**: one of two ways for the signature to go. It can be changed between battles, and nobody has to have one.
+
+- `src/battle/tempers.js` lists both tempers of each hero. `fit` lies over the hero's sheet the way a graft's does, and `src/battle/rules.js` reads it. Who can have one is worked out from the wins, so old saves need nothing.
+- `src/scene/sigils.js` draws each hero's sign, a rose window in their own colours. `src/scene/feats.js` stages the signatures with it, on top of the camera and effects described below. `src/ui/feat-plate.js` has the name plate and the battle cries.
+- `src/ui/tempers.js` is the screen for choosing. The tempers chosen in the story count on the Night Rota too.
+- `node tools/autoplay.js 100 gatehouse "" "" 5 "" first` plays a mission with everybody's first temper. `second`, `none` and `boxer=push,quill=fence` work too.
+
 ## Making a hit feel heavy
 
 Everything a blow looks and sounds like is in four files, made to be used again for new moves. None of it touches the rules.
