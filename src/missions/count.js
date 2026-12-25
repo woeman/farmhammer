@@ -99,7 +99,7 @@ export const THE_COUNT = {
   },
 
   words: {
-    place: 'The farmhouse, downstairs', turn: 'The house', enemies: 'Nobody has noticed.',
+    place: 'The farmhouse, downstairs', caught: 'The house will wake', turn: 'The house', enemies: 'Nobody has noticed.',
     help: [
       ['Find three things.', 'Stand next to the book, the bucket or the desk, and use a hero\'s act.'],
       ['Then get out.', 'Everyone still standing has to be in the bottom two rows.'],

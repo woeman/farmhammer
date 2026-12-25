@@ -127,25 +127,25 @@ export const THE_NEW_MASTERS = {
   land: { held: 'assets/map/masters-held.webp', won: 'assets/map/masters-won.webp' },
   missions: [
     {
-      id: 'the-lamp-round', name: 'The Lamp Round', when: 'Midwinter, at midnight', pin: [35.8, 89.8], built: true,
+      id: 'the-lamp-round', name: 'The Lamp Round', when: 'Midwinter, at midnight', pin: [33, 90.4], built: true,
       about: 'Somebody is collecting the lamps from the stalls. They are friends, and they don\'t seem to hear their own names.',
       squad: 'Tallow and 3 you choose, without Boxer', goal: 'Wake them all', extra: 'No lamp is carried off',
       extraMet: ({ goal }) => goal.lamps.every((l) => l.is !== 'gone'),
     },
     {
-      id: 'the-treadwheel', name: 'The Treadwheel', when: 'The week the wind drops', pin: [74.5, 78.8], built: true,
+      id: 'the-treadwheel', name: 'The Treadwheel', when: 'The week the wind drops', pin: [74.6, 79.2], built: true,
       about: 'With no wind, somebody has to walk the mill round. Marrow offered. That was three days ago.',
       squad: 'Tallow, Nettle, Pockets and Clarion', goal: 'Wake Marrow', extra: 'Pull off all 4 belts before she wakes',
       extraMet: ({ goal }) => goal.off === 4,
     },
     {
-      id: 'the-count', name: 'The Count', when: 'The same night', pin: [26.4, 67.9], built: true,
+      id: 'the-count', name: 'The Count', when: 'The same night', pin: [27.7, 68.7], built: true,
       about: 'Boxer\'s stall is empty, and the book will say why. The book is in the farmhouse, underneath a dinner party.',
       squad: 'Pockets, Tallow and 1 you choose', goal: 'Find three things, then get out', extra: 'Leave before the house wakes',
       extraMet: ({ goal }) => !goal.awake,
     },
     {
-      id: 'the-low-road', name: 'The Low Road', when: 'Before dawn', pin: [71.5, 58.9], built: true,
+      id: 'the-low-road', name: 'The Low Road', when: 'Before dawn', pin: [71.6, 59.7], built: true,
       about: 'Strangers are walking the Thunderplough away, with Boxer inside. He isn\'t fighting them. He said he\'d go.',
       squad: 'Tallow and 3 you choose. Someone joins you', goal: 'Undo 8 buckles on his harness', extra: 'Nobody is caught by the machine',
       extraMet: ({ goal }) => !goal.caught,
@@ -156,17 +156,17 @@ export const THE_NEW_MASTERS = {
       squad: 'Quill and 3 you choose, without Boxer', goal: 'Light 4 lamp posts', extra: 'All four heroes carry the lamp',
     },
     {
-      id: 'the-open-gate', name: 'The Open Gate', when: 'A week later, before dawn', pin: [71.4, 42.4],
+      id: 'the-open-gate', name: 'The Open Gate', when: 'A week later, before dawn', pin: [70.2, 41.9],
       about: 'Last autumn they held this gate against the world. Now they are outside it, and Boxer thinks they should knock.',
       squad: 'Boxer and 3 you choose', goal: 'Open the gate from inside', extra: 'Win with Boxer above 6 Grit',
     },
     {
-      id: 'the-last-furrow', name: 'The Last Furrow', when: 'That night', pin: [32.8, 35.1],
+      id: 'the-last-furrow', name: 'The Last Furrow', when: 'That night', pin: [32.8, 34.5],
       about: 'Every light on the farm has been drawn into one house. To let it out, somebody has to plough.',
       squad: 'Boxer in the harness, and 3 you choose', goal: 'Drive a furrow through 4 mains', extra: 'No round ends with Strain above 5',
     },
     {
-      id: 'the-farmhouse', name: 'The Farmhouse', when: 'Just before sunrise', pin: [56.7, 21.6],
+      id: 'the-farmhouse', name: 'The Farmhouse', when: 'Just before sunrise', pin: [56.7, 21.4],
       about: 'Two people in good grey coats are signing a piece of paper about somewhere neither of them has ever swept.',
       squad: 'Tallow, Boxer and 2 you choose', goal: 'Make both masters leave', extra: 'Take back the lantern first',
     },

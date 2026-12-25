@@ -31,6 +31,7 @@ const MARKS = {
   risk: { color: '#ff4a2e', ring: [0.2, 0.32], fill: 0, sides: 3 },
   peril: { color: '#ff4a2e', ring: [0.02, 0.42], fill: 0, sides: 3 },
   threat: { color: '#ff4a2e', ring: [0.9, 0.93], fill: 0.17 },
+  creak: { color: '#dfe6ff', ring: [0.2, 0.32], fill: 0, sides: 3 },
   wave: { color: '#9fb4ff', ring: [0.5, 0.62], fill: 0.1 },
 };
 
@@ -430,13 +431,6 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       const { x, z } = spot(cell);
       if (why === 'creak') effects.dust(x, z, 5);
       await effects.ring(x, 0.24, z, 2.2, 360, '#dfe6ff');
-    },
-    async alarm(event, state) {
-      jar(1);
-      syncSigns(state);
-      for (const unit of active(state, 'humans')) { actors.get(unit.id).bounce(0.4); const p = actors.get(unit.id).root.position; effects.ring(p.x, p.y + 0.06, p.z, 1.8, 420, '#dfe6ff'); }
-      surgeOnce(500, 0.2);
-      await wait(620);
     },
     async find({ unit, cell }, state) {
       const { x, z } = spot(cell);
@@ -998,7 +992,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     get scenery() { return place; },
     tween,
     /** For one frame, the skull burns cold white. */
-    flicker: () => { cold = true; }, ready, pick, above, cellPoint, resize, setView, advance, draw, wait, pinch, drag, turnToFoes,
+    flicker: () => { cold = true; }, ready, pick, above, cellPoint, at: (cell) => { const { x, z } = spot(cell); return toScreen(new Vector3(x, floorAt(cell) + 1, z)); }, resize, setView, advance, draw, wait, pinch, drag, turnToFoes,
     get moving() { return tweens.size > 0 || effects.busy || chase !== null; },
     get quality() { return quality; },
     set quality(value) { quality = value; },

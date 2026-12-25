@@ -18,8 +18,8 @@ const terrain = readPlan(`
 
 const WHEEL = cellAt(3, 3);
 const BELTS = [[1, 2], [5, 2], [1, 5], [4, 5]].map((at) => cellAt(...at));
-const PULLS = 3;   // Hold that one belt takes off her, whatever her Guard.
-const CURDLE = 4;  // Grit it costs a hero, whatever theirs.
+const PULLS = 4;   // Hold that one belt takes off her, whatever her Guard.
+const CURDLE = 3;  // Grit it costs a hero, whatever theirs.
 
 const marrow = (state) => state.units.find((u) => u.kind === 'treadmarrow');
 const beltNear = ({ goal }, cell) => BELTS.find((belt) => goal.belts.includes(belt) && distance(belt, cell) <= 1);
@@ -43,7 +43,7 @@ export const THE_TREADWHEEL = {
   id: 'the-treadwheel',
   terrain,
   start: [['tallow', 3, 7], ['nettle', 2, 8], ['pockets', 4, 8], ['clarion', 3, 8], ['treadmarrow', 3, 3], ['latchkeeper', 1, 4], ['latchkeeper', 5, 4], ['trustee', 3, 1]],
-  waves: [{ round: 2, units: [['ram', 3, 0]] }, { round: 4, units: [['latchkeeper', 2, 0], ['latchkeeper', 4, 0]] }],
+  waves: [{ round: 2, units: [['ram', 3, 0]] }, { round: 4, units: [['latchkeeper', 3, 0]] }],
   light: RATIONS,
   skull: false,
   goal: { belts: BELTS, off: 0, mark: null, missed: 0 },

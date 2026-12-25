@@ -2,7 +2,7 @@
 // A scene is a list. A string is what we see; a pair is [who speaks, what they say]; { choose, options } gives the player
 // something to answer, and goes on whatever the answer is.
 const $ = (selector) => document.querySelector(selector);
-const HUMANS = new Set(['Hired Hand', 'Gateman', 'Fowler', 'Foreman', 'Foreman Ruddock', 'Squire Thrale', 'Surveyor', 'Navvy', 'Chainman', 'Blaster', 'Clerk', 'Tractor driver', 'Director Slate']);
+const HUMANS = new Set(['Hired Hand', 'Gateman', 'Fowler', 'Foreman', 'Foreman Ruddock', 'Squire Thrale', 'Surveyor', 'Navvy', 'Chainman', 'Blaster', 'Clerk', 'Tractor driver', 'Director Slate', 'Mr Penny']);
 /** Long enough to read twice. */
 const readTime = (text) => 1500 + text.length * 55;
 
