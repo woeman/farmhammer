@@ -2,32 +2,58 @@
 // saved, copied and undone. `act` never changes the state it is given: it returns a new one
 // and the list of things that happened, which the screen plays back.
 import { COLS, DIRECTIONS, around, cellAt, distance, linesBetween, setRows, step, within } from './hex.js';
+import { BLAST, canSmash, chargeCells, chargeNear, detonate, hitProp, inBlast, overtime, propAt, setOut } from './company.js';
 import { batterDamage, bellDue, besideMachine, canBatter, canPull, driveLine, dropChains, endMachineRound, hookChain, isUnderMachine, nearestFree, pull, strain, toll } from './machine.js';
 import { MISSIONS } from './missions.js';
 import { ROSTER } from './roster.js';
 import { active, find, sheet, sideOf, unitAt } from './units.js';
+import { fitsFrom } from './grafts.js';
 
 export { active, find, sheet, sideOf, unitAt };
+export { BLAST, PROPS, blastCells, canSmash, chargeNear, inBlast, propAt, standing } from './company.js';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const LIGHT_MAX = 6;
 export const DREAM_COST = 5;
+export const STORE = 4; // What the farm's store gives when it is opened.
+const HITCH = 2;
 const PANIC_REACH = 2;
 export const DAWN_REACH = 3;
 const COVER = 2;
 const BARRICADES = 2;
 
-const muster = (kind, cell, number) => ({ id: ROSTER[kind].side === 'fold' ? kind : `${kind}${number}`, kind, cell, hp: ROSTER[kind].hp, moved: false, acted: false, out: false, braced: false });
+function muster(kind, cell, number, fit = null) {
+  const unit = { id: ROSTER[kind].side === 'fold' ? kind : `${kind}${number}`, kind, cell, hp: 0, moved: false, acted: false, out: false, braced: false, ...(fit && { fit }) };
+  unit.hp = sheet(unit).hp;
+  return unit;
+}
+
+/** What the farm brings to a battle when nobody says: a middling campaign 2. */
+const FARM = { plan: 'share', stone: 2, beams: 4, legs: 2, grafts: [] };
+
+/** How a battle's Light begins: { light, lightMost, store }. A mission's `light` can be a number, { start, most }, or { plan, lamps }. */
+function startLight(light, farm) {
+  if (light === null) return { light: 0, lightMost: LIGHT_MAX, store: null };
+  if (typeof light === 'number') return { light, lightMost: LIGHT_MAX, store: null };
+  const { start, most = LIGHT_MAX, plan, lamps } = light;
+  if (!plan) return { light: start, lightMost: most, store: null };
+  return { light: Math.min(most, (farm.plan === 'store' ? 2 : 4) + (lamps ? farm.legs : 0)), lightMost: most, store: farm.plan === 'store' ? 'full' : null };
+}
 
 /** Tallow carries the lantern if she came. In a mission with no Light, there is no lantern. */
 const keeper = (units, light) => (light === null ? null : (units.find((u) => u.kind === 'tallow') ?? units.find((u) => sideOf(u) === 'fold'))?.id ?? null);
 
-/** Sets up a mission from missions.js. `start` can place other units on its board. */
-export function createBattle(id = 'tool-yard', start = MISSIONS[id].start) {
-  const { terrain, waves = [], bell = null, goal = null, light = 2 } = MISSIONS[id];
+/**
+ * Sets up a mission from missions.js. `start` can place other units on its board.
+ * `farm` is what earlier missions left: { plan: 'share' | 'store' | null, stone, beams, legs, grafts }.
+ */
+export function createBattle(id = 'tool-yard', start = MISSIONS[id].start, farm = null) {
+  const { terrain, waves = [], bell = null, goal = null, light = 2, props = [], worn = {} } = MISSIONS[id];
+  farm = { ...FARM, ...farm };
+  const fits = fitsFrom(farm.grafts, worn);
   const count = {};
-  const units = start.map(([kind, col, row]) => muster(kind, cellAt(col, row), count[kind] = (count[kind] ?? 0) + 1));
-  const state = { version: SAVE_VERSION, mission: id, round: 1, turn: 'fold', light: light ?? 0, dreamed: false, terrain: [...terrain], barricades: [], waves, bell, machine: null, lantern: { carrier: keeper(units, light), cell: null }, units, goal: structuredClone(goal), over: null, why: null };
+  const units = start.map(([kind, col, row]) => muster(kind, cellAt(col, row), count[kind] = (count[kind] ?? 0) + 1, fits[kind]));
+  const state = { version: SAVE_VERSION, mission: id, round: 1, turn: 'fold', ...startLight(light, farm), farm, dreamed: false, terrain: [...terrain], barricades: [], props: setOut(typeof props === 'function' ? props(farm) : props, cellAt), charges: [], waves, bell, machine: null, lantern: { carrier: keeper(units, light), cell: null }, units, goal: structuredClone(goal), over: null, why: null };
   useBoard(state);
   return state;
 }
@@ -40,13 +66,13 @@ export const useBoard = (state) => setRows(state.terrain.length / COLS);
 /** What makes a mission different from a plain fight. Every hook is optional: see missions.js. */
 export const hooks = (state) => MISSIONS[state.mission].rules ?? {};
 export const guardOf = (unit) => (unit.bare ? 0 : sheet(unit).guard);
-export const strideOf = (state, unit) => Math.max(1, sheet(unit).stride - (hooks(state).burden?.(state, unit) ?? 0));
+export const strideOf = (state, unit) => Math.max(1, sheet(unit).stride - (unit.hitched ? HITCH : 0) - (hooks(state).burden?.(state, unit) ?? 0));
 
 export function terrainAt(state, cell) {
-  return isUnderMachine(state, cell) ? 'machine' : hooks(state).inTheWay?.(state).includes(cell) ? 'wagon' : state.barricades.includes(cell) ? 'barricade' : state.terrain[cell];
+  return isUnderMachine(state, cell) ? 'machine' : hooks(state).inTheWay?.(state).includes(cell) ? 'wagon' : state.barricades.includes(cell) ? 'barricade' : propAt(state, cell) ? 'prop' : state.terrain[cell];
 }
 /** Things that block the way but not shots, and shelter whoever is behind them. People can shoot between the machine's legs. */
-const LOW = new Set(['bale', 'cart', 'trough', 'barricade', 'machine', 'wagon']);
+const LOW = new Set(['bale', 'cart', 'trough', 'barricade', 'machine', 'wagon', 'prop']);
 const standable = (state, cell) => !LOW.has(terrainAt(state, cell)) && terrainAt(state, cell) !== 'wall' && terrainAt(state, cell) !== 'dark';
 const isFree = (state, cell) => cell !== null && standable(state, cell) && !unitAt(state, cell);
 
@@ -71,7 +97,7 @@ export function reachable(state, unit, stride = strideOf(state, unit)) {
 }
 
 export function movesFor(state, unit) {
-  if (unit.moved || unit.acted || unit.out) return new Map();
+  if (unit.moved || unit.acted || unit.out || hooks(state).rooted?.(state, unit)) return new Map();
   const found = reachable(state, unit);
   for (const cell of found.keys()) if (unitAt(state, cell)) found.delete(cell);
   return found;
@@ -94,7 +120,7 @@ export function sight(state, from, to) {
 }
 
 export function canAttack(state, unit, target, from = unit.cell) {
-  return !target.out && sideOf(target) !== sideOf(unit) && distance(from, target.cell) <= sheet(unit).reach && sight(state, from, target.cell).clear;
+  return !sheet(unit).lays && !target.out && sideOf(target) !== sideOf(unit) && distance(from, target.cell) <= sheet(unit).reach && sight(state, from, target.cell).clear;
 }
 
 /** The exact damage, with each reason for it. */
@@ -108,11 +134,13 @@ export function damage(state, unit, target, { bonus = null } = {}) {
     add('Shoulder to Shoulder', Math.min(2, beside.length));
   }
   if (terrainAt(state, unit.cell) === 'step' && terrainAt(state, target.cell) !== 'step') add('High ground', 1);
+  if (sideOf(unit) === 'humans' && target.marked) add('Marked', 1);
   if (bonus) add(...bonus);
   const trench = sideOf(target) === 'fold' && terrainAt(state, target.cell) === 'trench' && distance(unit.cell, target.cell) > 1;
   if (trench) add('Trench', -COVER); else if (sight(state, unit.cell, target.cell).cover) add('Cover', -COVER);
   add('Guard', -guard);
   if (target.braced) add('Lean on Me', -2);
+  if (sheet(target).blinkers && !target.struck) add('Blinkers', -2);
   return { total: Math.max(1, parts.reduce((sum, [, v]) => sum + v, 0)), parts };
 }
 
@@ -129,9 +157,9 @@ export function charge(state, unit, target) {
       if (at === target.cell) {
         const push = [at];
         let blocked = false;
-        while (push.length < 3 && !blocked) {
+        while (push.length <= (sheet(unit).shove ?? 2) && !blocked) {
           const next = step(push.at(-1), direction);
-          if (isFree(state, next)) push.push(next); else blocked = true;
+          if (isFree(state, next) && !sheet(target).machine) push.push(next); else blocked = true;
         }
         return { path, push, blocked };
       }
@@ -147,15 +175,26 @@ export function signatureCells(state, unit) {
   const { signature } = sheet(unit);
   if (!signature || unit.acted || unit.out || state.light < signature.cost) return [];
   if (signature.id === 'lean') return [unit.cell];
-  if (signature.id === 'warm') return active(state, 'fold').filter((u) => distance(u.cell, unit.cell) <= 2 && u.hp < sheet(u).hp).map((u) => u.cell);
+  if (signature.id === 'warm') return active(state, 'fold').filter((u) => distance(u.cell, unit.cell) <= (sheet(unit).warmth ?? 2) && u.hp < sheet(u).hp).map((u) => u.cell);
   if (signature.id === 'braces') return active(state, 'humans').filter((u) => canAttack(state, unit, u)).map((u) => u.cell);
-  if (signature.id === 'dawn') return active(state, 'humans').some((u) => distance(u.cell, unit.cell) <= DAWN_REACH) ? [unit.cell] : [];
+  if (signature.id === 'dawn') return active(state, 'humans').some((u) => !sheet(u).machine && distance(u.cell, unit.cell) <= DAWN_REACH) ? [unit.cell] : [];
   if (signature.id === 'headlong') return active(state, 'humans').filter((u) => charge(state, unit, u)).map((u) => u.cell);
   return within(unit.cell, 3).filter((cell) => isFree(state, cell) && state.lantern.cell !== cell);
 }
 
-/** The mission's own job this hero could do from where they stand: { name, small }, or null. */
-export const jobFor = (state, unit) => (unit.acted || unit.out || sideOf(unit) !== 'fold' ? null : hooks(state).job?.(state, unit) ?? null);
+/** The jobs this hero could do from where they stand, besides fighting: [{ id, name, small, off }]. A mission's own may be one, a list or null. */
+export function jobsFor(state, unit) {
+  if (unit.acted || unit.out || sideOf(unit) !== 'fold') return [];
+  const fuse = chargeNear(state, unit.cell);
+  return [fuse && { id: 'fuse', name: 'Pull the fuse', small: 'Puts it out' }, ...[hooks(state).job?.(state, unit)].flat()].filter(Boolean);
+}
+export const jobFor = (state, unit) => jobsFor(state, unit)[0] ?? null;
+
+/** Whether the farm's store of Light can be opened now. */
+export const canOpenStore = (state) => state.turn === 'fold' && !state.over && state.store === 'full';
+
+/** Where a blaster could set a charge down from `from`. */
+export const layCells = (state, unit, from = unit.cell) => (sheet(unit).lays ? chargeCells(state, from, (c) => standable(state, c), unit.id) : []);
 
 export const canDream = (state) => state.turn === 'fold' && !state.over && !state.dreamed && state.light >= DREAM_COST && Boolean(state.lantern.carrier);
 
@@ -168,18 +207,22 @@ export function threat(state, unit) {
 
 /**
  * What could happen to a hero on the humans' next turn, for each of these cells they might stand on:
- * cell -> { count, down }. `count` is how many humans could hit them there, and `down` says
+ * cell -> { count, down, blast }. `count` is how many humans could hit them there, `blast` whether a
+ * charge goes off beside it, and `down` says
  * whether that is enough to bring them down. Cover is left out, so this errs on the safe side.
  */
 export function danger(state, hero, cells) {
   const without = { ...state, units: state.units.filter((u) => u.id !== hero.id) };
   const guard = sheet(hero).guard + (hero.braced ? 2 : 0);
-  const found = new Map(cells.map((cell) => [cell, { count: 0, hurt: 0 }]));
+  const found = new Map(cells.map((cell) => [cell, { count: 0, hurt: 0, marks: 0 }]));
   for (const human of active(state, 'humans')) {
     const reach = threat(without, human);
-    for (const [cell, sum] of found) if (reach.has(cell)) { sum.count++; sum.hurt += Math.max(1, sheet(human).power - guard); }
+    for (const [cell, sum] of found) if (reach.has(cell)) { sum.count++; if (sheet(human).marks) sum.marks++; sum.hurt += Math.max(1, sheet(human).power - guard); }
   }
-  return new Map([...found].map(([cell, { count, hurt }]) => [cell, { count, down: hurt >= hero.hp }]));
+  return new Map([...found].map(([cell, { count, hurt, marks }]) => {
+    const blast = inBlast(state, cell), marked = marks || hero.marked ? count - (hero.marked ? 0 : 1) : 0;
+    return [cell, { count, ...(blast && { blast }), down: hurt + marked + (blast ? BLAST : 0) >= hero.hp }];
+  }));
 }
 
 /* ---------- Changing a state ---------- */
@@ -189,7 +232,10 @@ export function danger(state, hero, cells) {
  *   { type: 'move', unit, to }          { type: 'attack', unit, target }
  *   { type: 'signature', unit, cell }   { type: 'wait', unit }
  *   { type: 'dream' }                   { type: 'end' }
- *   { type: 'use', unit }               does the mission's own job, such as pulling a pin
+ *   { type: 'use', unit, job }          does a job from jobsFor, such as pulling a pin. Without `job`, the first
+ *   { type: 'store' }                   opens the farm's store of Light
+ * for the Company:
+ *   { type: 'lay', unit, cell }         { type: 'smash', unit, prop }
  * and while the Thunderplough is up:
  *   { type: 'lever', lever, direction } { type: 'cut', unit, chain }
  *   { type: 'chain', unit }             { type: 'batter', unit }
@@ -204,7 +250,7 @@ export function act(before, action) {
   const own = hooks(state);
 
   const gainLight = (amount) => {
-    const value = Math.min(LIGHT_MAX, state.light + amount);
+    const value = Math.max(state.light, Math.min(state.lightMost, state.light + amount)); // The store can fill it past the brim.
     if (value !== state.light) { state.light = value; say('light', { value }); }
   };
   const spend = (cost) => { must(state.light >= cost, 'not enough Light'); state.light -= cost; say('light', { value: state.light }); };
@@ -241,7 +287,7 @@ export function act(before, action) {
       say('run', { unit: unit.id });
       dropChains(state, [unit.id], say);
       gainLight(1);
-      const shaken = active(state, 'humans').filter((u) => u.hp > 0 && !sheet(u).hollow && distance(u.cell, unit.cell) <= reach);
+      const shaken = active(state, 'humans').filter((u) => u.hp > 0 && !sheet(u).hollow && !sheet(u).machine && distance(u.cell, unit.cell) <= reach);
       const holding = shaken.filter((u) => steady(state, u));
       if (shaken.length) say('panic', { from: unit.cell, reach, holding: holding.map((u) => u.id) });
       for (const other of shaken) if (!holding.includes(other)) lose({ unit: other, amount: 1 }, 'panic');
@@ -253,11 +299,12 @@ export function act(before, action) {
     }
   };
   const end = (result, why = null) => { state.over = result; state.why = why; say('over', { result }); };
-  const tell = { say, hurt, heal, end, join, clear };
+  const broke = (s, prop) => own.propBroke?.(s, prop, tell);
+  const tell = { say, hurt, heal, end, join, clear, strikeProp: (prop, cause) => hitProp(state, prop, cause, { say }, broke) };
   /** Someone new steps onto the board, on this hex or the nearest free one. */
   function join(kind, cell, { ready: fresh = true } = {}) {
     const human = ROSTER[kind].side === 'humans';
-    const unit = muster(kind, nearestFree(state, cell, new Set(own.inTheWay?.(state))), human ? state.units.filter((u) => u.kind === kind).length + 1 : 1);
+    const unit = muster(kind, nearestFree(state, cell, new Set(own.inTheWay?.(state))), human ? state.units.filter((u) => u.kind === kind).length + 1 : 1, human ? null : fitsFrom(state.farm?.grafts, MISSIONS[state.mission].worn)[kind]);
     unit.acted = !fresh;
     state.units.push(unit);
     return unit;
@@ -287,7 +334,10 @@ export function act(before, action) {
   const newRound = () => {
     state.turn = 'fold';
     state.round++;
-    for (const u of state.units) u.braced = u.moved = u.acted = false;
+    for (const u of state.units) {
+      u.braced = u.moved = u.acted = false;
+      delete u.marked; delete u.struck;
+    }
     say('turn', { side: 'fold', round: state.round });
     if (state.lantern.carrier) gainLight(1 + (state.lantern.carrier === 'tallow' ? 1 : 0));
     own.newRound?.(state, tell);
@@ -318,12 +368,40 @@ export function act(before, action) {
       unit.acted = true;
       say('strike', { unit: unit.id, target: target.id, amount: total, parts });
       hurt([{ unit: target, amount: total }], 'strike', unit);
+      if (target.out || sideOf(target) !== 'fold') return;
+      target.struck = true;
+      if (sheet(unit).marks && !target.marked) { target.marked = true; say('mark', { unit: target.id, by: unit.id }); }
+      if (sheet(unit).hitches && !target.hitched) { target.hitched = true; say('hitch', { unit: target.id, by: unit.id }); }
     },
     use() {
-      const unit = ready();
-      must(jobFor(state, unit) && !jobFor(state, unit).off, 'nothing to do from here');
+      const unit = ready(), jobs = jobsFor(state, unit), job = action.job ? jobs.find((j) => j.id === action.job) : jobs[0];
+      must(job && !job.off, 'nothing to do from here');
       unit.acted = true;
-      own.work(state, unit, tell);
+      if (job.id !== 'fuse') { own.work(state, unit, tell, job); return; }
+      const { cell } = chargeNear(state, unit.cell);
+      state.charges = state.charges.filter((c) => c.cell !== cell);
+      say('fuse', { unit: unit.id, cell });
+    },
+    store() {
+      must(canOpenStore(state), 'the store is not there to open');
+      state.store = 'spent';
+      state.light += STORE;
+      say('store', { value: state.light });
+      say('light', { value: state.light });
+    },
+    lay() {
+      const unit = ready();
+      must(layCells(state, unit).includes(action.cell), 'no room for a charge there');
+      unit.acted = true;
+      state.charges.push({ cell: action.cell, by: unit.id });
+      say('lay', { unit: unit.id, cell: action.cell });
+    },
+    smash() {
+      const unit = ready(), prop = state.props.find((p) => p.id === action.prop);
+      must(prop && canSmash(unit, prop), 'nothing to break there');
+      unit.acted = true;
+      say('smash', { unit: unit.id, prop: prop.id });
+      tell.strikeProp(prop, 'tractor');
     },
     signature() {
       const unit = ready(), { signature } = sheet(unit);
@@ -348,7 +426,7 @@ export function act(before, action) {
         say('bare', { unit: target.id });
         hurt([{ unit: target, amount: total }], 'strike', unit);
       } else if (signature.id === 'dawn') {
-        const lit = active(state, 'humans').filter((u) => distance(u.cell, unit.cell) <= DAWN_REACH);
+        const lit = active(state, 'humans').filter((u) => !sheet(u).machine && distance(u.cell, unit.cell) <= DAWN_REACH);
         say('dawn', { unit: unit.id, units: lit.map((u) => u.id) });
         hurt(lit.map((u) => ({ unit: u, amount: 2 })), 'dawn', unit);
       } else {
@@ -376,7 +454,7 @@ export function act(before, action) {
       state.dreamed = true;
       say('dream', { unit: state.lantern.carrier });
       for (const u of active(state, 'fold')) heal(u, 3);
-      hurt(active(state, 'humans').map((unit) => ({ unit, amount: 1 })), 'dream');
+      hurt(active(state, 'humans').filter((u) => !sheet(u).machine).map((unit) => ({ unit, amount: 1 })), 'dream');
     },
     end() {
       if (state.turn === 'fold') {
@@ -384,8 +462,12 @@ export function act(before, action) {
         for (const u of state.units) {
           u.moved = u.acted = false;
           if (u.bare <= state.round) delete u.bare;
+          delete u.hitched;
         }
         say('turn', { side: 'humans', round: state.round });
+        detonate(state, tell, broke);
+        if (state.over) return;
+        overtime(state, tell);
         arrivals();
         own.humansTurn?.(state, tell);
         return;

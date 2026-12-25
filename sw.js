@@ -4,6 +4,8 @@ const SHELL = [
   './',
   'src/battle/ai.js',
   'src/battle/bell.js',
+  'src/battle/company.js',
+  'src/battle/grafts.js',
   'src/battle/hex.js',
   'src/battle/machine-ai.js',
   'src/battle/machine.js',

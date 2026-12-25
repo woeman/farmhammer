@@ -1,0 +1,21 @@
+// The grafts the squad finds. Each comes from the first win of one mission and changes one hero's sheet.
+import { ROSTER } from './roster.js';
+
+const { nettle, tallow } = ROSTER;
+/** By mission: { name, hero, slot, text, fit }. `fit` lies over the hero's entry in roster.js. */
+export const GRAFTS = {
+  'stakes-in-the-hill': { name: 'Shepherd\'s Glass', hero: 'tallow', slot: 'sense', text: 'Tallow\'s Reach is 3, up from 2.', fit: { reach: 3 } },
+  'chalk-quarry': { name: 'Quarry Shoes', hero: 'marrow', slot: 'limb', text: 'Marrow\'s Stride is 3, up from 2.', fit: { stride: 3 } },
+  'timber-road': { name: 'Carter\'s Bell', hero: 'nettle', slot: 'heart', text: 'Headlong pushes 3 hexes, up from 2.', fit: { shove: 3, signature: { ...nettle.signature, text: nettle.signature.text.replace('push 2 hexes', 'push 3 hexes') } } },
+  'the-cap': { name: 'Gale Spurs', hero: 'clarion', slot: 'limb', text: 'Clarion\'s Stride is 5, up from 4.', fit: { stride: 5 } },
+  'black-smoke': { name: 'Blinkers', hero: 'boxer', slot: 'sense', text: 'The first hit on Boxer each round does 2 less.', fit: { blinkers: true } },
+  'company-camp': { name: 'Burglar\'s Wrist', hero: 'pockets', slot: 'limb', text: 'Pockets has 5 Power, up from 4.', fit: { power: 5 } },
+  'ring-it-yourself': { name: 'Long Crook', hero: 'tallow', slot: 'limb', text: 'Warm Light reaches 3 hexes, up from 2.', fit: { warmth: 3, signature: { ...tallow.signature, text: tallow.signature.text.replace('within 2 hexes', 'within 3 hexes') } } },
+};
+
+/** What each hero wears: hero -> fit. `worn` is a mission's own changes, such as Boxer starting tired. */
+export function fitsFrom(won = [], worn = {}) {
+  const fits = structuredClone(worn);
+  for (const id of won) { const graft = GRAFTS[id]; if (graft) fits[graft.hero] = { ...fits[graft.hero], ...graft.fit }; }
+  return fits;
+}
