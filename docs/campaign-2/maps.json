@@ -137,7 +137,7 @@
     {"type":"blaster","at":[3,0]}
    ],
    "waves": [
-    {"round": 2, "enemies": [{"type":"chainman","at":[0,3]},{"type":"surveyor","at":[6,3]},{"type":"navvy","at":[3,0]}]},
+    {"round": 2, "enemies": [{"type":"chainman","at":[0,3]},{"type":"surveyor","at":[6,3]}]},
     {"round": 3, "enemies": [{"type":"blaster","at":[5,0]},{"type":"navvy","at":[1,0]}]},
     {"round": 4, "enemies": [{"type":"tractor","at":[3,0]},{"type":"blaster","at":[1,0]}]},
     {"round": 5, "enemies": [{"type":"chainman","at":[0,5]},{"type":"navvy","at":[6,5]}]}

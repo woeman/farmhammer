@@ -25,9 +25,10 @@ export const THE_DEED = {
   terrain,
   squad: {
     fixed: ['tallow'], choose: 3, from: ['nettle', 'quill', 'marrow', 'pockets', 'clarion'], suggest: ['nettle', 'quill', 'marrow'], places: [[3, 8], [2, 7], [4, 7], [3, 7]],
+    note: 'Take someone who can stand at the front, or hit from far away.',
     absent: ['boxer', 'Asleep in the straw. His collar is on its hook.'],
   },
-  start: [['tallow', 3, 8], ['nettle', 2, 7], ['quill', 4, 7], ['marrow', 3, 7], ['thrale', 3, 1], ['gateman', 3, 3], ['fowler', 4, 2]],
+  start: [['tallow', 3, 8], ['nettle', 2, 7], ['quill', 4, 7], ['marrow', 3, 7], ['thrale', 3, 1], ['hand', 3, 3], ['fowler', 1, 2], ['fowler', 4, 2]],
   goal: { roused: false, called: null, lost: false, withMen: false },
 
   rules: {
@@ -94,7 +95,7 @@ export const THE_DEED = {
     lines: [
       { on: (e) => e.type === 'start', say: ['Squire Thrale', 'Four hundred acres and all fixtures! You are FIXTURES!'] },
       { on: (e) => e.type === 'start', say: ['Marrow', 'Say that again, but closer.'] },
-      { on: (e, s, u) => e.type === 'run' && u.kind === 'gateman' && !s.over, say: ['Gateman', 'You owe me for March!'] },
+      { on: (e, s, u) => e.type === 'run' && u.kind === 'hand' && !s.over, say: ['Hired Hand', 'You owe me for March!'] },
       { on: (e, s, u) => e.type === 'run' && u.kind === 'fowler' && !s.over, say: ['Fowler', 'You owe me for the SALT!'] },
       { on: (e) => e.type === 'roused', say: ['Squire Thrale', 'My grandfather owned your grandfather!'] },
       { on: (e) => e.type === 'roused', say: ['Nettle', 'My grandfather ate your grandfather\'s hat.'] },

@@ -30,6 +30,7 @@ export const THRESHING_FLOOR = {
   start: [['boxer', 2, 4], ['tallow', 4, 4], ['quill', 3, 5], ['hand', 2, 0], ['hand', 4, 0], ['hand', 3, 8]],
   waves: [
     { round: 2, units: [['gateman', 3, 8], ['hand', 4, 8], ['fowler', 3, 0]] },
+    { round: 3, units: [['hand', 4, 0]] },
     { round: 4, units: [['hand', 2, 0], ['hand', 4, 0], ['foreman', 3, 0]] },
     { round: 5, units: [['gateman', 2, 8], ['hand', 3, 8], ['hand', 4, 8]] },
     { round: 7, units: [['hand', 2, 0], ['hand', 4, 8], ['fowler', 4, 0]] },

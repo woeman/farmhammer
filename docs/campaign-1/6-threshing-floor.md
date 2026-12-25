@@ -19,6 +19,7 @@
 | Round | Top door | Bottom door |
 |---|---|---|
 | 2 | A Fowler | A Gateman and a Hired Hand |
+| 3 | A Hired Hand | |
 | 4 | Two Hired Hands and Foreman Ruddock | |
 | 5 | | Two Hired Hands and a Gateman |
 | 7 | A Hired Hand and a Fowler | A Hired Hand |
@@ -87,4 +88,4 @@
 
 - The pit is one hex in the rules and should look much deeper than it is. Light the machine from below as it appears.
 - Two fronts means the camera must show the whole board at once. Don't zoom in.
-- Built. With two men at each door from the start, the suggested squad won only about two in three, so one of them now comes in round 2. The map picture still shows four.
+- Built. With two men at each door from the start, the suggested squad won only about two in three, so one of them now comes in round 2, and another man in round 3. The map picture still shows four.
