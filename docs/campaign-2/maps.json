@@ -1,0 +1,295 @@
+{
+ "about": "Map data for campaign 2, in the same shape as docs/campaign-1/maps.json. Hexes are [col,row], row 0 at the top, odd rows shifted right. Waves arrive at the start of the enemy turn of their round, on the listed hex or the nearest free one. Marks with \"blocks\": true stand on their hex and block movement, but not shots.",
+ "legend": {
+  ".": "open ground",
+  "#": "wall: blocks movement and shots",
+  "B": "bale",
+  "C": "cart or crates",
+  "T": "trough",
+  "~": "rough ground: costs 2 Stride",
+  "^": "high ground"
+ },
+ "missions": [
+  {
+   "id": "stakes-in-the-hill", "n": 1, "name": "Stakes in the Hill",
+   "terrain": [
+    ".......",
+    ".~...~.",
+    "..^.^..",
+    ".~^^^~.",
+    "..^^^..",
+    "B.....B",
+    ".~...~.",
+    ".......",
+    "......."
+   ],
+   "squad": {"fixed": ["quill"], "choose": 3, "start": [[3,7],[2,7],[4,7],[3,8]]},
+   "light": {"start": 0, "most": 4},
+   "enemies": [
+    {"type":"surveyor","at":[2,2]},
+    {"type":"surveyor","at":[4,2]},
+    {"type":"navvy","at":[1,4]},
+    {"type":"navvy","at":[5,4]},
+    {"type":"navvy","at":[3,3]}
+   ],
+   "waves": [
+    {"round": 2, "enemies": [{"type":"navvy","at":[2,0]},{"type":"surveyor","at":[4,0]}]},
+    {"round": 4, "enemies": [{"type":"navvy","at":[1,0]},{"type":"navvy","at":[5,0]}]}
+   ],
+   "marks": [
+    {"type":"stake","at":[1,1]},
+    {"type":"stake","at":[5,1]},
+    {"type":"stake","at":[1,3]},
+    {"type":"stake","at":[4,3]},
+    {"type":"stake","at":[2,5]},
+    {"type":"stake","at":[4,5]}
+   ],
+   "lastRound": 6,
+   "objective": "stakes"
+  },
+  {
+   "id": "chalk-quarry", "n": 2, "name": "The Chalk Quarry",
+   "terrain": [
+    "##...##",
+    "#.....#",
+    "..^.^..",
+    ".~...~.",
+    ".......",
+    "..B.B..",
+    "~.....~",
+    ".......",
+    "......."
+   ],
+   "squad": {"fixed": ["boxer"], "choose": 3, "start": [[3,4],[2,6],[4,6],[3,7]]},
+   "light": {"start": 0, "most": 4},
+   "enemies": [
+    {"type":"navvy","at":[2,2]},
+    {"type":"navvy","at":[4,2]},
+    {"type":"blaster","at":[1,2]},
+    {"type":"blaster","at":[5,2]}
+   ],
+   "waves": [
+    {"round": 2, "enemies": [{"type":"blaster","at":[2,0]},{"type":"navvy","at":[4,0]}]},
+    {"round": 3, "enemies": [{"type":"clerk","at":[3,0]},{"type":"navvy","at":[2,0]}]},
+    {"round": 4, "enemies": [{"type":"blaster","at":[4,0]},{"type":"blaster","at":[2,0]},{"type":"navvy","at":[3,0]},{"type":"navvy","at":[3,1]}]}
+   ],
+   "marks": [
+    {"type":"stone","at":[1,5],"blocks":true},
+    {"type":"stone","at":[3,5],"blocks":true},
+    {"type":"stone","at":[5,5],"blocks":true}
+   ],
+   "holdRounds": 6,
+   "objective": "stone"
+  },
+  {
+   "id": "timber-road", "n": 3, "name": "The Timber Road",
+   "terrain": [
+    "#.....#",
+    "..~.~..",
+    "#.....#",
+    ".B...B.",
+    "#.~.~.#",
+    ".......",
+    "#.....#",
+    "..B.B..",
+    "......."
+   ],
+   "squad": {"fixed": [], "choose": 4, "start": [[2,6],[4,6],[2,8],[4,8]]},
+   "light": {"start": 0, "most": 4},
+   "enemies": [
+    {"type":"chainman","at":[2,2]},
+    {"type":"chainman","at":[4,2]},
+    {"type":"navvy","at":[3,3]}
+   ],
+   "waves": [
+    {"round": 2, "enemies": [{"type":"navvy","at":[0,3]},{"type":"navvy","at":[6,3]},{"type":"surveyor","at":[4,0]}]},
+    {"round": 3, "enemies": [{"type":"tractor","at":[3,0]}]},
+    {"round": 5, "enemies": [{"type":"navvy","at":[0,5]},{"type":"navvy","at":[6,5]},{"type":"chainman","at":[3,0]}]}
+   ],
+   "marks": [
+    {"type":"pony","at":[3,6],"blocks":true},
+    {"type":"wagon","at":[3,7],"blocks":true}
+   ],
+   "path": [[3,7],[3,6],[3,5],[3,4],[3,3],[3,2],[3,1],[3,0]],
+   "beams": 6, "beamsNeeded": 2,
+   "objective": "timber"
+  },
+  {
+   "id": "the-cap", "n": 4, "name": "The Cap",
+   "terrain": [
+    ".......",
+    ".B...B.",
+    "...~...",
+    ".......",
+    "...#...",
+    ".......",
+    "B.....B",
+    ".......",
+    "......."
+   ],
+   "squad": {"fixed": ["boxer","quill"], "choose": 2, "start": [[3,7],[3,6],[2,6],[4,5]]},
+   "light": "plan",
+   "enemies": [
+    {"type":"navvy","at":[2,1]},
+    {"type":"navvy","at":[4,1]},
+    {"type":"blaster","at":[3,0]}
+   ],
+   "waves": [
+    {"round": 2, "enemies": [{"type":"chainman","at":[0,3]},{"type":"surveyor","at":[6,3]}]},
+    {"round": 3, "enemies": [{"type":"blaster","at":[5,0]},{"type":"navvy","at":[1,0]}]},
+    {"round": 4, "enemies": [{"type":"tractor","at":[3,0]}]},
+    {"round": 5, "enemies": [{"type":"chainman","at":[0,5]},{"type":"navvy","at":[6,5]}]}
+   ],
+   "marks": [
+    {"type":"leg","at":[2,3],"blocks":true},
+    {"type":"leg","at":[4,4],"blocks":true},
+    {"type":"leg","at":[2,5],"blocks":true},
+    {"type":"rope","at":[3,7]}
+   ],
+   "hauls": 10,
+   "objective": "haul"
+  },
+  {
+   "id": "black-smoke", "n": 5, "name": "Black Smoke",
+   "terrain": [
+    ".......",
+    ".......",
+    ".B...B.",
+    ".......",
+    "~..#..~",
+    ".......",
+    ".#...#.",
+    ".......",
+    "..~.~..",
+    ".B...B.",
+    ".......",
+    "..^.^..",
+    ".^^^^^."
+   ],
+   "squad": {"fixed": ["boxer"], "choose": 3, "start": [[3,8],[2,9],[4,9],[3,10]]},
+   "light": "plan",
+   "enemies": [
+    {"type":"tractor","at":[1,1]},
+    {"type":"tractor","at":[3,1]},
+    {"type":"tractor","at":[5,1]},
+    {"type":"navvy","at":[2,4]},
+    {"type":"navvy","at":[4,4]},
+    {"type":"chainman","at":[3,3]}
+   ],
+   "waves": [
+    {"round": 3, "enemies": [{"type":"tractor","at":[3,0]},{"type":"chainman","at":[1,0]}]},
+    {"round": 4, "enemies": [{"type":"clerk","at":[2,0]},{"type":"navvy","at":[4,0]}]}
+   ],
+   "marks": [
+    {"type":"machine","at":[3,11]}
+   ],
+   "bellAfterRound": 2, "machineRounds": 4, "machineGrit": 12, "machineStrain": 0,
+   "objective": "tractors"
+  },
+  {
+   "id": "company-camp", "n": 6, "name": "The Company Camp",
+   "terrain": [
+    ".B...B.",
+    ".......",
+    ".CC.CC.",
+    ".......",
+    "~..T..~",
+    ".......",
+    ".C...C.",
+    ".......",
+    "......."
+   ],
+   "squad": {"fixed": ["pockets"], "choose": 2, "without": ["boxer"], "start": [[3,8],[2,8],[4,8]]},
+   "light": "plan",
+   "enemies": [
+    {"type":"navvy","at":[2,1]},
+    {"type":"surveyor","at":[4,1]},
+    {"type":"chainman","at":[3,2]},
+    {"type":"navvy","at":[1,4]},
+    {"type":"clerk","at":[4,5]}
+   ],
+   "waves": [],
+   "alarmWave": [{"type":"navvy","at":[2,0]},{"type":"navvy","at":[4,0]}],
+   "marks": [
+    {"type":"powder","at":[1,1],"blocks":true},
+    {"type":"boiler","at":[5,1],"blocks":true},
+    {"type":"plans","at":[3,3],"blocks":true},
+    {"type":"urn","at":[5,4],"blocks":true}
+   ],
+   "lit": [[2,3],[4,3],[2,4],[3,5],[2,5],[3,1]],
+   "objective": "jobs"
+  },
+  {
+   "id": "ring-it-yourself", "n": 7, "name": "Ring It Yourself",
+   "terrain": [
+    ".......",
+    "..B.B..",
+    ".......",
+    "~.....~",
+    "..#.#..",
+    ".......",
+    ".B...B.",
+    "...~...",
+    ".......",
+    ".......",
+    "..^.^..",
+    ".......",
+    "......."
+   ],
+   "squad": {"fixed": ["quill"], "choose": 3, "without": ["boxer"], "start": [[3,7],[2,7],[2,6],[3,8]]},
+   "light": "plan",
+   "enemies": [
+    {"type":"navvy","at":[1,3]},
+    {"type":"navvy","at":[3,3]},
+    {"type":"navvy","at":[5,3]},
+    {"type":"chainman","at":[2,2]},
+    {"type":"surveyor","at":[4,2]},
+    {"type":"clerk","at":[3,1]}
+   ],
+   "waves": [
+    {"round": 2, "enemies": [{"type":"navvy","at":[2,0]},{"type":"navvy","at":[3,0]},{"type":"blaster","at":[4,0]}]},
+    {"round": 3, "enemies": [{"type":"tractor","at":[3,0]},{"type":"navvy","at":[1,0]},{"type":"surveyor","at":[5,0]}]},
+    {"round": 4, "enemies": [{"type":"chainman","at":[2,0]},{"type":"chainman","at":[4,0]},{"type":"navvy","at":[1,0]},{"type":"navvy","at":[5,0]},{"type":"tractor","at":[3,0]}]},
+    {"round": 5, "enemies": [{"type":"clerk","at":[3,0]},{"type":"navvy","at":[2,0]},{"type":"navvy","at":[4,0]},{"type":"blaster","at":[1,0]}]}
+   ],
+   "marks": [
+    {"type":"mill","at":[3,6],"blocks":true},
+    {"type":"machine","at":[3,11]}
+   ],
+   "stoneAt": [[3,5],[2,5],[4,6]],
+   "ropeFrom": 3, "tollsAfterRound": 6, "machineRounds": 4, "machineStrain": 2, "mayRemain": 3,
+   "objective": "ring"
+  },
+  {
+   "id": "the-bill", "n": 8, "name": "The Bill",
+   "terrain": [
+    "~.....~",
+    ".......",
+    ".B...B.",
+    "...~...",
+    ".#...#.",
+    ".......",
+    "..^.^..",
+    "..^^...",
+    "......."
+   ],
+   "squad": {"fixed": ["quill","tallow"], "choose": 2, "without": ["boxer"], "start": [[3,6],[3,8],[1,7],[4,7]]},
+   "light": "plan",
+   "enemies": [
+    {"type":"slate","at":[3,0]},
+    {"type":"tractor","at":[3,2]},
+    {"type":"navvy","at":[1,1]},
+    {"type":"clerk","at":[4,1]}
+   ],
+   "waves": [
+    {"round": 2, "enemies": [{"type":"tractor","at":[1,0]},{"type":"surveyor","at":[5,0]}]}
+   ],
+   "callShift": [{"type":"navvy","at":[0,2]},{"type":"chainman","at":[6,2]}],
+   "marks": [
+    {"type":"mill","at":[2,8],"blocks":true}
+   ],
+   "stoneAt": [[2,5],[4,5],[3,5]],
+   "objective": "slate"
+  }
+ ]
+}
