@@ -1,0 +1,478 @@
+{
+ "about": "Map data for campaign 1. Hexes are [col,row], row 0 at the top, odd rows shifted right, as in src/scene/hex.js. Bales, carts and troughs block movement but not shots, and shelter a unit beside them. Waves arrive at the start of the enemy turn of their round, on the listed hex or the nearest free one.",
+ "legend": {
+  ".": "open ground",
+  "#": "wall: blocks movement and shots",
+  "B": "bale",
+  "C": "cart",
+  "T": "trough",
+  "~": "rough ground: costs 2 Stride",
+  "^": "high ground",
+  "P": "pit: blocks movement but not shots, and gives no cover"
+ },
+ "missions": [
+  {
+   "id": "long-barn",
+   "n": 1,
+   "name": "The Long Barn",
+   "terrain": [
+    "##.^.##",
+    ".......",
+    ".#...#.",
+    ".......",
+    ".#...#.",
+    ".......",
+    ".#...#.",
+    ".......",
+    "##...##"
+   ],
+   "squad": {
+    "fixed": [
+     "boxer"
+    ],
+    "choose": 0,
+    "start":[[3,8]]
+   },
+   "enemies": [],
+   "waves": [],
+   "marks": [
+    {"type":"light","at":[3,6]},
+    {"type":"door","at":[3,0]}
+   ],
+   "steps": [
+    {
+     "do": "reach",
+     "at": [3,6]
+    },
+    {
+     "do": "break",
+     "enemies": [
+      {"type":"straw","at":[3,4]}
+     ]
+    },
+    {
+     "do": "break",
+     "enemies": [
+      {"type":"straw","at":[2,3]},
+      {"type":"straw","at":[4,3]}
+     ]
+    },
+    {
+     "do": "break",
+     "enemies": [
+      {"type":"tallstraw","at":[3,1]}
+     ]
+    },
+    {
+     "do": "reach",
+     "at": [3,0]
+    }
+   ]
+  },
+  {
+   "id": "falling-iron",
+   "n": 2,
+   "name": "Falling Iron",
+   "terrain": [
+    ".......",
+    ".~~.~~.",
+    ".......",
+    "~~...~~",
+    "..^^...",
+    ".......",
+    "#~...~#",
+    ".......",
+    "......."
+   ],
+   "squad": {
+    "fixed": [
+     "boxer",
+     "tallow"
+    ],
+    "choose": 0,
+    "start":[[3,8],[2,8]]
+   },
+   "enemies": [
+    {"type":"hand","at":[1,1]},
+    {"type":"hand","at":[5,1]}
+   ],
+   "waves": [
+    {
+     "round": 2,
+     "enemies": [
+      {"type":"hand","at":[4,0]}
+     ]
+    },
+    {
+     "round": 4,
+     "enemies": [
+      {"type":"hand","at":[2,0]},
+      {"type":"fowler","at":[4,0]}
+     ]
+    }
+   ],
+   "marks": [
+    {
+     "type": "graft",
+     "at": [1,5],
+     "round": 1
+    },
+    {
+     "type": "graft",
+     "at": [5,4],
+     "round": 3
+    },
+    {
+     "type": "graft",
+     "at": [3,2],
+     "round": 5
+    }
+   ],
+   "objective": "grafts"
+  },
+  {
+   "id": "tool-yard",
+   "n": 3,
+   "name": "The Tool Yard",
+   "source": "Copied from src/battle/toolyard.js in the first playable battle, which wins if the two differ.",
+   "terrain": [
+    "....^^^",
+    ".....^.",
+    ".CC....",
+    "....BB.",
+    ".~.#...",
+    "B~...~.",
+    "....TT.",
+    "..B....",
+    "......."
+   ],
+   "squad": {
+    "fixed": [
+     "boxer",
+     "tallow",
+     "nettle",
+     "quill"
+    ],
+    "choose": 0,
+    "start":[[3,6],[3,8],[1,7],[4,7]]
+   },
+   "enemies": [
+    {"type":"hand","at":[1,1]},
+    {"type":"hand","at":[4,2]},
+    {"type":"hand","at":[6,2]},
+    {"type":"gateman","at":[3,1]},
+    {"type":"fowler","at":[5,1]},
+    {"type":"foreman","at":[3,0]}
+   ],
+   "waves": [],
+   "marks": [],
+   "objective": "rout"
+  },
+  {
+   "id": "market-wagon",
+   "n": 4,
+   "name": "Market Wagon",
+   "terrain": [
+    "##...##",
+    "#~...~#",
+    ".B...B.",
+    ".~...~.",
+    "#^...^#",
+    ".~...~.",
+    ".B...B.",
+    "#~...~#",
+    "##...##"
+   ],
+   "squad": {
+    "fixed": [
+     "boxer"
+    ],
+    "choose": 2,
+    "joins": {
+     "hero": "pockets",
+     "round": 2,
+     "at": "beside the wagon"
+    },
+    "start":[[3,6],[2,6],[4,6]]
+   },
+   "enemies": [
+    {"type":"hand","at":[2,1]},
+    {"type":"hand","at":[4,1]},
+    {"type":"gateman","at":[3,2]},
+    {"type":"fowler","at":[2,0]}
+   ],
+   "waves": [
+    {
+     "round": 3,
+     "enemies": [
+      {"type":"hand","at":[2,0]},
+      {"type":"hand","at":[4,0]}
+     ]
+    },
+    {
+     "round": 5,
+     "enemies": [
+      {"type":"gateman","at":[4,0]},
+      {"type":"hand","at":[2,0]}
+     ]
+    }
+   ],
+   "marks": [
+    {"type":"wagon","at":[3,0]},
+    {"type":"pony","at":[3,1]}
+   ],
+   "path":[[3,0],[3,1],[3,2],[3,3],[3,4],[3,5],[3,6],[3,7],[3,8]],
+   "pins": 8,
+   "objective": "wagon"
+  },
+  {
+   "id": "gatehouse",
+   "n": 5,
+   "name": "The Gatehouse",
+   "terrain": [
+    ".......",
+    ".B...B.",
+    ".......",
+    "..~.~..",
+    "#^.C.^#",
+    ".......",
+    ".B...B.",
+    "..#.#..",
+    "......."
+   ],
+   "squad": {
+    "fixed": [],
+    "choose": 3,
+    "joins": {
+     "hero": "clarion",
+     "round": 2,
+     "at": [5,4]
+    },
+    "start":[[2,5],[3,5],[4,5]]
+   },
+   "enemies": [
+    {"type":"hand","at":[2,1]},
+    {"type":"hand","at":[3,1]},
+    {"type":"hand","at":[4,1]},
+    {"type":"gateman","at":[3,2]}
+   ],
+   "waves": [
+    {
+     "round": 2,
+     "enemies": [
+      {"type":"hand","at":[1,0]},
+      {"type":"hand","at":[5,0]},
+      {"type":"fowler","at":[3,0]}
+     ]
+    },
+    {
+     "round": 4,
+     "enemies": [
+      {"type":"hand","at":[2,0]},
+      {"type":"hand","at":[5,0]},
+      {"type":"foreman","at":[3,0]},
+      {"type":"gateman","at":[4,0]}
+     ]
+    },
+    {
+     "round": 6,
+     "enemies": [
+      {"type":"hand","at":[2,0]},
+      {"type":"hand","at":[3,0]},
+      {"type":"hand","at":[4,0]}
+     ]
+    }
+   ],
+   "marks": [
+    {"type":"winch","at":[3,8]}
+   ],
+   "holdRounds": 7,
+   "objective": "hold"
+  },
+  {
+   "id": "threshing-floor",
+   "n": 6,
+   "name": "Under the Threshing Floor",
+   "terrain": [
+    "##...##",
+    ".......",
+    ".B...B.",
+    ".......",
+    "...P...",
+    ".......",
+    ".B...B.",
+    ".......",
+    "##...##"
+   ],
+   "squad": {
+    "fixed": [
+     "boxer"
+    ],
+    "choose": 2,
+    "joins": {
+     "hero": "marrow",
+     "round": 2,
+     "at": [1,4]
+    },
+    "start":[[2,4],[4,4],[3,5]]
+   },
+   "enemies": [
+    {"type":"hand","at":[2,0]},
+    {"type":"hand","at":[4,0]},
+    {"type":"hand","at":[2,8]},
+    {"type":"hand","at":[4,8]}
+   ],
+   "waves": [
+    {
+     "round": 2,
+     "enemies": [
+      {"type":"gateman","at":[3,8]},
+      {"type":"fowler","at":[3,0]}
+     ]
+    },
+    {
+     "round": 4,
+     "enemies": [
+      {"type":"hand","at":[2,0]},
+      {"type":"hand","at":[4,0]},
+      {"type":"foreman","at":[3,0]}
+     ]
+    },
+    {
+     "round": 5,
+     "enemies": [
+      {"type":"gateman","at":[2,8]},
+      {"type":"hand","at":[3,8]},
+      {"type":"hand","at":[4,8]}
+     ]
+    },
+    {
+     "round": 7,
+     "enemies": [
+      {"type":"hand","at":[2,0]},
+      {"type":"hand","at":[4,8]},
+      {"type":"fowler","at":[4,0]}
+     ]
+    }
+   ],
+   "marks": [
+    {"type":"dig","at":[3,4]},
+    {"type":"treadwheel","at":[0,4]}
+   ],
+   "digs": 12,
+   "objective": "dig"
+  },
+  {
+   "id": "the-bell",
+   "n": 7,
+   "name": "The Bell",
+   "terrain": [
+    ".......",
+    ".B...B.",
+    ".......",
+    "..#.#..",
+    ".......",
+    "~.....~",
+    ".B.^.B.",
+    ".......",
+    "..~.~..",
+    ".......",
+    ".......",
+    ".......",
+    "......."
+   ],
+   "squad": {
+    "fixed": [
+     "boxer"
+    ],
+    "choose": 3,
+    "start":[[3,8],[2,9],[4,9],[3,10]]
+   },
+   "enemies": [
+    {"type":"hand","at":[1,3]},
+    {"type":"hand","at":[3,3]},
+    {"type":"hand","at":[5,3]},
+    {"type":"hand","at":[2,4]},
+    {"type":"gateman","at":[3,4]},
+    {"type":"gateman","at":[4,4]},
+    {"type":"fowler","at":[1,2]},
+    {"type":"fowler","at":[5,2]},
+    {"type":"foreman","at":[3,2]}
+   ],
+   "waves": [
+    {
+     "round": 3,
+     "enemies": [
+      {"type":"hand","at":[1,0]},
+      {"type":"hand","at":[3,0]},
+      {"type":"hand","at":[5,0]},
+      {"type":"gateman","at":[2,0]}
+     ]
+    },
+    {
+     "round": 4,
+     "enemies": [
+      {"type":"hand","at":[2,0]},
+      {"type":"hand","at":[4,0]},
+      {"type":"fowler","at":[3,0]}
+     ]
+    },
+    {
+     "round": 5,
+     "enemies": [
+      {"type":"hand","at":[2,0]},
+      {"type":"gateman","at":[3,0]},
+      {"type":"foreman","at":[4,0]}
+     ]
+    }
+   ],
+   "marks": [
+    {"type":"machine","at":[3,11]}
+   ],
+   "bellAfterRound": 3,
+   "machineRounds": 4,
+   "mayRemain": 3,
+   "objective": "bell"
+  },
+  {
+   "id": "the-deed",
+   "n": 8,
+   "name": "The Deed",
+   "terrain": [
+    "##.^.##",
+    "#.^^^.#",
+    ".......",
+    ".#B.B#.",
+    ".......",
+    "~.....~",
+    ".#B.B#.",
+    ".......",
+    "......."
+   ],
+   "squad": {
+    "fixed": [
+     "tallow"
+    ],
+    "choose": 3,
+    "without": [
+     "boxer"
+    ],
+    "start":[[2,7],[3,7],[4,7],[3,8]]
+   },
+   "enemies": [
+    {"type":"thrale","at":[3,1]},
+    {"type":"gateman","at":[3,3]},
+    {"type":"fowler","at":[4,2]}
+   ],
+   "waves": [],
+   "marks": [
+    {"type":"door","at":[3,0]}
+   ],
+   "callHands": [
+    [1,1],
+    [5,1]
+   ],
+   "objective": "thrale"
+  }
+ ]
+}
