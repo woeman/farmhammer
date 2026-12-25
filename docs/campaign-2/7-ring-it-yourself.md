@@ -58,18 +58,30 @@ If the player never uses it, Quill opens it in the scene after the battle. **The
 
 ## Scene 1: before the battle
 
-*Snow. Quill is on the mill steps, tightening something. Lanterns are coming out of the trees below, more than anyone can count.*
+An acted scene, in `src/missions/intros-2.js`. The mill is behind them, lit. When Nettle asks about Boxer they all turn towards the barn.
 
-- **Pockets:** Their powder's damp, their boilers wobble, and they've had no tea for a week.
+*The longest night. Lanterns are coming out of the trees.*
+
+- **Clarion:** I got to two hundred. Then I ran out of numbers.
+- **Pockets:** Good news! Their powder's damp, their boilers wobble, and they've had no tea for a week.
 - **Clarion:** So they're weaker?
 - **Pockets:** So they're FURIOUS.
-- **Nettle:** Do we wake him?
+- **Nettle:** What did you do to that urn?
+- **Pockets:** *(quietly)* Soap.
+- **Tallow:** A week of it?
+- **Pockets:** They're very loyal to that urn.
+- **Nettle:** *(quietly)* Do we wake him?
 
-*They all look back at the barn. Through the door they can see Boxer, asleep, with a hen on him.*
+*They all look back at the barn. Boxer is asleep in the doorway, with a hen on him.*
 
-- **Tallow:** Not yet. Every minute he sleeps is a minute he keeps.
+- **Tallow:** *(quietly)* Not yet. Every minute he sleeps is a minute he keeps.
+- **Clarion:** *(whispering)* Whose hen is it?
+- **Pockets:** *(whispering)* Nobody's asked her.
 - **Quill:** I ran the bell rope up here. We decide this time. Not that thing.
-- **Tallow:** Then we hold. As long as we can. And then a bit longer.
+- **Nettle:** And who gets to pull it?
+- **Quill:** *(quietly)* Whoever can bear to.
+- **Tallow:** Then we hold. As long as we can.
+- **Tallow:** And then a bit longer.
 
 ## In the battle
 

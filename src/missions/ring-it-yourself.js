@@ -4,6 +4,7 @@ import { around, cellAt, distance } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { active, sheet } from '../battle/units.js';
 import { rollOn } from './black-smoke.js';
+import { RING_INTRO } from './intros-2.js';
 
 const terrain = readPlan(`
   . . . . . . .
@@ -97,17 +98,7 @@ export const RING_IT_YOURSELF = {
       ['When the fire goes out,', '4 men or fewer may be left on the hill.'],
     ],
     cast: ['quill', 'tallow', 'nettle', 'pockets', 'clarion'], castAfter: ['quill', 'tallow', 'boxer', 'gilt', 'hasp'],
-    before: [
-      'Snow, on the longest night. Quill is on the mill steps, tightening something. Lanterns are coming out of the trees below, more than anyone can count.',
-      ['Pockets', 'Their powder\'s damp, their boilers wobble, and they\'ve had no tea for a week.'],
-      ['Clarion', 'So they\'re weaker?'],
-      ['Pockets', 'So they\'re FURIOUS.'],
-      ['Nettle', 'Do we wake him?'],
-      'They all look back at the barn. Through the door they can see Boxer, asleep, with a hen on him.',
-      ['Tallow', 'Not yet. Every minute he sleeps is a minute he keeps.'],
-      ['Quill', 'I ran the bell rope up here. We decide this time. Not that thing.'],
-      ['Tallow', 'Then we hold. As long as we can. And then a bit longer.'],
-    ],
+    before: RING_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Director Slate', 'Good evening! We\'ve come about the hill!'] },
       { on: (e) => e.type === 'crack' && e.prop.startsWith('mill'), say: ['Quill', 'Every one of those is a week\'s work! Get AWAY from her!'] },

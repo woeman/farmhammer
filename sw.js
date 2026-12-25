@@ -1,5 +1,5 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-const CACHE = 'farmhammer-v31';
+const CACHE = 'farmhammer-v32';
 const SHELL = [
   './',
   'src/battle/ai.js',
@@ -69,6 +69,10 @@ const SHELL = [
   'src/scene/films/graft.js',
   'src/scene/places/home.js',
   'src/scene/places/thefall.js',
+  'src/ui/voice-list.js',
+  'src/ui/taunter.js',
+  'src/missions/taunts.js',
+  'src/scene/gestures.js',
   'src/ui/hud.js',
   'src/ui/lesson.css',
   'src/ui/machine.css',
@@ -114,6 +118,7 @@ const SHELL = [
   'src/missions/falling-iron.js',
   'src/missions/gatehouse.js',
   'src/missions/intros-1.js',
+  'src/missions/intros-2.js',
   'src/missions/long-barn.js',
   'src/missions/market-wagon.js',
   'src/missions/the-deed.js',
@@ -212,6 +217,15 @@ const SHELL = [
   'assets/audio/victory.mp3',
   'assets/audio/defeat.mp3',
   'assets/audio/walk.mp3',
+  'assets/audio/voices/yorkshire.mp3',
+  'assets/audio/voices/dales.mp3',
+  'assets/audio/voices/cornish.mp3',
+  'assets/audio/voices/scouse.mp3',
+  'assets/audio/voices/geordie.mp3',
+  'assets/audio/voices/cockney.mp3',
+  'assets/audio/voices/scots.mp3',
+  'assets/audio/voices/welsh.mp3',
+  'assets/audio/voices/brummie.mp3',
   'manifest.webmanifest',
   'assets/icons/iron-180.png',
   'assets/icons/iron-192.png',

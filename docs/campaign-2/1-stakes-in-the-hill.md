@@ -30,18 +30,46 @@
 
 ## Scene 1: before the battle
 
-*The long barn, late. Half the lamps are out. Quill's graft arm ticks and stops. She taps it and it starts again.*
+An acted scene, in `src/missions/intros-2.js`. Two places. In the barn, everyone sits in the dark to save light, and walks into each other. On the hill, a very polite Surveyor is already at work.
 
-- **Quill:** That's the fourth time tonight. Everyone's is doing it. We are running down.
-- **Tallow:** We've been saving. We've been sitting in the dark, saving.
-- **Quill:** Saving doesn't make any more of it. I have checked.
+*The long barn, three weeks on. Half the lamps are out.*
+
+- **Nettle:** *(whispering)* Who's that?
+- **Tallow:** It's me, Nettle.
+- **Nettle:** *(whispering)* Who's that breathing?
+- **Boxer:** *(quietly)* Sorry.
+- **Tallow:** We're saving it. We sit in the dark, and we save.
+- **Nettle:** I've been saving since Tuesday. I've saved my shin into every bucket we own.
+- **Quill:** My arm has stopped four times tonight. I tap it, and it starts.
+- **Nettle:** What if you tap it and it doesn't?
+- **Quill:** *(quietly)* I have been tapping harder.
+- **Quill:** Saving doesn't make any more of it. I have checked. We are running down.
 - **Boxer:** The lantern was brighter up the hill. When I walked it round.
 - **Quill:** Brighter by how much?
 - **Boxer:** I could see my feet.
+- **Quill:** You can't see them now?
+- **Boxer:** *(quietly)* I've been guessing.
+- **Nettle:** *(shouting)* That was my TAIL!
+- **Boxer:** *(quietly)* I guessed wrong.
+- **Quill:** Boots. Everyone. We are going up that hill.
 
-*Quill is already putting her boots on. On the hilltop the skull burns twice as bright. There are also some men there.*
+*The top of the hill, before dawn.*
 
-- **Surveyor:** Oh! Good morning. Would you mind awfully not standing on the line?
+- **Quill:** *(quietly)* It's twice as bright. The light comes down here. It must do it every night.
+- **Tallow:** *(quietly)* Three weeks in the dark. And it was up here, with nobody to catch it.
+- **Quill:** I could build something to catch it. Something tall, with arms, that goes–
+- **Surveyor:** I say! Would you mind awfully not standing on the line?
+- **Nettle:** What line?
+- **Surveyor:** It's under your left hoof. No, my fault entirely. It's a new line.
+- **Nettle:** Whose is it?
+- **Surveyor:** The Company's. So is the hill, by breakfast. I am sorry. Is that your scarf? Lovely scarf.
+- **Nettle:** *(whispering)* I don't know how to fight this one.
+- **Tallow:** *(whispering)* Same as the others, love. But say excuse me.
+- **Surveyor:** Six stakes, you see. When the sun can see all six, it's ours. It's terribly clever.
+- **Quill:** And if there were five?
+- **Surveyor:** Oh, then we'd have to start all over ag– oh dear.
+- **Nettle:** Excuse me.
+- **Quill:** All six, before sunrise. I need this hill. I've just thought of something enormous.
 
 ## In the battle
 

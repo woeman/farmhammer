@@ -14,6 +14,7 @@ import { createBlows, weigh } from './blows.js';
 import { createCamerawork } from './camerawork.js';
 import { createEffects } from './effects.js';
 import { createFilms } from './films/index.js';
+import { createGestures } from './gestures.js';
 import { createFeats } from './feats.js';
 import { Plough } from './plough.js';
 import { createProps } from './props.js';
@@ -95,6 +96,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   const engine = { choked: false, strain: 0, cold: false }; // How the machine feels, for its glow.
   const actors = new Map();
   const acting = createActing({ actors, scene, kit, effects, tween });
+  const gestures = createGestures({ actors, tween, calm });
   const skull = makeLantern(kit);
   let lamp = null, lantern = skull; // Whichever of the two this battle has.
   const barricades = new Map();
@@ -175,6 +177,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     acting.leave();
     films.clear();
     held = false;
+    gestures.clear();
     effects.clear();
     feats.clear();
     cam.clear();
@@ -961,6 +964,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   /** Plays one event. Resolves when the next one may start. */
   async function play(event, state) {
     look.setMood(state);
+    for (const id of [event.unit, event.target, ...event.units ?? []]) gestures.stop(id);
     if (event.unit) follow(find(state, event.unit).cell);
     await plays[event.type]?.(event, state);
   }
@@ -1202,7 +1206,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     /** Whoever is talking gives a small hop. */
     speak: (id) => actors.get(id)?.bounce(0.14), mark, keep,
     look: lookThrough,
-    acting, jar,
+    acting, jar, gesture: gestures.make,
     get calm() { return calm.matches; },
     /** Where a point in the scene is on the screen. */
     screen: (x, y, z) => toScreen(new Vector3(x, y, z)),

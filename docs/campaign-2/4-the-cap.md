@@ -33,15 +33,31 @@
 
 ## Scene 1: before the battle
 
-*The cap creaks overhead. Boxer has the rope round his shoulders and his hooves dug in. He looks almost happy.*
+An acted scene, in `src/missions/intros-2.js`. Boxer has the rope over his shoulder all the way through. Hasp is suddenly beside Quill, and nobody saw him come.
+
+*A windy night on the hill. The mill has no hat yet.*
 
 - **Quill:** Ten good pulls, and it's on. Is it too heavy?
 - **Boxer:** No. It's nice. I know what it's for.
-- **Quill:** You know what everything's for. It's the best thing about you.
-- **Tallow:** Lanterns on the slope! They've come up in the DARK, the weasels!
-- **Hasp:** *(politely, from nowhere)* Ferrets, madam. Weasels are a different family.
-- **Quill:** Boxer, let it down, we'll have to...
-- **Boxer:** If I let it down, it'll break. You go. I'll be here.
+- **Nettle:** What if your nose itches?
+- **Boxer:** It didn't.
+- **Boxer:** *(quietly)* It does now.
+- **Tallow:** Nettle.
+- **Quill:** *(quietly)* I drew this in the dirt with one toe, Boxer. And you just picked it up.
+- **Quill:** *(quietly)* You always know what things are for. It's the best thing about you.
+- **Boxer:** *(quietly)* I thought it was my height.
+- **Tallow:** Lanterns on the slope! They've come up in the dark, the sneaking little weasels–
+- **Hasp:** Ferrets, madam. Weasels are a different family.
+- **Nettle:** How long have you been there?
+- **Hasp:** Since the nose, sir.
+- **Nettle:** I'm a she.
+- **Hasp:** Eleven men, madam. A box marked Danger. I believe they mean to cut the mill's legs off.
+- **Quill:** Its legs! Boxer, let it down! We'll have to...
+- **Boxer:** If I let it down, it'll break.
+- **Boxer:** *(quietly)* You go. I'll be here.
+- **Tallow:** He can't move, so nobody gets near him. And mind those legs.
+- **Boxer:** Nettle? It's the left side.
+- **Nettle:** After, Boxer!
 
 ## In the battle
 
