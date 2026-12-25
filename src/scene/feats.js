@@ -74,6 +74,7 @@ export function createFeats({ scene, tween, effects, cam, blows, actors, calm, h
     const one = new Sprite(new SpriteMaterial({ map: sign(hero), color: bright('#fff', 1.9), transparent: true, depthWrite: false, blending: AdditiveBlending }));
     return brief(one, ms, (t) => {
       const { x, y, z } = actor.root.position;
+      one.visible = actor.root.visible;
       one.position.set(x, y + actor.lean.position.y + actor.height * 0.78, z - 0.55);
       one.scale.setScalar(actor.height * 1.25 * (0.4 + 0.6 * out(Math.min(1, t * 5))));
       one.material.rotation = spin * t * -0.9;
@@ -89,7 +90,7 @@ export function createFeats({ scene, tween, effects, cam, blows, actors, calm, h
   }
   /** Lancet windows rising in a ring round somebody. */
   function wall({ x, z }, y, far, count, ms) {
-    const { hue, glass } = SIGILS.boxer, one = new InstancedMesh(pane, glowing(kept('lancet', () => lancet(hue, glass)), bright('#fff', 1.25)), count), dummy = new Object3D();
+    const { hue, glass } = SIGILS.boxer, one = new InstancedMesh(pane, glowing(kept('lancet', () => lancet(hue, glass)), bright('#fff', 1.7)), count), dummy = new Object3D();
     one.frustumCulled = false;
     return brief(one, ms, (t) => {
       for (let i = 0; i < count; i++) {
@@ -171,6 +172,7 @@ export function createFeats({ scene, tween, effects, cam, blows, actors, calm, h
     /* Boxer */
     async brace({ units }) {
       const { x, y, z } = place('boxer'), wide = now?.temper === 'barn';
+      cam.shot({ x, z, y: 1.1, see: wide ? 12 : 8.6, tilt: 60, turn: x > 0 ? -12 : 12 }, { into: 260, hold: 700, out: 520 });
       wall({ x, z }, y, wide ? 4.1 : 2.45, wide ? 16 : 9, 1500);
       effects.ring(x, y + 0.06, z, wide ? 4.6 : 2.8, 520, SIGILS.boxer.hue);
       for (const id of units) { const p = place(id); if (id !== 'boxer') seal('boxer', p, p.y, 0.85, 1200, 1.2); effects.motes(p.x, p.y, p.z, 10); if (now?.temper === 'push') effects.sparks(p.x, p.y + 1, p.z, 10); }
@@ -190,7 +192,7 @@ export function createFeats({ scene, tween, effects, cam, blows, actors, calm, h
     async heal(event, state) {
       if (now?.id === 'warm') {
         const from = lantern(), hue = SIGILS.tallow.hue, p = place(event.unit);
-        if (now.first === undefined) { now.first = event.unit; if (event.unit !== now.unit) await thread(from, chest(event.unit), hue); }
+        if (now.first === undefined) { now.first = event.unit; if (event.unit !== now.unit) cam.shot({ x: (from.x + p.x) / 2, z: (from.z + p.z) / 2, y: 1.2, see: 8, tilt: 58, turn: p.x > 0 ? -12 : 12 }, { into: 260, hold: 900, out: 480 }), await thread(from, chest(event.unit), hue); }
         shaft(p.x, p.y, p.z, { color: hue, wide: 1.8, high: 9, ms: 1000 });
         seal('tallow', p, p.y, 1.15, 1200);
       }
@@ -235,6 +237,7 @@ export function createFeats({ scene, tween, effects, cam, blows, actors, calm, h
     async leap({ unit, path }) {
       const actor = actors.get(unit), from = actor.root.position.clone(), { x, z } = spot(path.at(-1)), y = floorAt(path.at(-1)), high = 1.6 + from.distanceTo(new Vector3(x, y, z)) * 0.2;
       hear('whoosh', { rate: 0.7 });
+      cam.shot(() => ({ x: actor.root.position.x, z: actor.root.position.z, y: 1.4, see: 9, tilt: 58 }), { into: 200, hold: 420, out: 460 });
       effects.smoke(from.x, 0.3, from.z, 8, 1.2);
       await tween(560, (t) => {
         actor.root.position.set(from.x + (x - from.x) * t, from.y + (y - from.y) * t + arc(t) * high, from.z + (z - from.z) * t);
@@ -253,6 +256,7 @@ export function createFeats({ scene, tween, effects, cam, blows, actors, calm, h
       if (!event.by) return usual.build(event, state);
       const { x, z } = spot(event.cell), y = floorAt(event.cell), from = chest(event.by), { hue } = SIGILS.quill, actor = actors.get(event.by);
       seal('quill', { x, z }, y, 1.05, 1300);
+      cam.shot({ x, z, y: 0.9, see: 7.4, tilt: 57, turn: x > 0 ? -14 : 14 }, { into: 240, hold: 620, out: 480 });
       await usual.build(event, state);
       cam.knock(0.8);
       effects.crack(x, y + 0.02, z, 1, hue);

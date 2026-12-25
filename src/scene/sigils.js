@@ -47,12 +47,12 @@ export function drawSigil(ctx, hero, x, y, radius, { light = false } = {}) {
   ctx.lineJoin = 'round';
   const ring = (r, w) => { ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.lineWidth = w; ctx.stroke(); };
   if (!light) { ctx.beginPath(); ctx.arc(0, 0, 0.97, 0, TAU); ctx.fillStyle = '#0b0709'; ctx.fill(); }
-  else { const fog = ctx.createRadialGradient(0, 0, 0.2, 0, 0, 1); fog.addColorStop(0, `${hue}00`); fog.addColorStop(0.8, `${hue}40`); fog.addColorStop(1, `${hue}00`); ctx.fillStyle = fog; ctx.fillRect(-1, -1, 2, 2); }
+  else { const fog = ctx.createRadialGradient(0, 0, 0.2, 0, 0, 1); fog.addColorStop(0, `${hue}00`); fog.addColorStop(0.8, `${hue}16`); fog.addColorStop(1, `${hue}00`); ctx.fillStyle = fog; ctx.fillRect(-1, -1, 2, 2); }
   ctx.strokeStyle = line;
   for (let i = 0; i < petals; i++) {
     const a = i * step - Math.PI / 2;
     ctx.beginPath(); petal(ctx, 0.44, 0.86, a, step * 0.42);
-    if (light) { ctx.fillStyle = `${hue}2e`; ctx.fill(); ctx.lineWidth = 0.022; ctx.stroke(); }
+    if (light) { ctx.fillStyle = `${hue}12`; ctx.fill(); ctx.lineWidth = 0.026; ctx.stroke(); }
     else { const g = ctx.createRadialGradient(0, 0, 0.35, 0, 0, 0.9); g.addColorStop(0, hue); g.addColorStop(0.45, glass[i % 2]); g.addColorStop(1, glass[(i + 1) % 2]); ctx.fillStyle = g; ctx.fill(); }
     // A small round light between each pair of petals.
     const [dx, dy] = at(0.79, a + step / 2), r = Math.min(0.075, step * 0.13);

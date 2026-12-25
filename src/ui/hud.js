@@ -52,7 +52,7 @@ export function createHud() {
       loss.style.width = `${(100 * Math.abs(hp - after)) / most}%`;
       label.textContent = note;
       if (named(unit)) node.dataset.name = sheet(unit).name.split(' ').at(-1); else delete node.dataset.name;
-      badge.textContent = [marked && 'Marked', hitched && (hitched === 'slow' ? 'Slowed' : 'Chained'), doubt && 'Doubting', unit.stuck && 'Stuck', unit.fumbles && 'One hand'].filter(Boolean).join(' ');
+      badge.textContent = [marked && 'Marked', hitched && (hitched === 'slow' ? 'Slowed' : 'Chained'), doubt && 'Doubting', unit.stuck && 'Stuck', unit.fumbles && 'One-handed'].filter(Boolean).join(' ');
       node.classList.toggle('braced', unit.braced);
     },
     hideTag(id) { const tag = tags.get(id); if (tag) tag.node.hidden = true; },

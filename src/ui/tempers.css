@@ -34,6 +34,8 @@
 #feat::before, #feat::after { content: ""; position: absolute; left: 12%; right: 12%; height: 1px; background: linear-gradient(90deg, #0000, #ffb04a, #0000); }
 #feat::before { top: 8px; } #feat::after { bottom: 8px; }
 [data-screen=battle] #feat { display: block; }
+/* Whoever is talking waits for it. */
+#feat.on ~ #speech { opacity: 0; }
 #feat.on { opacity: 1; transition: opacity 0.08s; }
 #feat b { display: block; font: 700 clamp(42px, 13vw, 66px)/0.95 "Grenze Gotisch", Georgia, serif; color: #fff0c4; text-shadow: 0 0 18px #ff6a1e, 0 0 4px #000; }
 #feat.on b { animation: strike 0.3s cubic-bezier(0.2, 1.4, 0.5, 1); }
