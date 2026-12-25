@@ -104,6 +104,16 @@ The look is realistic 3D at night. Boxer, the shed, the skull and the war machin
 
 The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
 
+### Places in close detail
+
+The Tool Yard is the first battlefield drawn this way, and the others can follow. Its file is `src/scene/places/toolyard.js`, and it uses:
+
+- `src/scene/ground.js`: one floor with cobbles, a worn slab for each hex, mud, puddles that show the sky and the fires, and window light thrown across it. The place says where shade, water and mud lie.
+- `src/scene/weather.js`: rain, mist, fire, embers, shafts of light and halos. Each is one thing to draw.
+- `src/scene/plants.js`: grass, ivy and fallen leaves.
+- `air.clouds`, `air.rift` and `air.finish` in `src/render/lit.js`: the sky, and the contrast and colour of the whole picture. A place that sets none of them looks as it always did.
+- `assets/surfaces/`: pictures of cobbles, mud and rough stone, made from noise by `tools/make-surfaces.mjs`.
+
 ## Speed on phones
 
 - **Heavy models are thinned.** `tools/thin-models.mjs` took Boxer, the war machine, the skull and the tractor down by a tenth to a half, with no difference to see on a phone.
