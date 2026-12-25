@@ -12,7 +12,7 @@ export const CAMPAIGN = {
     {
       id: 'long-barn', name: 'The Long Barn', when: 'First night, in a dream', pin: [33, 90.4], built: true,
       about: 'Old Major has one story left. Boxer, who is no good at imagining things, walks straight into it.',
-      squad: 'Boxer', goal: 'Walk to the light', extra: 'Go back to where Boxer began before you leave',
+      squad: 'Boxer, and a friend later', goal: 'Walk to the light', extra: 'Go back to where Boxer began before you leave',
       extraMet: ({ goal }) => goal.lookedBack,
     },
     {
