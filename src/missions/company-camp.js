@@ -72,7 +72,10 @@ export const COMPANY_CAMP = {
         : state.round === 1 ? 'Stand next to a job to do it. You can cross the striped lamplight, but don\'t end your turn in it.'
           : 'If you hit a man and he doesn\'t run, he will shout.'),
     signs: (state) => [
-      ...Object.entries(JOBS).map(([id, { cell, sign }]) => ({ id, kind: id, cell, done: state.goal.done.includes(id), text: state.goal.done.includes(id) ? '' : sign })),
+      ...Object.entries(JOBS).map(([id, { cell, sign }]) => {
+        const done = state.goal.done.includes(id);
+        return { id, kind: done ? `${id}-done` : id, cell, text: done ? '' : sign };
+      }),
       ...(state.goal.alarm ? [] : LAMPLIGHT.map((cell) => ({ id: `lamp${cell}`, kind: 'lamplight', cell }))),
     ],
   },

@@ -19,7 +19,7 @@ const terrain = readPlan(`
   . . ^ . ^ . .
   . . . . . . .
   . . . . . . .`);
-const MILL = cellAt(3, 6), STONES = [[3, 5], [2, 5], [4, 6]], SOUND = 4;
+const MILL = cellAt(3, 6), STONES = [[3, 5], [2, 5], [4, 6]], SOUND = 5;
 /** Who turns up if the squad clears the hill before anyone has rung. */
 const LAST = [['chainman', 3, 0], ['navvy', 2, 0], ['navvy', 4, 0]];
 const SLUICE = { boxer: 6, heroes: 4, humans: 2 };
@@ -34,12 +34,12 @@ export const RING_IT_YOURSELF = {
   ],
   waves: [
     { round: 2, units: [['navvy', 2, 0], ['navvy', 3, 0], ['navvy', 6, 0], ['blaster', 4, 0]] },
-    { round: 3, units: [['tractor', 3, 0], ['navvy', 1, 0], ['navvy', 0, 2], ['surveyor', 5, 0]] },
-    { round: 4, units: [['chainman', 2, 0], ['chainman', 4, 0], ['navvy', 1, 0], ['navvy', 5, 0], ['tractor', 3, 0]] },
-    { round: 5, units: [['clerk', 3, 0], ['navvy', 2, 0], ['navvy', 4, 0], ['blaster', 1, 0]] },
+    { round: 3, units: [['tractor', 3, 0], ['navvy', 1, 0], ['surveyor', 5, 0]] },
+    { round: 4, units: [['chainman', 2, 0], ['navvy', 1, 0], ['navvy', 5, 0], ['tractor', 3, 0]] },
+    { round: 5, units: [['clerk', 3, 0], ['navvy', 2, 0], ['navvy', 4, 0]] },
   ],
   props: ({ stone, beams }) => [['mill', 3, 6, SOUND + Math.floor(beams / 2)], ...STONES.slice(0, stone).map((at) => ['stone', ...at])],
-  bell: ({ plan }) => ({ round: 6, rope: 3, rest: 2, at: [3, 11], fire: 4, strain: plan === 'store' ? 0 : 2, ease: plan !== 'store', mayRemain: 3 }),
+  bell: ({ plan }) => ({ round: 6, rope: 3, rest: 2, at: [3, 11], fire: 4, strain: plan === 'store' ? 0 : 2, ease: plan !== 'store', mayRemain: 4 }),
   light: { plan: true, lamps: true },
   worn: { boxer: { hp: 12 } },
   squad: { fixed: ['quill'], choose: 3, from: ['tallow', 'nettle', 'pockets', 'clarion', 'marrow'], suggest: ['tallow', 'nettle', 'marrow'], note: 'Boxer is asleep.', places: [[3, 7], [2, 7], [2, 6], [3, 8]] },
@@ -84,7 +84,7 @@ export const RING_IT_YOURSELF = {
     urgent: (state) => millOf(state).hp <= 2,
     hint: (state) => (state.machine ? null : state.round === 1 ? 'Keep them off the mill. Any man next to it can break something.'
       : state.round < 3 ? 'Blue rings show where more will come.' : null),
-    signs: ({ goal }) => (goal.sluice ? [{ id: 'crack', kind: 'crack', cell: MILL }] : []),
+    signs: (state) => [{ id: 'mill', kind: 'mill', cell: MILL, text: `Mill ${millOf(state).hp}` }],
   },
 
   words: {
@@ -94,7 +94,7 @@ export const RING_IT_YOURSELF = {
       ['The bell rope is yours.', 'From round 3 you can ring for Boxer, before anyone moves. The longer he sleeps, the stronger he is.'],
       ['If nobody rings,', 'the bell tolls after round 6, or when the squad or the mill would fall.'],
       ['The sluice', 'works once. With the machine up, Quill can open it from next to the mill: no Strain, and strength for everyone.'],
-      ['When the fire goes out,', '3 men or fewer may be left on the hill.'],
+      ['When the fire goes out,', '4 men or fewer may be left on the hill.'],
     ],
     cast: ['quill', 'tallow', 'nettle', 'pockets'], castAfter: ['quill', 'tallow', 'boxer', 'gilt'],
     before: [
@@ -151,7 +151,7 @@ export const RING_IT_YOURSELF = {
       '': ['Back to the barn', 'The squad is carried down in the snow. The mill is still up there, and so is the night.'],
       mill: ['The mill comes down', 'Nobody was under it. Keep the tractors off it, and don\'t let a charge burn beside it.'],
       boxer: ['Boxer lets go', 'He gave what he had, and he hadn\'t slept long. Let him rest longer, or open the sluice.'],
-      fire: ['The fire goes out', 'Too many were still on the hill when the furnace went cold. No more than 3 can be left.'],
+      fire: ['The fire goes out', 'Too many were still on the hill when the furnace went cold. No more than 4 can be left.'],
     },
   },
 };

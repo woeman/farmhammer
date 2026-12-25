@@ -77,9 +77,10 @@ function tile(pile, kind, cell, look) {
     for (let i = 0; i < 9; i++) { const a = between(0, 6.3), r = between(0.2, 0.8); tuft(x + Math.cos(a) * r, z + Math.sin(a) * r, 0.5, look.dry[i % 2]); }
     for (let i = 0; i < 5; i++) { const a = between(0, 6.3); pile.add('stone', new IcosahedronGeometry(between(0.1, 0.2), 0), '#8b8a84', { at: [x + Math.cos(a) * 0.5, 0.16, z + Math.sin(a) * 0.5], turn: [a, i, 0] }); }
   }
-  if (kind === 'bale') pile.put('hay', x, FLOOR, z, between(-0.3, 0.3));
+  if (kind === 'bale') { pile.put('hay', x, FLOOR, z, between(-0.3, 0.3)); if (look.cap) pile.add('soft', new CylinderGeometry(0.42, 0.62, 0.16, 9), look.cap, { at: [x, FLOOR + 1.06, z], scale: [1, 1, 0.75] }); }
   // What is left of a field wall.
   if (kind === 'wall') pile.put('drystone', x, FLOOR - 0.04, z, between(-0.1, 0.1) + (cell % 2) * Math.PI, [0.5, 1.15, 0.8]);
+  if (kind === 'wall' && look.cap) pile.add('soft', new CylinderGeometry(0.5, 0.62, 0.14, 8), look.cap, { at: [x, FLOOR + 1.2, z], scale: [1.35, 1, 0.6] });
 }
 
 /** The barn's black outline behind the squad, with light in its door. The machine comes out of it. */
