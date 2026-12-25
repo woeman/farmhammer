@@ -12,6 +12,9 @@ export const STAGES = {
   tallow: [['Lambing Lamp', 'tool-yard'], ['Shepherd\'s Glass', 'chalk-quarry'], ['Long Crook', 'the-bill'], ['The Whole Flock', 'the-open-gate']],
   nettle: [['Drover\'s Knee', 'market-wagon'], ['Carter\'s Bell', 'the-cap'], ['Lamplighter\'s Eye', 'the-treadwheel'], ['The Whole Goat', 'the-open-gate']],
   quill: [['Weathercock Eye', 'threshing-floor'], ['Long Road Boots', 'the-amber-wood'], ['Passed Flame', 'the-open-gate'], ['The Whole Goose', 'the-last-furrow']],
+  pockets: [['Cellar Ear', 'the-bell'], ['Burglar\'s Wrist', 'ring-it-yourself'], ['Honest Weight', 'the-low-road'], ['The Whole Rat', 'the-open-gate']],
+  clarion: [['Bell Throat', 'the-deed'], ['Gale Spurs', 'black-smoke'], ['True Hour', 'the-last-furrow'], ['The Whole Dawn', 'the-farmhouse']],
+  marrow: [['Quarry Shoes', 'timber-road'], ['Quiet Heart', 'the-count'], ['Listening Post', 'the-farmhouse'], ['The Whole Herd', 'the-farmhouse']],
 };
 
 const ORDER = CAMPAIGNS.flatMap(({ missions }) => missions.map(({ id }) => id));
