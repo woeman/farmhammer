@@ -2,17 +2,19 @@
 //
 //   sound.music('battle')      changes the music: title, battle, thunderplough, walk, victory, defeat, or null for silence.
 //   sound.play('hit')          plays one effect. The names are in audio-list.js.
+//   sound.voice('quill', 'shout')  one word from somebody: see voice.js. sound.munch() is a mouthful, and sound.dip(0.1) turns the music down for a while.
 //   sound.screen('title')      picks the music that goes with a screen. hud.screen() calls it.
 //
 // Browsers only allow sound after a tap. Music asked for before that starts with the first tap anywhere.
 // Any button with data-sound="all" or data-sound="music" becomes a switch, and the choice is remembered.
 import { AUDIO } from './audio-list.js';
+import { munch, utter } from './voice.js';
 
 const SCREEN_MUSIC = { title: 'title', map: 'title', battle: 'battle' };
 const ENDINGS = { won: 'victory', lost: 'defeat' };
 const LEADS = { thunderplough: 'arrival' };        // Played once, before the loop.
 const HUSH = { dream: 2.5, toll: 2.5 };            // The music steps back this many seconds for these.
-const VARIED = ['step', 'hit', 'shot', 'stomp'];   // Heard often, so never quite the same twice.
+const VARIED = ['step', 'hit', 'shot', 'stomp', 'whoosh'];   // Heard often, so never quite the same twice.
 const MUSIC_LEVEL = 1, EFFECTS_LEVEL = 0.8, FADE = 1.2;
 
 let ctx = null, musicBus = null, effectsBus = null, effects = null;
@@ -127,13 +129,14 @@ export const sound = {
     settle();
   },
 
-  play(name) {
+  /** `rate` below 1 plays it lower and slower, for something bigger. */
+  play(name, { rate = 1 } = {}) {
     if (ENDINGS[name]) return sound.music(ENDINGS[name]);
     const cut = AUDIO.effects[name];
     if (!cut || !effects?.ready || !on || ctx.state !== 'running') return;
     const source = ctx.createBufferSource();
     source.buffer = effects.ready;
-    if (VARIED.includes(name)) source.playbackRate.value = 0.94 + Math.random() * 0.12;
+    source.playbackRate.value = rate * (VARIED.includes(name) ? 0.94 + Math.random() * 0.12 : 1);
     source.connect(effectsBus);
     source.start(0, ...cut);
     if (HUSH[name]) {
@@ -142,6 +145,16 @@ export const sound = {
       musicBus.gain.setTargetAtTime(MUSIC_LEVEL * 0.4, now, 0.08);
       musicBus.gain.setTargetAtTime(MUSIC_LEVEL, now + HUSH[name], 0.6);
     }
+  },
+
+  /** One word in somebody's own voice. */
+  voice(kind, how, options) { if (on && ctx?.state === 'running') utter(ctx, effectsBus, kind, how, options); },
+  munch() { if (on && ctx?.state === 'running') munch(ctx, effectsBus); },
+  /** How loud the music is under a scene, from 0 to 1. */
+  dip(level = 1, quick = 0.3) {
+    if (!ctx) return;
+    musicBus.gain.cancelScheduledValues(ctx.currentTime);
+    musicBus.gain.setTargetAtTime(MUSIC_LEVEL * level, ctx.currentTime, quick);
   },
 
   /** `arrive: false` goes straight to the war machine's loop, for a battle picked up half way. */

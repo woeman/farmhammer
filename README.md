@@ -48,6 +48,7 @@ All eight of campaign 1's missions can be played, from The Long Barn to The Deed
 
 - **To change the words,** edit `words` in the mission's file. In a scene, a plain string is what we see and a pair is `[who speaks, what they say]`. `lines` are said during the battle, each once, the first time its `on` is true. A line marked `teaches` passes to another hero when its speaker isn't there.
 - **To change the map or the men,** edit the drawing at the top, `start` and `waves`. `src/battle/plan.js` explains the letters.
+- **Acted scenes:** `before` can be `{ cast, stand, beats }` in place of a list. People then move, look at each other and interrupt, in speech balloons, while the camera cuts between them. The top of `src/ui/play.js` lists what a beat can ask for, and `src/scene/acting.js` holds the poses and gestures. The Tool Yard is the example. The voices are made on the spot by `src/ui/voice.js`.
 - **Scenes in another place:** `prologue` and `epilogue` play before `before` and after `after`, in the scenery named by their `place`. `lying` says who is lying down.
 - **To add a mission,** write its file, list it in `src/battle/missions.js`, add its scenery to `SCENERY` in `src/render/lit.js`, set `built: true` in `src/campaign/missions.js`, and add the new files to `sw.js`. The rules a mission can bend are listed at the top of `src/battle/missions.js`.
 
@@ -73,6 +74,26 @@ Campaign 1's seventh mission. The squad holds the pasture against more men than 
 - The fire lasts four rounds. Win by driving every man off, or by leaving 3 or fewer when it goes out. Lose if Boxer's Grit runs out.
 
 The machine lives in its own files: `src/battle/machine.js` (levers, chains and Strain), `src/battle/machine-ai.js` (what the men do about it), `src/battle/bell.js` (the mission), `src/scene/plough.js` and `src/ui/machine.css`. Another mission can use it by giving itself a `bell` like the one in `bell.js`.
+
+## The Night Rota
+
+An endless mode, opened from the title or the list of campaigns, or with `#rota` in the address. Each night is a run of hours: every hour is a battle on a new map, and it goes on until the squad falls. Nobody drew these battles. They are dealt from the date, so everybody playing on one day gets the same night with no server, and it all works offline. "Any other night" deals from a random number instead.
+
+- `src/battle/night.js` deals a night: the map, who turns up, the goal, who has the night off and what the barn offers. Each hour becomes an entry in `MISSIONS`, so the rest of the game treats it like any other battle. **If a change there would deal different battles for the same date, add 1 to `DEALT`.** Battles saved half done are then dropped instead of broken.
+- `src/battle/twists.js` lists the twists. One lasts all night, and another joins it in hours 4, 8 and 12. To add one, write its entry there; the rules it can bend are the ones at the top of `src/battle/missions.js`.
+- `src/scene/places/night.js` dresses a map as one of five kinds of ground, in the night's weather. `src/ui/rota.js` is the page, and `src/campaign/rota.js` keeps the results.
+- `node tools/night-watch.js [nights] [first number]` plays whole nights and prints how long three kinds of player last. An average player holds about 4 or 5 hours.
+
+## Making a hit feel heavy
+
+Everything a blow looks and sounds like is in four files, made to be used again for new moves. None of it touches the rules.
+
+- `src/scene/blows.js` has a list of styles, such as `slam`, `butt` and `gun`. `weigh()` works out how big a moment a blow is, `blows.follow()` sends the camera to watch, and `blows.land()` does the flash, splinters, dust, jolt and pause.
+- `src/scene/camerawork.js` moves the camera and holds time still: `cam.shot()`, `cam.knock()`, `cam.freeze()`, `cam.slow()`. A shot always finds its own way back. Nobody who asks their device for less movement gets any of it.
+- `src/scene/effects.js` has the pieces: `flash`, `sparks`, `chips`, `smoke`, `streak`, `crack`, `ring`, `bolt` and `lob`.
+- `src/scene/actors.js` has `BODY`, which is how a body moves for each style, and how people take fright and run.
+
+Heroes' blows bring the camera a little closer, and driving somebody off brings it closer still. Enemies' ordinary blows don't move it, so their turn stays easy to follow. `farmhammer.stage.cam.shot({ x: 0, z: 0, see: 6 })` tries a shot from the browser's console.
 
 ## Layout
 

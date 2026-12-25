@@ -31,8 +31,10 @@
 <link rel="stylesheet" href="src/ui/campaign.css">
 <link rel="stylesheet" href="src/ui/sound.css">
 <link rel="stylesheet" href="src/ui/story.css">
+<link rel="stylesheet" href="src/ui/play.css">
 <link rel="stylesheet" href="src/ui/choice.css">
 <link rel="stylesheet" href="src/ui/machine.css">
+<link rel="stylesheet" href="src/ui/rota.css">
 </head>
 <body data-screen="loading">
 <canvas id="view" aria-label="The Tool Yard, a hex board at night. Tap a hero, then tap where to go or whom to hit."></canvas>
@@ -66,6 +68,7 @@
   <div class="row">
     <button id="start" class="main">Begin the Rebellion</button>
     <button id="resume" class="main" hidden>Carry on the battle</button>
+    <button id="open-rota">The Night Rota</button>
   </div>
 </section>
 
@@ -89,6 +92,7 @@
 <dialog id="campaigns" aria-labelledby="campaigns-title">
   <h2 id="campaigns-title">Campaigns</h2>
   <div id="campaign-list"></div>
+  <section id="campaigns-more"><h3>The Night Rota</h3><p>A new battle every night, for as long as you can hold out.</p><div class="row"><button id="campaigns-rota">See who's on tonight</button></div></section>
   <div class="row"><button id="campaigns-close" class="main">Back to the map</button></div>
 </dialog>
 
@@ -99,6 +103,14 @@
   <div class="row"><button id="grafts-close" class="main">Back to the map</button></div>
 </dialog>
 
+<section id="rota" aria-labelledby="rota-title">
+  <header>
+    <button id="rota-back" aria-label="Back to the title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
+    <h1 id="rota-title">The Night Rota</h1>
+  </header>
+  <div id="rota-page"></div>
+</section>
+
 <section id="story" aria-live="polite">
   <button id="story-skip">Skip</button>
   <div class="page">
@@ -108,6 +120,15 @@
     <div id="story-answers"></div>
     <p id="story-count"></p>
   </div>
+</section>
+
+<section id="play">
+  <p id="play-heard" class="unseen" aria-live="polite"></p>
+  <p id="play-place"></p>
+  <div id="play-talk" aria-hidden="true"></div>
+  <button id="play-skip">Skip</button>
+  <button id="play-auto"></button>
+  <button id="play-on" class="main" hidden></button>
 </section>
 
 <section id="walk">
@@ -146,6 +167,7 @@
     <p id="end-text"></p>
     <dl id="end-facts"></dl>
     <p id="end-graft" hidden></p>
+    <button id="end-share" hidden>Tell somebody</button>
   </div>
   <div class="row"><button id="again">Play again</button><button id="to-map">To the farm map</button></div>
 </section>
