@@ -58,12 +58,12 @@ test('everything an acted scene asks for exists, and its lines fit in a balloon'
   const names = (source, list) => new Set([...source.match(new RegExp(`${list} = \\{([\\s\\S]*?)\\n\\};`))[1].matchAll(/^  (\w+): [[{]/gm)].map((m) => m[1]));
   const source = readFileSync(new URL('../src/scene/acting.js', import.meta.url), 'utf8'), poses = names(source, 'POSES'), deeds = names(source, 'DEEDS');
   let acted = 0;
-  for (const [id, { words }] of built) {
-    const scene = words?.before;
+  for (const [id, scene] of built.flatMap(([id, { words, before }]) => [[id, words?.before ?? before], [`${id}, prologue`, words?.prologue]])) {
     if (!scene?.beats) continue;
     acted++;
     const count = {}, here = new Set(scene.cast.map(([kind]) => { count[kind] = (count[kind] ?? 0) + 1; return ROSTER[kind].side === 'fold' ? kind : `${kind}${count[kind]}`; }));
     assert.deepEqual(new Set(Object.keys(scene.stand)), here, id);
+    Object.keys(scene.voices ?? {}).forEach((voice) => here.add(voice));
     for (const b of scene.beats) {
       const at = `${id}: ${JSON.stringify(b)}`;
       if (b.say) assert.ok(b.who && b.say.length <= 100, at); else assert.ok(b.wait > 0, at);

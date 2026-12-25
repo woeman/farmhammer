@@ -57,7 +57,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   const effects = createEffects(scene, textures.puff, tween), signs = createSigns(scene, kit), props = createProps(scene, kit);
   const cam = createCamerawork({ calm }), blows = createBlows({ effects, cam, hear });
   const puff = (x, z, count) => effects.smoke(x, 0.28, z, count, 0.7, { size: 0.9 });
-  const syncSigns = (state) => signs.sync(hooks(state).signs?.(state) ?? [], (id) => actors.get(id).lean);
+  const syncSigns = (state) => signs.sync((!state.bare && hooks(state).signs?.(state)) || [], (id) => actors.get(id).lean);
 
   /* ---------- Marked hexes ---------- */
 
