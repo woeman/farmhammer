@@ -1,10 +1,10 @@
 import { BackSide, BoxGeometry, Color, FogExp2, Mesh, MeshBasicMaterial, PMREMGenerator, Scene, SphereGeometry } from '../../vendor/three.js';
-import { Bloom, FILMIC, Pass, SRGB, makeTarget } from '../render/passes.js';
+import { Bloom, FILMIC, Pass, SRGB, makeTarget } from './passes.js';
 import { buildLitScene } from './lit.js';
 
 /** Realistic 3D: wet iron, moonlight and furnace glow. */
-export function createIron({ renderer, getModel, textures }) {
-  const built = buildLitScene({ getModel, textures, settings: { glow: 4.5, moonGlow: 1.3 } });
+export function createIron({ renderer, getModel, getFigure, textures }) {
+  const built = buildLitScene({ getModel, getFigure, textures, settings: { glow: 4.5, moonGlow: 1.3 } });
   const { scene } = built;
   scene.fog = new FogExp2('#1b1d2c', 0.017);
   scene.environment = reflections(renderer);
@@ -28,7 +28,7 @@ export function createIron({ renderer, getModel, textures }) {
       renderer.setRenderTarget(picture);
       renderer.render(scene, camera);
       const glow = bloom.draw(renderer, picture);
-      return (target) => finish.draw(renderer, target, { map: picture.texture, glow, time: time % 10 });
+      finish.draw(renderer, null, { map: picture.texture, glow, time: time % 10 });
     },
   };
 }

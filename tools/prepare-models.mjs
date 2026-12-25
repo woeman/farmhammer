@@ -1,22 +1,20 @@
-// Turns raw generated models into the two files the game loads for each one:
+// Turns raw generated models into the file the game loads for each one:
 //   <name>.glb        rigged where needed, with compressed textures and a glow map
-//   <name>-panes.glb  the same shape cut into flat coloured panes, for the glass style
 //
 // Not needed to run the game. To use it:
-//   npm install --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions meshoptimizer sharp
+//   npm install --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions sharp
 //   node tools/prepare-models.mjs <folder with raw .glb files>
 import path from 'node:path';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, prune, quantize, simplifyPrimitive, textureCompress, weldPrimitive } from '@gltf-transform/functions';
-import { MeshoptSimplifier } from 'meshoptimizer';
+import { dedup, prune, quantize, textureCompress } from '@gltf-transform/functions';
 import sharp from 'sharp';
 
 const MODELS = {
-  boxer: { raw: 'm_boxer.glb', color: 2048, detail: 1024, panes: 210, paneTriangles: 7000, rig: true },
-  engine: { raw: 'm_engine.glb', color: 2048, detail: 1024, panes: 620, paneTriangles: 11000 },
-  shed: { raw: 'm_barn.glb', color: 1024, detail: 1024, panes: 230, paneTriangles: 5000 },
-  skull: { raw: 'm_skull.glb', color: 1024, detail: 512, panes: 170, paneTriangles: 5000 },
+  boxer: { raw: 'm_boxer.glb', color: 2048, detail: 1024, rig: true },
+  engine: { raw: 'm_engine.glb', color: 2048, detail: 1024 },
+  shed: { raw: 'm_barn.glb', color: 1024, detail: 1024 },
+  skull: { raw: 'm_skull.glb', color: 1024, detail: 512 },
 };
 
 // Boxer stands in an A-pose facing +Z. His graft arm is on +X.
@@ -36,10 +34,8 @@ const sub = (a, b) => a.map((v, i) => v - b[i]);
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const len = (a) => Math.hypot(...a);
 const unit = (a) => { const l = len(a) || 1; return a.map((v) => v / l); };
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const ramp = (lo, hi, v) => { const t = Math.min(1, Math.max(0, (v - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
 
-await MeshoptSimplifier.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
 const rawDir = process.argv[2];
 if (!rawDir) throw new Error('Pass the folder that holds the raw .glb files.');
@@ -57,12 +53,6 @@ await Promise.all(Object.entries(MODELS).filter(([name]) => !only.length || only
     dedup(), prune({ keepLeaves: true }), quantize(),
   );
   await io.write(`assets/models/${name}.glb`, full);
-
-  const panes = await io.read(source);
-  await cutPanes(panes, spec);
-  if (spec.rig) rig(panes);
-  await panes.transform(prune({ keepLeaves: true, keepAttributes: true }), quantize({ quantizeColor: 8, quantizeGeneric: 8 }));
-  await io.write(`assets/models/${name}-panes.glb`, panes);
   console.log(name, 'done');
 }));
 
@@ -144,114 +134,4 @@ async function addGlow(doc) {
   }
   const image = await sharp(out, { raw: { width: size, height: size, channels: 3 } }).png().toBuffer();
   material.setEmissiveTexture(doc.createTexture('glow').setImage(new Uint8Array(image)).setMimeType('image/png')).setEmissiveFactor([1, 1, 1]);
-}
-
-/** Groups neighbouring faces into flat panes, and marks the edges that carry lead. */
-async function cutPanes(doc, spec) {
-  const material = doc.getRoot().listMaterials()[0];
-  const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0];
-  const { data: texels, info } = await sharp(Buffer.from(material.getBaseColorTexture().getImage())).resize(512, 512).blur(1.2).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  weldPrimitive(prim);
-  simplifyPrimitive(prim, { simplifier: MeshoptSimplifier, ratio: spec.paneTriangles / (prim.getIndices().getCount() / 3), error: 0.02 });
-
-  const pos = prim.getAttribute('POSITION'), uv = prim.getAttribute('TEXCOORD_0'), idx = prim.getIndices().getArray();
-  const faces = [], byEdge = new Map();
-  const key = (v) => v.map((n) => Math.round(n * 5000)).join();
-  for (let i = 0; i < idx.length; i += 3) {
-    const corners = [0, 1, 2].map((k) => pos.getElement(idx[i + k], []));
-    const normal = cross(sub(corners[1], corners[0]), sub(corners[2], corners[0]));
-    const area = len(normal) / 2;
-    if (area < 1e-9) continue;
-    const color = [0, 0, 0];
-    const uvs = [0, 1, 2].map((k) => uv.getElement(idx[i + k], []));
-    for (const [a, b, c] of [[1 / 3, 1 / 3, 1 / 3], [0.7, 0.15, 0.15], [0.15, 0.7, 0.15], [0.15, 0.15, 0.7]]) {
-      const x = Math.min(511, Math.max(0, Math.floor((uvs[0][0] * a + uvs[1][0] * b + uvs[2][0] * c) * 512)));
-      const y = Math.min(511, Math.max(0, Math.floor((uvs[0][1] * a + uvs[1][1] * b + uvs[2][1] * c) * 512)));
-      for (let k = 0; k < 3; k++) color[k] += texels[(y * info.width + x) * 3 + k] / 255 / 4;
-    }
-    const face = { corners, normal: unit(normal), area, color, near: [], center: [0, 1, 2].map((k) => (corners[0][k] + corners[1][k] + corners[2][k]) / 3), pane: -1 };
-    const names = corners.map(key);
-    face.edges = [0, 1, 2].map((k) => [names[(k + 1) % 3], names[(k + 2) % 3]].sort().join('|')); // edge k faces corner k
-    for (const e of face.edges) (byEdge.get(e) ?? byEdge.set(e, []).get(e)).push(faces.length);
-    faces.push(face);
-  }
-  faces.forEach((f, i) => f.edges.forEach((e, k) => { f.near[k] = byEdge.get(e).filter((j) => j !== i); }));
-
-  // Lloyd's algorithm over the surface: grow panes from seeds, move each seed to its pane's middle, repeat.
-  const total = faces.reduce((s, f) => s + f.area, 0);
-  const reach = Math.sqrt(total / spec.panes);
-  let seeds = [], run = 0;
-  for (let i = 0; i < faces.length; i++) { run += faces[i].area; if (run > total / spec.panes) { seeds.push(i); run = 0; } }
-  let panes = [];
-  for (let round = 0; round < 9; round++) {
-    panes = seeds.map((s) => ({ normal: faces[s].normal, color: faces[s].color, center: faces[s].center }));
-    faces.forEach((f) => { f.pane = -1; });
-    const queue = new Heap();
-    seeds.forEach((s, i) => queue.push(0, [s, i]));
-    const grow = () => {
-      for (let item; (item = queue.pop());) {
-        const [i, paneId] = item;
-        if (faces[i].pane >= 0) continue;
-        faces[i].pane = paneId;
-        const pane = panes[paneId];
-        for (const j of faces[i].near.flat()) {
-          const f = faces[j];
-          if (f.pane >= 0) continue;
-          queue.push(len(sub(f.center, pane.center)) / reach + 1.6 * (1 - dot(f.normal, pane.normal)) + 2.6 * len(sub(f.color, pane.color)), [j, paneId]);
-        }
-      }
-    };
-    grow();
-    // Loose parts that no seed reached get a pane of their own.
-    faces.forEach((f, i) => { if (f.pane < 0) { seeds.push(i); panes.push({ normal: f.normal, color: f.color, center: f.center }); queue.push(0, [i, panes.length - 1]); grow(); } });
-    const sums = panes.map(() => ({ area: 0, normal: [0, 0, 0], color: [0, 0, 0], center: [0, 0, 0] }));
-    for (const f of faces) {
-      const s = sums[f.pane]; s.area += f.area;
-      for (let k = 0; k < 3; k++) { s.normal[k] += f.normal[k] * f.area; s.color[k] += f.color[k] * f.area; s.center[k] += f.center[k] * f.area; }
-    }
-    panes = sums.map((s) => ({ normal: unit(s.normal), color: s.color.map((v) => v / s.area), center: s.center.map((v) => v / s.area) }));
-    const best = panes.map(() => [Infinity, 0]);
-    faces.forEach((f, i) => { const d = len(sub(f.center, panes[f.pane].center)); if (d < best[f.pane][0]) best[f.pane] = [d, i]; });
-    seeds = best.map(([, i]) => i);
-  }
-
-  const n = faces.length * 3;
-  const out = { POSITION: new Float32Array(n * 3), NORMAL: new Float32Array(n * 3), COLOR_0: new Float32Array(n * 3), _LEAD: new Float32Array(n * 3) };
-  faces.forEach((f, i) => {
-    const lead = f.near.map((list) => (list.some((j) => faces[j].pane === f.pane) ? 0 : 1));
-    // Panes keep one shade across their face, except where they wrap round a corner.
-    const normal = unit(panes[f.pane].normal.map((v, k) => v * 1.5 + f.normal[k]));
-    for (let c = 0; c < 3; c++) {
-      out.POSITION.set(f.corners[c], (i * 3 + c) * 3); out.NORMAL.set(normal, (i * 3 + c) * 3);
-      out.COLOR_0.set(panes[f.pane].color, (i * 3 + c) * 3); out._LEAD.set(lead, (i * 3 + c) * 3);
-    }
-  });
-  for (const name of prim.listSemantics()) prim.setAttribute(name, null);
-  prim.setIndices(null);
-  const buffer = doc.getRoot().listBuffers()[0];
-  for (const [name, array] of Object.entries(out)) prim.setAttribute(name, doc.createAccessor().setType('VEC3').setArray(array).setBuffer(buffer));
-  prim.setMaterial(null);
-}
-
-function Heap() {
-  const items = [];
-  this.push = (cost, value) => {
-    let i = items.push([cost, value]) - 1;
-    for (let up; i > 0 && items[(up = (i - 1) >> 1)][0] > items[i][0]; i = up) [items[up], items[i]] = [items[i], items[up]];
-  };
-  this.pop = () => {
-    if (!items.length) return undefined;
-    const [, value] = items[0], last = items.pop();
-    if (items.length) {
-      items[0] = last;
-      for (let i = 0; ;) {
-        const l = 2 * i + 1, r = l + 1; let m = i;
-        if (l < items.length && items[l][0] < items[m][0]) m = l;
-        if (r < items.length && items[r][0] < items[m][0]) m = r;
-        if (m === i) break;
-        [items[m], items[i]] = [items[i], items[m]]; i = m;
-      }
-    }
-    return value;
-  };
 }

@@ -43,7 +43,7 @@ export function poseBoxer(holder, kit) {
   const chest = bone('chest'), head = bone('head');
   const graftRest = bone('graftArm').quaternion.clone(), armRest = bone('arm').quaternion.clone();
   const sway = new Quaternion(), X = new Vector3(1, 0, 0);
-  return (time) => {
+  const update = (time) => {
     const breath = Math.sin(time * 1.5);
     chest.rotation.x = breath * 0.014;
     chest.scale.setScalar(1 + breath * 0.006);
@@ -52,6 +52,7 @@ export function poseBoxer(holder, kit) {
     bone('graftArm').quaternion.copy(sway.setFromAxisAngle(X, -breath * 0.014)).multiply(graftRest);
     bone('arm').quaternion.copy(sway.setFromAxisAngle(X, Math.sin(time * 1.5 - 0.6) * 0.03)).multiply(armRest);
   };
+  return { update, hammer };
 }
 
 function makeHammer(kit) {
