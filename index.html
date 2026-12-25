@@ -15,6 +15,9 @@
 <link rel="icon" type="image/png" href="assets/icons/iron-192.png">
 <link rel="stylesheet" href="src/style.css">
 <link rel="stylesheet" href="src/ui/campaign.css">
+<link rel="stylesheet" href="src/ui/sound.css">
+<link rel="stylesheet" href="src/ui/story.css">
+<link rel="stylesheet" href="src/ui/machine.css">
 </head>
 <body data-screen="loading">
 <canvas id="view" aria-label="The Tool Yard, a hex board at night. Tap a hero, then tap where to go or whom to hit."></canvas>
@@ -26,10 +29,15 @@
   <button id="open-menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </header>
 
+<div id="engine" role="group" aria-label="The Thunderplough"></div>
+
 <p id="banner" role="status"></p>
+
+<button id="speech" aria-live="polite" hidden></button>
 
 <section id="panel" aria-label="Orders">
   <div id="card" aria-live="polite"></div>
+  <div id="levers"></div>
   <div id="buttons"></div>
 </section>
 
@@ -61,6 +69,16 @@
   <section id="mission" aria-live="polite" hidden></section>
 </section>
 
+<section id="story" aria-live="polite">
+  <button id="story-skip">Skip</button>
+  <div class="page">
+    <p id="story-small"></p>
+    <h2 id="story-who"></h2>
+    <p id="story-line"></p>
+    <p id="story-count"></p>
+  </div>
+</section>
+
 <section id="end">
   <div class="words">
     <h2 id="end-title"></h2>
@@ -70,20 +88,27 @@
   <div class="row"><button id="again">Play again</button><button id="to-map">To the farm map</button></div>
 </section>
 
+<button id="sound-switch" data-sound="all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+
 <dialog id="menu" aria-labelledby="menu-title">
   <h2 id="menu-title">The Tool Yard</h2>
   <ul>
+    <li data-for="the-bell"><b>Hold.</b> There are too many men to beat by force. Keep the squad standing until something changes.</li>
+    <li data-for="the-bell"><b>Pull two levers a round</b> once the Thunderplough is up. Each one adds Strain, except Stand. A round that ends above 5 costs Boxer 2 Grit. Above 8 the furnace chokes, and the next round has no levers.</li>
+    <li data-for="the-bell"><b>Guard its legs.</b> Men beside it hook on chains, and each chain takes 1 hex off Drive. A hero beside the machine can cut one.</li>
+    <li data-for="the-bell"><b>Four rounds of fire.</b> Win by making every man run, or leave 3 or fewer when the fire goes out.</li>
     <li><b>Make them run.</b> At 0 Nerve a human bolts, and every human within 2 hexes loses 1 Nerve. A Foreman stops that for himself and whoever is next to him.</li>
     <li><b>Stand together.</b> Each other animal next to your target adds 1 damage, up to 2.</li>
-    <li><b>Use the yard.</b> Bales, the cart and the trough take 2 off shots from beyond them. The raised step adds 1 to hits downhill. Broken ground is slow.</li>
+    <li data-for="tool-yard"><b>Use the yard.</b> Bales, the cart and the trough take 2 off shots from beyond them. The raised step adds 1 to hits downhill. Broken ground is slow.</li>
     <li><b>Mind the Light.</b> It pays for signatures. You gain some each round, and 1 for each human who runs. If the lantern's keeper falls, walk someone onto that hex to pick it up.</li>
     <li><b>Hold a finger</b> on anyone to see their details and the hexes they threaten. Pinch to zoom.</li>
   </ul>
   <div class="row">
-    <button id="mute"></button>
+    <button data-sound="all"></button>
+    <button data-sound="music"></button>
     <button id="restart">Start again</button>
     <button id="leave">Leave for the map</button>
-    <button id="close-menu" class="main">Back to the yard</button>
+    <button id="close-menu" class="main">Back to the battle</button>
   </div>
 </dialog>
 

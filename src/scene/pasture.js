@@ -13,6 +13,7 @@ export function buildPasture(kit) {
   const between = (a, b) => a + random() * (b - a);
   pile.add('mud', new PlaneGeometry(110, 110, 20, 20), '#2c3634', { turn: [-Math.PI / 2, 0, 0], at: [0, -0.1, -10] });
   edges(pile, between);
+  barn(pile);
   pile.build(kit, root);
   root.add(...backdrop(kit, between));
 
@@ -41,7 +42,7 @@ export function buildPasture(kit) {
   };
 }
 
-const GRASS = ['#6f8a7c', '#66806f', '#7b9488', '#607a70', '#718c86'];
+const GRASS = ['#5f8f5c', '#588554', '#6c9a72', '#527a55', '#6a957f'];
 
 function tile(pile, kind, cell, terrain) {
   const { x, z } = spot(cell), random = seeded(cell * 97 + 5);
@@ -60,7 +61,7 @@ function tile(pile, kind, cell, terrain) {
     return;
   }
   if (kind === 'step') {
-    pile.add('mud', new CylinderGeometry(0.72, 0.97, 0.6, 6), '#7f9a8c', { at: [x, 0.28, z] });
+    pile.add('mud', new CylinderGeometry(0.84, 0.99, 0.6, 6), '#86b080', { at: [x, 0.28, z] });
     for (let i = 0; i < 6; i++) { const a = between(0, 6.3); tuft(x + Math.cos(a) * 0.8, z + Math.sin(a) * 0.8, 0.3); }
     return;
   }
@@ -82,6 +83,18 @@ function tile(pile, kind, cell, terrain) {
       pile.add('stone', new BoxGeometry(between(0.5, 0.6), 0.44, between(0.6, 0.75)), ['#8d8779', '#7a766c', '#979184'][(y + i + 1) % 3], { at: [x + i * 0.54 + (y % 2 ? 0.1 : -0.05), FLOOR + 0.22 + y * 0.45, z], turn: [0, between(-0.12, 0.12), 0] });
     }
   }
+}
+
+/** The barn's black outline behind the squad, with light in its door. The machine comes out of it. */
+function barn(pile) {
+  const z = 27;
+  for (const s of [-1, 1]) {
+    pile.add('far', new BoxGeometry(6, 9, 0.6), '#0c0c14', { at: [s * 6.2, 4.5, z] });
+    pile.add('far', new BoxGeometry(11.5, 0.5, 2), '#14141f', { at: [s * 4.6, 11.6, z], turn: [0, 0, -s * 0.72] });
+  }
+  pile.add('far', new BoxGeometry(6.6, 3, 0.6), '#0c0c14', { at: [0, 9.5, z] });
+  pile.add('far', new BoxGeometry(12, 4, 0.5), '#0c0c14', { at: [0, 11, z + 0.2] });
+  pile.add('glow', new BoxGeometry(6, 7.6, 0.2), '#ffb04a', { at: [0, 3.8, z + 3] });
 }
 
 /** Hedges and fences round the field, with the men's lanterns along the far side. */
