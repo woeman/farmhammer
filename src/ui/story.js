@@ -1,7 +1,7 @@
 // The spoken parts: full scenes before and after a battle, and short lines during one.
 // A scene is a list. A string is what we see; a pair is [who speaks, what they say].
 const $ = (selector) => document.querySelector(selector);
-const HUMANS = new Set(['Hired Hand', 'Gateman', 'Fowler', 'Foreman', 'Foreman Ruddock', 'Squire Thrale']);
+const HUMANS = new Set(['Hired Hand', 'Gateman', 'Fowler', 'Foreman', 'Foreman Ruddock', 'Squire Thrale', 'Surveyor', 'Navvy', 'Chainman', 'Blaster', 'Clerk', 'Tractor driver', 'Director Slate']);
 /** Long enough to read twice. */
 const readTime = (text) => 1500 + text.length * 55;
 
@@ -55,7 +55,7 @@ export function createStory({ sound }) {
         box.classList.toggle('humans', HUMANS.has(name));
         count.textContent = i === scene.length - 1 ? last : 'Tap to go on';
         $('#story-small').textContent = small;
-        onLine(name);
+        onLine(name, text);
         await new Promise((done) => {
           next = () => { sound.play('tap'); done(); };
           skip = () => { going = false; sound.play('tap'); done(); };

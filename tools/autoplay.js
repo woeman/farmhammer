@@ -5,7 +5,7 @@ import { DIRECTIONS, around, distance } from '../src/battle/hex.js';
 import { LEVERS, STRAIN_CHOKE, STRAIN_SAFE, canPull, canRing, driveLine, driver, stillHere } from '../src/battle/machine.js';
 import { nextHumanAction } from '../src/battle/ai.js';
 import { MISSIONS, startWith } from '../src/battle/missions.js';
-import { act, active, approachMachine, canAttack, canDream, canOpenStore, createBattle, find, jobsFor, movesFor, sheet, signatureCells, terrainAt } from '../src/battle/rules.js';
+import { act, active, approachMachine, canAttack, canDream, canOpenStore, createBattle, find, inBlast, jobsFor, movesFor, sheet, signatureCells, terrainAt } from '../src/battle/rules.js';
 import { JOBS, LAMPLIGHT } from '../src/missions/company-camp.js';
 import { millOf } from '../src/missions/ring-it-yourself.js';
 import { seeded } from '../src/battle/random.js';
@@ -28,6 +28,9 @@ function worth(state, care) {
     if (strain > STRAIN_CHOKE && !last) score -= 30;
     if (last) score -= stillHere(state).length * 12;
   }
+  // A charge goes off as soon as the turn ends, so count what it will do.
+  for (const u of active(state)) if (inBlast(state, u.cell)) score += sheet(u).side === 'humans' ? 4 : -4 * (1 + care);
+  for (const { cell } of state.charges) for (const p of state.props) if (p.hp > 0 && distance(p.cell, cell) <= 1) score -= 26;
   if (!humans.length || (state.mission === 'company-camp' && !state.goal.alarm)) return score; // Nobody hits back in a camp that is asleep.
   for (const a of active(state, 'fold')) {
     const gaps = humans.map((h) => distance(h.cell, a.cell) - sheet(h).stride - sheet(h).reach);
@@ -69,7 +72,25 @@ const GOALS = {
     const beside = active(state, 'fold').filter((h) => Math.min(distance(h.cell, goal.at * 7 + 3), distance(h.cell, goal.at * 7 + 10)) === 1).length;
     return -goal.pins * 9 - goal.at * 4 + (blocked ? 12 : 0) + beside * 4;
   },
+  'stakes-in-the-hill'({ goal, ...state }) {
+    const heroes = active(state, 'fold'), up = goal.stakes.filter((s) => !s.out);
+    return -up.reduce((sum, s) => sum + 16 + Math.min(...heroes.map((h) => distance(h.cell, s.cell))) * 2.5, 0);
+  },
+  'chalk-quarry': ({ goal }) => goal.left * 30,
+  'timber-road'({ goal, ...state }) {
+    const at = [goal.at * 7 + 3, goal.at * 7 + 10], heroes = active(state, 'fold');
+    const near = Math.min(...heroes.map((h) => Math.min(...at.map((c) => distance(h.cell, c)))));
+    const inWay = active(state, 'humans').some((h) => h.cell === at[0] - 7), beside = active(state, 'humans').filter((h) => distance(h.cell, at[1]) <= 2).length;
+    return goal.beams * 12 - goal.at * 14 + (near <= 1 ? 10 : -near * 3) - (inWay ? 10 : 0) - beside * 4;
+  },
+  'the-cap': ({ goal, units }) => goal.hauls * 13 + goal.legs * 22 + (units.find((u) => u.kind === 'boxer')?.hp ?? 0) * 1.4,
   gatehouse: (state) => -active(state, 'humans').reduce((sum, h) => sum + Math.max(0, 6 - distance(h.cell, 59)) ** 2 * (distance(h.cell, 59) ? 0.7 : 3), 0),
+  // Digging matters most, then being where the digging is, and keeping men away from it.
+  'threshing-floor'(state) {
+    const by = (cell, side) => active(state, side).filter((u) => distance(u.cell, cell) === 1).length, marrow = find(state, 'marrow');
+    return state.goal.dug * 9 + by(31, 'fold') * 2 - by(31, 'humans') * 5 - (marrow && !marrow.out ? Math.max(0, distance(marrow.cell, 28) - 1) * 2 : 0);
+  },
+  'the-deed'(state) { const thrale = state.units.find((u) => u.kind === 'thrale'); return (thrale ? -thrale.hp * 1.5 : 0) + (state.goal.called ? 36 : 0); }, // The two he calls are part of the plan, not a setback.
   'black-smoke': (state) => -active(state, 'humans').filter((u) => u.kind === 'tractor').reduce((sum, u) => sum + 18 + u.hp * 2 + Math.floor(u.cell / 7) + (state.machine ? distance(u.cell, state.machine.cell) * 0.6 : 0), 0) - exposed(state),
   'company-camp'(state) {
     const heroes = active(state, 'fold'), left = Object.keys(JOBS).filter((id) => !state.goal.done.includes(id));

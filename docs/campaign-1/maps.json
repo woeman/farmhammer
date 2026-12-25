@@ -100,6 +100,7 @@
     {
      "round": 2,
      "enemies": [
+      {"type":"hand","at":[2,0]},
       {"type":"hand","at":[4,0]}
      ]
     },
@@ -107,6 +108,7 @@
      "round": 4,
      "enemies": [
       {"type":"hand","at":[2,0]},
+      {"type":"hand","at":[3,0]},
       {"type":"fowler","at":[4,0]}
      ]
     }
@@ -160,7 +162,7 @@
     {"type":"hand","at":[1,1]},
     {"type":"hand","at":[4,2]},
     {"type":"hand","at":[6,2]},
-    {"type":"gateman","at":[3,1]},
+    {"type":"gateman","at":[2,0]},
     {"type":"fowler","at":[5,1]},
     {"type":"foreman","at":[3,0]}
    ],
@@ -199,18 +201,27 @@
     {"type":"hand","at":[2,1]},
     {"type":"hand","at":[4,1]},
     {"type":"gateman","at":[3,2]},
-    {"type":"fowler","at":[2,0]}
+    {"type":"fowler","at":[2,0]},
+    {"type":"hand","at":[2,3]},
+    {"type":"hand","at":[4,3]}
    ],
    "waves": [
     {
-     "round": 3,
+     "round": 2,
      "enemies": [
-      {"type":"hand","at":[2,0]},
-      {"type":"hand","at":[4,0]}
+      {"type":"hand","at":[0,5]},
+      {"type":"hand","at":[6,5]}
      ]
     },
     {
-     "round": 5,
+     "round": 3,
+     "enemies": [
+      {"type":"hand","at":[0,3]},
+      {"type":"gateman","at":[6,3]}
+     ]
+    },
+    {
+     "round": 4,
      "enemies": [
       {"type":"gateman","at":[4,0]},
       {"type":"hand","at":[2,0]}
@@ -262,7 +273,9 @@
      "enemies": [
       {"type":"hand","at":[1,0]},
       {"type":"hand","at":[5,0]},
-      {"type":"fowler","at":[3,0]}
+      {"type":"gateman","at":[2,0]},
+      {"type":"fowler","at":[3,0]},
+      {"type":"fowler","at":[4,0]}
      ]
     },
     {
@@ -270,6 +283,7 @@
      "enemies": [
       {"type":"hand","at":[2,0]},
       {"type":"hand","at":[5,0]},
+      {"type":"hand","at":[1,0]},
       {"type":"foreman","at":[3,0]},
       {"type":"gateman","at":[4,0]}
      ]
@@ -277,9 +291,11 @@
     {
      "round": 6,
      "enemies": [
+      {"type":"hand","at":[1,0]},
       {"type":"hand","at":[2,0]},
-      {"type":"hand","at":[3,0]},
-      {"type":"hand","at":[4,0]}
+      {"type":"hand","at":[4,0]},
+      {"type":"hand","at":[5,0]},
+      {"type":"fowler","at":[3,0]}
      ]
     }
    ],

@@ -41,10 +41,11 @@ The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill agains
 
 ## The missions
 
-Six of campaign 1's eight missions can be played: The Long Barn, Falling Iron, The Tool Yard, Market Wagon, The Gatehouse and The Bell. The first five each have one file in `src/missions/`: the map, who arrives and when, what makes the battle different, and every word of its story. The Tool Yard's file holds only its story, because its map is `src/battle/toolyard.js`.
+All eight of campaign 1's missions can be played, from The Long Barn to The Deed. All but The Bell have one file in `src/missions/`: the map, who arrives and when, what makes the battle different, and every word of its story. The Tool Yard's file holds only its story, because its map is `src/battle/toolyard.js`.
 
 - **To change the words,** edit `words` in the mission's file. In a scene, a plain string is what we see and a pair is `[who speaks, what they say]`. `lines` are said during the battle, each once, the first time its `on` is true. A line marked `teaches` passes to another hero when its speaker isn't there.
 - **To change the map or the men,** edit the drawing at the top, `start` and `waves`. `src/battle/plan.js` explains the letters.
+- **Scenes in another place:** `prologue` and `epilogue` play before `before` and after `after`, in the scenery named by their `place`. `lying` says who is lying down.
 - **To add a mission,** write its file, list it in `src/battle/missions.js`, add its scenery to `SCENERY` in `src/render/lit.js`, set `built: true` in `src/campaign/missions.js`, and add the new files to `sw.js`. The rules a mission can bend are listed at the top of `src/battle/missions.js`.
 
 ## The Bell, and the Thunderplough
@@ -64,10 +65,10 @@ The machine lives in its own files: `src/battle/machine.js` (levers, chains and 
 | --- | --- |
 | `index.html`, `src/main.js` | The app: screens, taps and turn order |
 | `src/campaign/` | The mission list, and what has been won |
-| `src/missions/` | One file for each of the first five missions: map, waves, special rules and story |
+| `src/missions/` | One file for each mission except The Bell: map, waves, special rules and story |
 | `src/battle/` | The rules, the map, the units and the human side's choices. No drawing, so it runs in tests |
 | `src/scene/` | The 3D places, the figures and their movement |
-| `src/render/` | Materials, light and the finished picture |
+| `src/render/` | Materials, light, the finished picture and how sharp to draw it |
 | `src/ui/` | The campaign map, scenes, squad choice, health tags, order card and sound |
 | `assets/` | Icons, fonts, 3D models, music and sound effects |
 | `vendor/` | three.js, bundled and checked in |
@@ -86,6 +87,13 @@ The look is realistic 3D at night. Boxer, the shed, the skull and the war machin
 `src/scene/actors.js` sets how far each figure strides and swings. `src/scene/models.js` says which files each mission needs, and a test checks that nobody is missing.
 
 The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
+
+## Speed on phones
+
+- **Models are squeezed** with whole-number positions and meshopt compression. `tools/build-cast.mjs` and `tools/prepare-models.mjs` do it for you. For any other new model, run `node tools/squeeze-models.mjs <file>`; a test fails if one was missed.
+- **The page asks for the title's models before the scripts run.** The list in `index.html` must match `NAMES` in `src/scene/models.js`, and a test checks it. Offline saving starts once the title shows, so it doesn't compete with the first download.
+- **A slow phone gets a smaller picture.** `src/render/pace.js` times moving frames and draws fewer pixels when they fall behind, and starts near there next time.
+- **Limits for a battle:** about 13 men on the board at the start, 160,000 triangles and 90 draws for the picture, 8,000 triangles for a new figure, 1 MB of extra download for a mission, and no new lights.
 
 ## Music and sound
 

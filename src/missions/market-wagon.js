@@ -25,9 +25,11 @@ export const MARKET_WAGON = {
   id: 'market-wagon',
   terrain,
   squad: { fixed: ['boxer'], choose: 2, from: ['tallow', 'nettle', 'quill'], suggest: ['tallow', 'nettle'], places: [[3, 6], [2, 6], [4, 6]], note: 'Someone is already on the wagon, and will join you.' },
-  start: [['boxer', 3, 6], ['tallow', 2, 6], ['nettle', 4, 6], ['hand', 2, 1], ['hand', 4, 1], ['gateman', 3, 2], ['fowler', 2, 0]],
+  start: [['boxer', 3, 6], ['tallow', 2, 6], ['nettle', 4, 6], ['hand', 2, 1], ['hand', 4, 1], ['gateman', 3, 2], ['fowler', 2, 0], ['hand', 2, 3], ['hand', 4, 3]],
   waves: [
-    { round: 2, units: [['hand', 2, 0], ['hand', 4, 0]] },
+    // Through the gaps in the hedges, beside the squad and then beside the wagon.
+    { round: 2, units: [['hand', 0, 5], ['hand', 6, 5]] },
+    { round: 3, units: [['hand', 0, 3], ['gateman', 6, 3]] },
     { round: 4, units: [['gateman', 4, 0], ['hand', 2, 0]] },
   ],
   goal: { at: 0, pins: PINS },

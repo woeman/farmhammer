@@ -15,5 +15,5 @@ export const TERRAIN = readPlan(`
 /** [who, column, row] */
 export const START = [
   ['boxer', 3, 6], ['tallow', 3, 8], ['nettle', 1, 7], ['quill', 4, 7],
-  ['hand', 1, 1], ['hand', 4, 2], ['hand', 6, 2], ['gateman', 3, 1], ['fowler', 5, 1], ['foreman', 3, 0],
+  ['hand', 1, 1], ['hand', 4, 2], ['hand', 6, 2], ['gateman', 2, 0], ['fowler', 5, 1], ['foreman', 3, 0],
 ];

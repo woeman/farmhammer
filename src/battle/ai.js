@@ -36,6 +36,7 @@ export function nextHumanAction(state, random = null) {
   if (plan.cell !== unit.cell) return { type: 'move', unit: unit.id, to: plan.cell };
   if (plan.lay !== undefined) return { type: 'lay', unit: unit.id, cell: plan.lay };
   if (plan.prop) return { type: 'smash', unit: unit.id, prop: plan.prop };
+  if (plan.meddle) return { type: 'meddle', unit: unit.id };
   return plan.target ? { type: 'attack', unit: unit.id, target: plan.target } : { type: 'wait', unit: unit.id };
 }
 
@@ -82,6 +83,7 @@ function choose(state, unit, random) {
     if (inBlast(state, cell)) place -= 6;
     if (random) place += random() * 4;
     const options = [{ cell, target: null, score: place }];
+    if (hooks(state).canMeddle?.(state, unit, cell)) options.push({ cell, target: null, meddle: true, score: place + 46 });
     for (const prop of standing(state)) if (canSmash(unit, prop, cell)) options.push({ cell, target: null, prop: prop.id, score: place + 48 - prop.hp * 3 });
     for (const target of busy ? [] : animals) {
       if (!canAttack(state, unit, target, cell)) continue;

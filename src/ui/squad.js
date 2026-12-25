@@ -3,8 +3,8 @@ import { ROSTER } from '../battle/roster.js';
 
 const $ = (selector) => document.querySelector(selector);
 
-/** Resolves with the heroes picked, fixed ones first, or null if the player went back. */
-export function pickSquad({ fixed, choose, from, suggest, note = '' }, sound) {
+/** `absent` is [kind, why], for a hero who has to stay behind. Resolves with the heroes picked, fixed ones first, or null if the player went back. */
+export function pickSquad({ fixed, choose, from, suggest, note = '', absent = null }, sound) {
   const picked = new Set(suggest);
   const list = $('#pick-list'), go = $('#pick-go');
   document.body.dataset.screen = 'pick';
@@ -24,6 +24,14 @@ export function pickSquad({ fixed, choose, from, suggest, note = '' }, sound) {
   };
   const rows = [...fixed.map((kind) => row(kind, true)), ...from.map((kind) => row(kind, false))];
   list.replaceChildren(...rows.map((r) => r.button));
+  if (absent) {
+    // Someone the player will look for, and why they are not here.
+    const [kind, why] = absent, gap = document.createElement('p'), small = document.createElement('small');
+    gap.className = 'absent';
+    small.textContent = why;
+    gap.append(document.createElement('i'), ROSTER[kind].name, small);
+    list.prepend(gap);
+  }
   function show() {
     for (const { kind, always, button } of rows) button.setAttribute('aria-pressed', String(always || picked.has(kind)));
     const left = choose - picked.size;
