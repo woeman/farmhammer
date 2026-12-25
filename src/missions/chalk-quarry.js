@@ -20,7 +20,7 @@ export const CHALK_QUARRY = {
   id: 'chalk-quarry',
   terrain,
   squad: { fixed: ['boxer'], choose: 3, from: ['tallow', 'quill', 'pockets', 'nettle', 'clarion', 'marrow'], suggest: ['tallow', 'quill', 'pockets'], places: [[3, 4], [2, 6], [4, 6], [3, 7]], note: 'Anyone can pull a fuse. Fast heroes get to more of them.' },
-  start: [['boxer', 3, 4], ['tallow', 2, 6], ['quill', 4, 6], ['pockets', 3, 7], ['navvy', 2, 2], ['navvy', 4, 2], ['blaster', 1, 2], ['blaster', 5, 2]],
+  start: [['boxer', 3, 4], ['tallow', 2, 6], ['quill', 4, 6], ['pockets', 3, 7], ['navvy', 2, 2], ['navvy', 4, 2], ['blaster', 1, 2], ['blaster', 5, 2], ['navvy', 3, 1]],
   waves: [
     { round: 2, units: [['blaster', 2, 0], ['navvy', 4, 0], ['surveyor', 3, 0]] },
     { round: 3, units: [['clerk', 3, 0], ['navvy', 2, 0], ['blaster', 4, 0], ['surveyor', 3, 1]] },
@@ -47,7 +47,7 @@ export const CHALK_QUARRY = {
   },
 
   words: {
-    place: 'The chalk quarry', turn: 'The Improvement Company', enemies: 'The Company is moving.',
+    place: 'The chalk quarry', turn: 'The Company', enemies: 'The Company is moving.',
     help: [
       ['Keep a stack standing.', 'Hold until round 6 ends with at least one. Every stack you save shelters you in later battles.'],
       ['Pull the fuse.', 'A charge goes off when your turn ends. A hero on it or beside it can put it out instead of hitting.'],
@@ -75,7 +75,7 @@ export const CHALK_QUARRY = {
       { on: (e, s) => e.type === 'turn' && e.side === 'fold' && s.round === 5, say: ['Tallow', 'One more push. They\'re nearly out of string.'] },
       { on: (e) => e.type === 'over' && e.result === 'won', say: ['Blaster', 'That\'s the end of the box. Anyone got a lift to the station?'] },
     ],
-    castAfter: ['boxer', 'tallow', 'quill', 'marrow'],
+    castAfter: ['boxer', 'tallow', 'quill', 'gilt', 'marrow'],
     after: [
       'Evening. The stone is going up the hill on rollers, with every animal on the farm on the ropes, a few to each. Boxer starts towards a rope, and Tallow steps in front of him.',
       ['Tallow', 'No. Sit. There are sixty-two of us, and it\'s only stone.'],

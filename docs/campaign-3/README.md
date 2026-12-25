@@ -229,6 +229,7 @@ A throwaway simulation played every battle with every squad the player could pic
 What this does and doesn't show:
 
 - **Every battle can be won**, with either of campaign 2's plans.
+- **Missions 1 to 4 have more men in the built game**, because with the grafts on the test players won nearly every time. The table above is from before that. Four test players averaged, 14 battles each: mission 1, 89%; mission 2, 95%; mission 3, 96%; mission 4, 91%. The pages here have the new numbers, and the pictures of the maps still show the old starts.
 - **Mission 1 is too easy in the test**, and no lamp was ever lost. It is the first mission after a break and teaches a new kind of enemy, so gentle is right, but add a Latchkeeper if it feels flat.
 - **Mission 2 has only one possible squad**, because everyone else is missing. The story wants that. It must be fair for those four, and in the test it was.
 - **The squad matters most in missions 6, 7 and 8.** Counting careful and sloppy play together, Tallow, Quill and Clarion won mission 6 only 25% of the time, and three squads won mission 7 less than half the time. Squads with Marrow did best. The squad screen should suggest someone who can hit several enemies at once.

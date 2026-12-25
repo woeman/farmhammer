@@ -19,6 +19,7 @@
 | Round | Arriving at the top |
 |---|---|
 | 2 | A Ram |
+| 3 | Another Ram |
 | 4 | Two Latchkeepers |
 
 ## Marrow

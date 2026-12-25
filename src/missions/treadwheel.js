@@ -43,7 +43,7 @@ export const THE_TREADWHEEL = {
   id: 'the-treadwheel',
   terrain,
   start: [['tallow', 3, 7], ['nettle', 2, 8], ['pockets', 4, 8], ['clarion', 3, 8], ['treadmarrow', 3, 3], ['latchkeeper', 1, 4], ['latchkeeper', 5, 4], ['trustee', 3, 1]],
-  waves: [{ round: 2, units: [['ram', 3, 0]] }, { round: 4, units: [['latchkeeper', 3, 0]] }],
+  waves: [{ round: 2, units: [['ram', 3, 0]] }, { round: 3, units: [['ram', 2, 0]] }, { round: 4, units: [['latchkeeper', 3, 0]] }],
   light: RATIONS,
   skull: false,
   goal: { belts: BELTS, off: 0, mark: null, missed: 0 },

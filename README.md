@@ -105,6 +105,7 @@ The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
 
 ## Speed on phones
 
+- **Heavy models are thinned.** `tools/thin-models.mjs` took Boxer, the war machine, the skull and the tractor down by a tenth to a half, with no difference to see on a phone.
 - **Models are squeezed** with whole-number positions and meshopt compression. `tools/build-cast.mjs` and `tools/prepare-models.mjs` do it for you. For any other new model, run `node tools/squeeze-models.mjs <file>`; a test fails if one was missed.
 - **The page asks for the title's models before the scripts run.** The list in `index.html` must match `NAMES` in `src/scene/models.js`, and a test checks it. Offline saving starts once the title shows, so it doesn't compete with the first download.
 - **A slow phone gets a smaller picture.** `src/render/pace.js` times moving frames and draws fewer pixels when they fall behind, and starts near there next time.
@@ -117,7 +118,7 @@ Everything heard in the game is our own, written as code in `tools/audio/` and r
 Game code only needs `src/ui/sound.js`:
 
 ```js
-sound.music('thunderplough');  // title, battle, thunderplough, victory, defeat, or null for silence
+sound.music('thunderplough');  // title, battle, thunderplough, walk, victory, defeat, or null for silence
 sound.play('stomp');           // any effect named in src/ui/audio-list.js
 ```
 

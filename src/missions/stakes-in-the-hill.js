@@ -23,9 +23,10 @@ export const STAKES = {
   id: 'stakes-in-the-hill',
   terrain,
   squad: { fixed: ['quill'], choose: 3, from: ['tallow', 'nettle', 'boxer', 'pockets', 'clarion', 'marrow'], suggest: ['tallow', 'nettle', 'boxer'], places: [[3, 7], [2, 7], [4, 7], [3, 8]], note: 'Fast heroes reach the far stakes sooner.' },
-  start: [['quill', 3, 7], ['tallow', 2, 7], ['nettle', 4, 7], ['boxer', 3, 8], ['surveyor', 2, 2], ['surveyor', 4, 2], ['navvy', 1, 4], ['navvy', 5, 4], ['navvy', 3, 3]],
+  start: [['quill', 3, 7], ['tallow', 2, 7], ['nettle', 4, 7], ['boxer', 3, 8], ['surveyor', 2, 2], ['surveyor', 4, 2], ['navvy', 1, 4], ['navvy', 5, 4], ['navvy', 3, 3], ['chainman', 3, 1]],
   waves: [
     { round: 2, units: [['navvy', 2, 0], ['surveyor', 4, 0]] },
+    { round: 3, units: [['navvy', 0, 3], ['navvy', 6, 3]] },
     { round: 4, units: [['navvy', 1, 0], ['navvy', 5, 0]] },
   ],
   light: { start: 0, most: 4 },
@@ -51,15 +52,15 @@ export const STAKES = {
   },
 
   words: {
-    place: 'Harrow Hill', turn: 'The Improvement Company', enemies: 'The Company is moving.',
+    place: 'Harrow Hill', turn: 'The Company', enemies: 'The Company is moving.',
     help: [
       ['Pull all 6 stakes.', 'A hero on a stake or beside it can pull it instead of hitting. The men don\'t all have to run.'],
       ['Beat the sunrise.', 'If a stake is still standing when round 6 ends, the hill is measured and the battle is lost.'],
       ['Mind the Surveyors.', 'Whoever one of them hits is Marked, and takes 1 more from every other human that turn.'],
       ['The light is low.', 'You start with no Light and can only hold 4, so Major\'s Dream is out of reach.'],
     ],
-    cast: ['boxer', 'tallow', 'nettle', 'quill'],
-    before: [
+    cast: ['quill', 'tallow', 'nettle', 'surveyor'], castAfter: ['boxer', 'quill', 'nettle', 'gilt'],
+    prologue: { place: 'barn-awake', cast: ['boxer', 'tallow', 'quill'], stand: [[3, 6], [2, 7], [4, 7]], scene: [
       'The long barn, late. Half the lamps are out. Quill\'s graft arm ticks and stops. She taps it, and it starts again.',
       ['Quill', 'That\'s the fourth time tonight. Everyone\'s is doing it. We are running down.'],
       ['Tallow', 'We\'ve been saving. We\'ve been sitting in the dark, saving.'],
@@ -67,7 +68,10 @@ export const STAKES = {
       ['Boxer', 'The lantern was brighter up the hill. When I walked it round.'],
       ['Quill', 'Brighter by how much?'],
       ['Boxer', 'I could see my feet.'],
-      'Quill is already putting her boots on. On the hilltop the skull burns twice as bright. There are also some men there.',
+      'Quill is already putting her boots on.',
+    ] },
+    before: [
+      'On the hilltop the skull burns twice as bright. There are also some men there.',
       ['Surveyor', 'Oh! Good morning. Would you mind awfully not standing on the line?'],
     ],
     lines: [

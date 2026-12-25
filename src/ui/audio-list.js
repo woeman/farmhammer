@@ -6,7 +6,8 @@ export const AUDIO = {
     "arrival": {"length":13.33333},
     "thunderplough": {"loop":[0.1,53.43333]},
     "victory": {"length":12.82608},
-    "defeat": {"length":15.72728}
+    "defeat": {"length":15.72728},
+    "walk": {"loop":[0.1,55.96206]}
   },
   "effects": {
     "tap": [0.12,0.15],

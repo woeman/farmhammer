@@ -8,7 +8,7 @@
 |---|---|
 | **Place** | The lower yard at midnight, in old snow. Stable doors along the top, two troughs, three amber lamps still burning in the middle |
 | **Squad** | 1 Tallow, plus 3 picks from Nettle, Pockets, Clarion and Marrow. Suggested: Nettle, Clarion and Marrow |
-| **Enemies** | Three Latchkeepers and two Rams, one of them Deacon, then waves |
+| **Enemies** | Three Latchkeepers and three Rams, one of them Deacon, then waves |
 | **Win** | Everyone is awake, once the last wave has arrived |
 | **Lose** | Every hero is down |
 | **Extra goal** | No lamp is carried off |
@@ -18,8 +18,8 @@
 
 | Round | Arriving at the top |
 |---|---|
-| 2 | Two Latchkeepers and a Crier |
-| 3 | A Ram and a Latchkeeper |
+| 2 | Two Latchkeepers, a Crier and a Ram |
+| 3 | A Ram, two Latchkeepers and a Crier |
 
 ## Special rules
 

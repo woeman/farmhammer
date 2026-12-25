@@ -209,6 +209,25 @@ function defeat() {
   return mix;
 }
 
+/* ---------- The Walk: the tune again, slow and nearly alone, on a road in the snow ---------- */
+
+function walk() {
+  const count = 60 / 58, bar = count * 3, bars = 18;
+  const mix = new Mix(bar * bars, { loop: true, room: 4.4 });
+  mix.add(wind(bar * 10), 0, { gain: 0.6, send: 0.2 });
+  mix.add(wind(bar * 10), bar * 9, { gain: 0.6, send: 0.2 });
+  for (const b of [0, 9]) mix.add(bell(hertz('D3'), { ring: 8, strike: 0.35 }), bar * b, { gain: 0.35, pan: -0.25, send: 0.8 });
+  // The first half is hers. The second is everyone she is leaving, very quietly.
+  play(mix, FIRST, bar, count, (f, s) => gurdy(f, s, { buzz: 0.12, attack: 0.1, release: 0.5 }), { gain: 0.42, send: 0.6 });
+  FIRST_CHORDS.forEach((name, b) => mix.add(strings(hertz(CHORDS[name][0]), bar, { attack: 0.9, release: 1.4 }), bar * (1 + b), { gain: 0.24, send: 0.4 }));
+  play(mix, SECOND, bar * 9, count, (f, s) => glow(f, s, { attack: 0.05, release: 1.4 }), { gain: 0.16, send: 0.8 });
+  SECOND_CHORDS.forEach((name, b) => {
+    chord(mix, name, bar * (9 + b), bar, (f, s) => choir(f, s, { vowel: 'oo', attack: 0.9, release: 1.5 }), { gain: 0.17, send: 0.6 }, { octave: -1 });
+    mix.add(strings(hertz(CHORDS[name][0]), bar, { attack: 0.9, release: 1.4 }), bar * (9 + b), { gain: 0.26, send: 0.4 });
+  });
+  return mix;
+}
+
 /** `loud` is the target loudness in LUFS. */
 export const SCORES = {
   title: { score: title, loud: -19 },
@@ -217,4 +236,5 @@ export const SCORES = {
   thunderplough: { score: thunderplough, loud: -18 },
   victory: { score: victory, loud: -17 },
   defeat: { score: defeat, loud: -20 },
+  walk: { score: walk, loud: -22 },
 };
