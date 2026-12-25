@@ -8,7 +8,7 @@
 |---|---|
 | **Place** | A straight road through black pines, seen from behind the wagon. Rain. Far up the road, one yellow lamp and a slow thumping |
 | **Squad** | 4 picks. Suggested: Boxer, Tallow, Nettle and Pockets |
-| **Enemies** | Two Chainmen and a Navvy, then waves |
+| **Enemies** | Three Chainmen and a Navvy, then waves |
 | **Win** | Thimble reaches the top of the road (row 0) with at least 2 beams on the wagon |
 | **Lose** | Fewer than 2 beams are left, or every hero is down |
 | **Extra goal** | Bring all 6 beams home |
@@ -19,7 +19,7 @@
 | Round | Arriving |
 |---|---|
 | 2 | A Navvy from each side of the wood, and a Surveyor from the top |
-| 3 | **A steam tractor**, on the road, with a Navvy |
+| 3 | **A steam tractor**, on the road, with two Navvies |
 | 4 | A Navvy and a Chainman, one from each side of the wood |
 | 5 | A Navvy from each side of the wood, and a Chainman from the top |
 

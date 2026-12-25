@@ -61,6 +61,7 @@ export const LONG_BARN = {
       ['You can\'t lose here.', 'It is only a dream.'],
     ],
     cast: ['boxer', 'tallow', 'nettle', 'quill'],
+    castAfter: ['boxer', 'tallow', 'nettle', 'gilt'],
     before: [
       'The long barn, late. Rain on the roof. Every animal on the farm is here. Boxer stands at the back, so as not to block anyone\'s view. His right arm hangs useless.',
       ['Old Major', 'Come in where you can hear. I\'ve one story left and not much wind to tell it.'],

@@ -22,7 +22,7 @@ export const THE_BILL = {
   id: 'the-bill',
   terrain,
   start: [['quill', 3, 6], ['tallow', 3, 8], ['nettle', 1, 7], ['marrow', 4, 7], ['slate', 3, 0], ['tractor', 3, 2]],
-  waves: [{ round: 2, units: [['navvy', 5, 0], ['clerk', 1, 0]] }, { round: 3, units: [['tractor', 1, 0]] }],
+  waves: [{ round: 2, units: [['navvy', 5, 0], ['clerk', 1, 0], ['chainman', 5, 1]] }, { round: 3, units: [['tractor', 1, 0], ['navvy', 4, 0]] }],
   props: ({ stone }) => STONES.slice(0, stone).map((at) => ['stone', ...at]),
   light: { plan: true, lamps: true },
   squad: { fixed: ['quill', 'tallow'], choose: 2, from: ['nettle', 'pockets', 'clarion', 'marrow'], suggest: ['nettle', 'marrow'], note: 'Boxer is asleep.', places: [[3, 6], [3, 8], [1, 7], [4, 7]] },
@@ -119,7 +119,7 @@ export const THE_BILL = {
       ['Augusta Gilt', '...Then I suppose that\'s what it says. Quill, I\'m so sorry. Take whatever you need.'],
     ] },
     { walk: true }, // See ui/walk.js.
-    { place: 'barn-awake', cast: ['boxer', 'tallow'], stand: [[3, 6], [4, 7]], lying: ['boxer'], scene: [
+    { place: 'barn-awake', cast: ['boxer', 'tallow'], stand: [[4, 8], [5, 7]], lying: ['boxer'], scene: [
       'In the barn, Boxer wakes up.',
       ['Boxer', 'Did everyone get back?'],
       'Tallow opens her mouth. She looks at him, and shuts it again.',

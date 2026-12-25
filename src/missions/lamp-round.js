@@ -28,10 +28,10 @@ export const THE_LAMP_ROUND = {
   id: 'the-lamp-round',
   terrain,
   start: [['tallow', 3, 7], ['nettle', 2, 7], ['clarion', 4, 7], ['marrow', 3, 8],
-    ['ram', 3, 2, { name: 'Deacon', role: 'A ram who says grace over everything' }], ['latchkeeper', 1, 1], ['latchkeeper', 5, 1], ['latchkeeper', 3, 1], ['ram', 4, 4]],
+    ['ram', 3, 2, { name: 'Deacon', role: 'A ram who says grace over everything' }], ['latchkeeper', 1, 1], ['latchkeeper', 5, 1], ['latchkeeper', 3, 1], ['ram', 4, 4], ['ram', 2, 4]],
   waves: [
-    { round: 2, units: [['latchkeeper', 1, 0], ['latchkeeper', 3, 0], ['crier', 5, 0]] },
-    { round: 3, units: [['ram', 3, 0], ['latchkeeper', 5, 0]] },
+    { round: 2, units: [['latchkeeper', 1, 0], ['latchkeeper', 3, 0], ['crier', 5, 0], ['ram', 6, 1]] },
+    { round: 3, units: [['ram', 3, 0], ['latchkeeper', 5, 0], ['latchkeeper', 1, 0], ['crier', 6, 0]] },
   ],
   light: RATIONS,
   squad: {

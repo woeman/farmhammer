@@ -24,10 +24,10 @@ export const TIMBER_ROAD = {
   id: 'timber-road',
   terrain,
   squad: { fixed: [], choose: 4, from: ['boxer', 'tallow', 'nettle', 'pockets', 'quill', 'clarion', 'marrow'], suggest: ['boxer', 'tallow', 'nettle', 'pockets'], places: [[2, 6], [4, 6], [2, 8], [4, 8]], note: 'Nettle, Marrow and Pockets are best against a tractor.' },
-  start: [['boxer', 2, 6], ['tallow', 4, 6], ['nettle', 2, 8], ['pockets', 4, 8], ['chainman', 2, 2], ['chainman', 4, 2], ['navvy', 3, 3]],
+  start: [['boxer', 2, 6], ['tallow', 4, 6], ['nettle', 2, 8], ['pockets', 4, 8], ['chainman', 2, 2], ['chainman', 4, 2], ['navvy', 3, 3], ['chainman', 3, 2]],
   waves: [
     { round: 2, units: [['navvy', 0, 3], ['navvy', 6, 3], ['surveyor', 4, 0]] },
-    { round: 3, units: [['tractor', 3, 0], ['navvy', 2, 0]] },
+    { round: 3, units: [['tractor', 3, 0], ['navvy', 2, 0], ['navvy', 4, 0]] },
     { round: 4, units: [['navvy', 0, 3], ['chainman', 6, 3]] },
     { round: 5, units: [['navvy', 0, 5], ['navvy', 6, 5], ['chainman', 3, 0]] },
   ],
@@ -79,7 +79,7 @@ export const TIMBER_ROAD = {
   },
 
   words: {
-    place: 'The timber road', turn: 'The Improvement Company', enemies: 'The Company is moving.',
+    place: 'The timber road', turn: 'The Company', enemies: 'The Company is moving.',
     help: [
       ['Bring the wagon home.', 'It rolls 1 hex up the road when you end the turn with a hero beside Thimble or the wagon.'],
       ['Keep the road clear.', 'Anyone from the Company standing on the outlined hex stops it. A hero there just steps aside.'],
@@ -107,7 +107,7 @@ export const TIMBER_ROAD = {
       { on: (e, s) => e.type === 'over' && e.result === 'won' && s.goal.beams === BEAMS, say: ['Thimble', 'Six! All six! Somebody tell Quill to sit down first!'] },
       { on: (e, s) => e.type === 'over' && e.result === 'won' && s.goal.beams < BEAMS, say: ['Thimble', 'It\'s enough. She said it only had to be enough.'] },
     ],
-    castAfter: ['boxer', 'tallow', 'nettle', 'quill'],
+    castAfter: ['boxer', 'tallow', 'quill', 'gilt'], placeAfter: 'barn-awake',
     after: [
       'The long barn, at night. The wagon stands inside, dripping. Quill has drawn the mill on the wall in chalk, taller than Boxer. Everyone is there.',
       ['Quill', 'It will make light every hour the wind blows. A pipe to every stall. Nobody has to ask.'],

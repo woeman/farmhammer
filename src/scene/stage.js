@@ -684,8 +684,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   /** When its feet land in the arrival music, in milliseconds after the bell. */
   const FOOTFALLS = [6700, 8300, 10000, 10800, 11700, 12500];
   const jar = (size) => { if (!calm.matches) shake = size; };
-  /** Everyone on the board jumps or shivers at once. */
-  const everyone = (state, side, what) => { for (const unit of active(state, side)) what(actors.get(unit.id)); };
+  /** Everyone on the board jumps or shivers at once. `state` can already hold someone who is still to walk on. */
+  const everyone = (state, side, what) => { for (const unit of active(state, side)) if (actors.has(unit.id)) what(actors.get(unit.id)); };
   const toss = (id, cell, high = 1.5) => {
     const actor = actors.get(id), from = actor.root.position.clone(), [x, y, z] = step(cell);
     return tween(420, (t) => {

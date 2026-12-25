@@ -18,8 +18,8 @@
 
 | Round | Arriving |
 |---|---|
-| 2 | A Navvy from each side, on row 4 |
-| 3 | **Quill**, at the `+`, on the player's side |
+| 2 | A Navvy from each side, on row 4, and a Chainman from the left |
+| 3 | A Navvy from each side and a Surveyor. **Quill** joins the squad, at the `+` |
 | 4 | A steam tractor and a Chainman, at the top |
 
 ## The machine is on the wrong side

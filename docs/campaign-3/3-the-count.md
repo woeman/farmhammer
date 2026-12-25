@@ -8,7 +8,7 @@
 |---|---|
 | **Place** | The ground floor of the farmhouse at night. Small dark rooms, thick carpets, thin floorboards. Cold white light under the dining room door. Laughter overhead |
 | **Squad** | 1 Pockets, 2 Tallow, plus 1 pick from Nettle, Clarion and Marrow. Suggested: Clarion |
-| **Enemies** | Two Latchkeepers, a Crier, a Trustee and an Ox, all half asleep. More if the house wakes |
+| **Enemies** | Four Latchkeepers, a Crier, a Trustee and an Ox, all half asleep. More if the house wakes |
 | **Win** | Search the book, the bucket and the desk, then have every standing hero in the bottom two rows |
 | **Lose** | Every hero is down |
 | **Extra goal** | Leave before the house wakes |

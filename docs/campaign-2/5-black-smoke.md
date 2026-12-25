@@ -19,7 +19,7 @@
 | Round | Arriving at the top |
 |---|---|
 | 3 | The fourth tractor and a Chainman |
-| 4 | A Clerk and a Navvy |
+| 4 | A Clerk and three Navvies |
 
 ## Part one: rounds 1 and 2
 

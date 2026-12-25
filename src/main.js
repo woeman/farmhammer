@@ -50,8 +50,8 @@ const LINE_UP = [['boxer', 3, 6], ['tallow', 1, 7], ['nettle', 5, 7], ['quill', 
 
 /** A mission's story: its own `words`, or the same parts written on the mission itself. */
 function wordsFor(id) {
-  const { words, before, after, ending } = MISSIONS[id];
-  return words ?? { before, after, won: ending.won, lost: { '': ending.lost, ...ending.why } };
+  const { words, before, after, ending, cast, castAfter, standAfter, lyingAfter, glimpse } = MISSIONS[id];
+  return words ?? { before, after, cast, castAfter, standAfter, lyingAfter, glimpse, won: ending.won, lost: { '': ending.lost, ...ending.why } };
 }
 /** Everyone by the name they speak under, and those of them who fight. */
 const PEOPLE = new Map(Object.entries(ROSTER).map(([kind, r]) => [r.name, kind]));
@@ -552,16 +552,16 @@ async function finish() {
   await stage.wait(words.lines && won ? 2600 : 1300);
   if (game !== now) return;
   story.hush();
-  const end = state, so = { over: 'won', goal: state.goal, props: state.props }; // So the light stays as the battle left it.
+  const end = state, so = { over: 'won', goal: state.goal, props: state.props, lying: words.lyingAfter, place: words.placeAfter }; // So the light stays as the battle left it.
   const extra = won && missionOf(mission)?.extraMet?.(result);
   if (won && words.after) {
-    await tell(mission, words.after, { cast: words.castAfter, stand: words.standAfter, so: { ...so, ...holding(words.holdsAfter), lying: words.lyingAfter }, about: end, last: words.epilogue || (extra && words.glimpse) ? 'Tap to go on' : 'Done' });
+    await tell(mission, words.after, { cast: words.castAfter, stand: words.standAfter, so: { ...so, ...holding(words.holdsAfter) }, about: end, last: words.epilogue || (extra && words.glimpse) ? 'Tap to go on' : 'Done' });
     if (game !== now) return;
     for (const [i, scene] of [words.epilogue].flat().filter(Boolean).entries()) {
       if (scene.walk) await walkOut(mission); else await tellElsewhere(mission, scene, { about: end, last: words.door || (extra && words.glimpse) || words.epilogue[i + 1] ? 'Tap to go on' : 'Done' });
       if (game !== now) return;
     }
-    if (words.door) { if (!(await doorOut(mission, extra && words.glimpse))) return; } else if (extra && words.glimpse) await tell(mission, [[MISSIONS[mission].skull === false ? 'Somebody remembers' : 'The skull remembers', words.glimpse]], { cast: words.castAfter, so, small: 'You met the extra goal', last: 'Done' });
+    if (words.door) { if (!(await doorOut(mission, extra && words.glimpse))) return; } else if (extra && words.glimpse) await tell(mission, [[MISSIONS[mission].skull === false ? 'Somebody remembers' : 'The skull remembers', words.glimpse]], { cast: words.castAfter, stand: words.standAfter, so, small: 'You met the extra goal', last: 'Done' });
     if (game !== now) return;
     state = end;
   }
@@ -581,12 +581,12 @@ async function decide(id, now = game) {
   const picked = await choose(choice, sound);
   if (game !== now) return false;
   campaign.decide(picked);
-  await tell(id, choice.after[picked], { cast: wordsFor(id).castAfter, last: 'Done' });
+  await tell(id, choice.after[picked], { cast: wordsFor(id).castAfter, so: { place: wordsFor(id).placeAfter }, last: 'Done' });
   return game === now;
 }
 
 /** Where people stand in a scene, in the order its cast is listed, unless the mission's words have a `stand` of their own. */
-const CAST_PLACES = [[3, 6], [2, 7], [4, 7], [3, 8]];
+const CAST_PLACES = [[3, 6], [2, 7], [4, 7], [3, 8], [4, 8], [2, 5], [4, 5]];
 
 /** What a scene that depends on the battle is told: its goal, the farm, and how many rounds the fire burned. `end` is the battle's last state. */
 const facts = (end) => ({ goal: end?.goal ?? {}, farm: end?.farm ?? {}, burned: end?.machine ? end.bell.fire - end.machine.fire + 1 : 0 });
@@ -601,7 +601,7 @@ async function walkOut(id) {
   stage.pose(state);
   stage.stroll('quill');
   stage.setView('walk', true);
-  sound.music(null);
+  sound.music('walk');
   walking = createWalk({ stage, sound, still, say: async (scene) => {
     let skipped = false;
     const finished = await story.scene(scene, { last: 'Tap to go on', onSkip: () => { skipped = true; } });

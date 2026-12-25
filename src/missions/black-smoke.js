@@ -42,7 +42,7 @@ export const BLACK_SMOKE = {
   ],
   waves: [
     { round: 3, units: [['tractor', 3, 0], ['chainman', 1, 0]] },
-    { round: 4, units: [['clerk', 2, 0], ['navvy', 4, 0]] },
+    { round: 4, units: [['clerk', 2, 0], ['navvy', 4, 0], ['navvy', 0, 0], ['navvy', 6, 0]] },
   ],
   bell: ({ plan }) => ({ round: 2, earliest: 1, at: [3, 11], fire: plan === 'store' ? 5 : 4, ease: plan !== 'store', mayRemain: 0, counts: 'tractor' }),
   light: { plan: true },
@@ -70,7 +70,7 @@ export const BLACK_SMOKE = {
       ['The bell', 'tolls after round 2, or sooner if a hero goes down. Then Boxer drives, and the fire burns for 4 rounds, or 5 if the farm stores its light.'],
       ['Tractors ram.', 'One that ends up beside the machine takes 2 off Boxer\'s Grit. Stand makes it 1.'],
     ],
-    cast: ['boxer', 'tallow', 'nettle', 'quill'], castAfter: ['boxer', 'tallow', 'pockets', 'gilt'],
+    cast: ['boxer', 'tallow', 'nettle', 'quill', 'gilt', 'clarion'], castAfter: ['boxer', 'tallow', 'pockets', 'gilt'],
     before: [
       'Dawn, in hard frost. Every animal is on the wall, looking the same way. Four straight lines of black smoke, and a sound like slow drums.',
       ['Clarion', 'They\'re in STEP. I didn\'t know you could teach a kettle to march.'],
@@ -102,7 +102,7 @@ export const BLACK_SMOKE = {
       'On the far wall, a woman in a grey coat has not run. She closes a small notebook and lifts her hat to them. She doesn\'t hurry until she is round the corner.',
       ['Pockets', 'Who\'s THAT? She wasn\'t scared. She was shopping.'],
     ],
-    epilogue: { place: 'barn-awake', cast: ['boxer', 'gilt', 'tallow'], stand: [[3, 6], [2, 7], [4, 7]], lying: ['boxer'], scene: ({ farm }) => [
+    epilogue: { place: 'barn-awake', cast: ['boxer', 'gilt', 'tallow'], stand: [[4, 8], [2, 7], [4, 7]], lying: ['boxer'], scene: ({ farm }) => [
       'Evening. Gilt sits by Boxer\'s stall. She has been there all day. She has brought her ledger, and hasn\'t opened it.',
       ['Augusta Gilt', 'He keeps getting up. Twice today he\'s tried to go down to it.'],
       ['Augusta Gilt', 'I want to lock the harness away until he\'s well. I know how that sounds. Tell me I\'m wrong.'],

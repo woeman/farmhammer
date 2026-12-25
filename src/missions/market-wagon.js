@@ -79,7 +79,7 @@ export const MARKET_WAGON = {
       ['Stand together.', 'Each other animal next to your target adds 1 damage, up to 2.'],
     ],
     cast: ['boxer', 'tallow', 'nettle', 'quill'],
-    castAfter: ['boxer', 'tallow', 'nettle', 'pockets'],
+    castAfter: ['boxer', 'tallow', 'pockets', 'gilt'],
     before: [
       'Behind the hedge, at sunrise. Boxer has run all night, and the others have run to keep up with him.',
       ['Tallow', 'Seven of ours in that wagon. The hens from the end stall. Both calves. Old Bramble.'],

@@ -19,8 +19,8 @@
 | Round | Arriving |
 |---|---|
 | 2 | A Chainman from the left and a Surveyor from the right |
-| 3 | A Blaster and a Navvy, from the top |
-| 4 | A steam tractor and a Blaster, from the top |
+| 3 | A Blaster and two Navvies, from the top |
+| 4 | A steam tractor, a Blaster and a Navvy, from the top |
 | 5 | A Chainman from the left and a Navvy from the right |
 
 ## Special rules
