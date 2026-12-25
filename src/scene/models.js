@@ -22,6 +22,12 @@ const EXTRA = {
   'the-treadwheel': ['cast/ram', 'cast/trustee', 'cast/hasp', 'cast/gilt', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
   'the-count': ['cast/ox', 'cast/crier', 'cast/trustee', 'cast/hasp', 'cast/gilt', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
   'the-low-road': ['cast/navvy', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/hasp', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'engine'],
+  'the-amber-wood': ['cast/ram', 'cast/ox', 'cast/crier', 'cast/trustee', 'cast/hasp', 'cast/damson', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
+  'the-open-gate': ['cast/ram', 'cast/ox', 'cast/crier', 'cast/trustee', 'cast/hasp', 'cast/gilt', 'cast/calf', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
+  'the-last-furrow': ['cast/ram', 'cast/ox', 'cast/trustee', 'cast/hasp', 'cast/navvy', 'cast/chainman', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'mill', 'engine'],
+  'the-farmhouse': ['cast/trustee', 'cast/hasp', 'cast/navvy', 'cast/clerk', 'cast/gilt', 'cast/slate', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
+  // The Door comes after the last battle, and only its winners need it.
+  'the-door': ['cast/ram', 'cast/crier', 'cast/hasp', 'cast/damson', 'cast/calf', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'crowd'],
   'the-deed': ['cast/fowler', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/thrale', 'house'],
 };
 

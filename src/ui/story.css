@@ -72,3 +72,20 @@ body:not([data-screen=battle]) #speech { display: none; }
 .tag.wintered .n::before { content: ""; display: inline-block; width: 9px; height: 7px; margin-right: 3px; vertical-align: 0; background: #dfe6ff; box-shadow: 0 0 2px #000; }
 .tag.wintered .n { position: relative; }
 .tag.wintered .n::after { content: ""; position: absolute; left: 2px; bottom: 7px; width: 5px; height: 5px; border: 1.5px solid #dfe6ff; border-bottom: 0; border-radius: 4px 4px 0 0; box-sizing: border-box; }
+
+/* ---------- The Door ---------- */
+#door { position: absolute; inset: 0; z-index: 3; display: none; pointer-events: none; }
+:is([data-screen=door], [data-screen=count]) #door { display: block; }
+#door-skip { position: absolute; right: calc(var(--r) + 10px); top: calc(var(--t) + 8px); min-width: 76px; min-height: 48px; background: #2a0a08c0; pointer-events: auto; }
+#door-hint { position: absolute; inset: auto 16px calc(var(--b) + 30px); text-align: center; font-size: 21px; font-weight: 600; opacity: 0; text-shadow: 0 0 8px #000, 0 1px 4px #000; }
+#door-hint.late { animation: hint 0.8s 0.9s forwards; }
+#door-number { position: absolute; inset: calc(var(--t) + 8px) 0 auto; text-align: center; font: 600 76px/1 "Grenze Gotisch", Georgia, serif; color: #fff3d6; text-shadow: 0 0 14px #3a1408, 0 2px 5px #000; }
+#door-number.said { animation: said 0.25s ease-out; }
+@keyframes said { from { transform: scale(1.18); } }
+body[data-screen=count] #speech:not([hidden]) { display: block; top: auto; bottom: calc(var(--b) + 76px); }
+#the-end { position: absolute; inset: 0; z-index: 3; display: none; place-content: center; width: 100%; background: linear-gradient(#0b0a1466, #0b0a1400 40% 70%, #14080a99); border-radius: 0; color: #fff3d6; font: 600 clamp(64px, 20vw, 120px)/1 "Grenze Gotisch", Georgia, serif; text-shadow: 0 0 18px #3a1408, 0 3px 6px #000; animation: fade 2.4s ease-out; }
+[data-screen=over] #the-end { display: grid; }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #door-number.said, #the-end { animation: none; } }
+/* Somebody whose name is always over their head */
+.tag[data-name]::after { content: attr(data-name); display: block; margin-top: 1px; font-size: 14px; font-weight: 600; line-height: 1.1; text-align: center; text-shadow: 0 0 4px #000, 0 1px 3px #000; }

@@ -209,6 +209,46 @@ const CAST = {
     dye([r, g, b]) { return b > r + 6 ? [b * 0.95, b * 0.92, b * 1.02] : r > 150 && b > 120 ? [r * 0.42, g * 0.42, b * 0.47] : [r, g, b]; },
     own: [{ bone: 'body', kind: 'brass', color: '#e8c060', egg: [0.05, 0.05, 0.03], at: [0, 1.02, 0.31] }],
   },
+  /* Two who only stand in scenes: the old mare who has the lamp, and Marrow's calf, who holds the gate. */
+  damson: {
+    from: 'farmhand-woman', tall: 2.4, tris: 4600, hips: 0.9, waist: 1.05, neck: 1.5, middle: 0.03, deep: -0.08, top: 1.95,
+    cut: ([, y]) => y > 1.5,
+    shape({ p: [x, y, z], c }) { if (z > 0.1 && y > 0.84 && y < 1.1 && x < 0.08) c.splice(0, 3, 0.3, 0.26, 0.25); },
+    dye([r, g, b]) { if (b < r + 6 || b < 40) return [r * 0.8, g * 0.72, b * 0.8]; const l = (r + g + b) / 3; return [l * 0.95, l * 0.42, l * 0.8]; },
+    add: [{
+      from: 'horse', tris: 2400,
+      cut: ([, y, z]) => z < 0.24 || (z - 0.34) * 0.62 + (y - 1.2) * 0.78 < 0,
+      dye([r, g, b]) { const l = (r + g + b) / 3; return [mix(l, r, 0.2) * 1.15 + 34, mix(l, g, 0.2) * 1.12 + 33, mix(l, b, 0.2) * 1.1 + 34]; }, // She has gone grey.
+      shape(v) {
+        const [x, y, z] = v.p, a = -0.5, dy = y - 1.22, dz = z - 0.36, k = 0.95, [nx, ny, nz] = v.n;
+        v.p = [0.04 + x * k, 1.42 + (dy * Math.cos(a) - dz * Math.sin(a)) * k, -0.1 + (dy * Math.sin(a) + dz * Math.cos(a)) * k];
+        v.n = [nx, ny * Math.cos(a) - nz * Math.sin(a), ny * Math.sin(a) + nz * Math.cos(a)];
+        v.bone = v.p[1] > 1.58 ? 'head' : 'body';
+      },
+    }],
+    // A grey shawl, pinned with brass.
+    own: [
+      { bone: 'body', kind: 'soft', color: '#6d6a72', rod: [[0.03, 1.3, -0.09], [0.03, 1.5, -0.1], 0.27, 0.17] },
+      { bone: 'body', kind: 'soft', color: '#7b7780', rod: [[0.03, 1.22, -0.08], [0.03, 1.32, -0.09], 0.29, 0.27] },
+      { bone: 'body', kind: 'brass', color: BRASS, egg: [0.035, 0.035, 0.02], at: [0.03, 1.38, 0.13] },
+    ],
+  },
+  calf: {
+    from: 'otter-waistcoat', tall: 1.5, tris: 5500, hips: 0.7, waist: 0.85, neck: 1.42, middle: 0.18, top: 1.9,
+    cut: ([x, y]) => y > 1.45 || (x < -0.16 && y < 0.52),
+    dye([r, g, b]) { return [r * 1.12 + 8, g * 0.98 + 4, b * 0.86]; },
+    add: [{
+      from: 'cow', tris: 2500,
+      // Without the horns. He hasn't any yet.
+      cut: ([x, y, z]) => z < 0.42 || y < 0.72 || (Math.abs(x) > 0.1 && y > 1.2) || (z - 0.42) + (y - 0.8) * 0.5 < 0.08,
+      shape(v) {
+        const [x, y, z] = v.p, a = -0.35, dy = y - 0.95, dz = z - 0.5, k = 1.05, [nx, ny, nz] = v.n;
+        v.p = [0.18 + x * k, 1.5 + (dy * Math.cos(a) - dz * Math.sin(a)) * k, 0.06 + (dy * Math.sin(a) + dz * Math.cos(a)) * k];
+        v.n = [nx, ny * Math.cos(a) - nz * Math.sin(a), ny * Math.sin(a) + nz * Math.cos(a)];
+        v.bone = 'head';
+      },
+    }],
+  },
   straw: {
     from: 'scarecrow', tall: 2.0, tris: 4000, hips: 0.25, waist: 0.4, neck: 0.78,
     arm: { from: [0.2, 0.71], to: [0.46, 0.68], thick: 0.09 },
@@ -492,6 +532,8 @@ const SETS = {
     sails: ['windmill-timber', 3.1, 2600, { turn: 24, is: ([, y, z]) => z > 0.385 && y > 0.5, top: 1.55, hub: [-0.09, 1.227, 0.45] }],
   },
   livestock: { pony: ['horse', 2.05, 6000], hen: ['hen', 0.62, 1500], sheep: ['sheep', 1.15, 2500], pig: ['pig', 0.95, 2200], goose: ['goose', 0.95, 1500] },
+  // For The Door, where the whole farm sits in the yard at once: the same animals with far less detail.
+  crowd: { hen: ['hen', 0.62, 420], goose: ['goose', 0.95, 480], sheep: ['sheep', 1.15, 850], pig: ['pig', 0.95, 800], dog: ['dog', 1.0, 900], calf: ['cow', 1.15, 950], pony: ['horse', 2.05, 1500] },
   house: { farmhouse: ['farmhouse-brick', 9.6, 8000] },
 };
 
@@ -509,7 +551,7 @@ async function buildSet(name) {
     const used = [...new Set(list)], move = new Map(used.map((v, i) => [v, i])), size = tall / (part?.top ?? Math.max(...used.map((i) => points[i].p[1])));
     if (part?.hub) for (const i of used) points[i].p = points[i].p.map((v, k) => v - part.hub[k]);
     const material = doc.createMaterial(key).setRoughnessFactor(source.getRoughnessFactor()).setMetallicFactor(source.getMetallicFactor());
-    for (const [slot, wide] of [['BaseColor', ['barn', 'pony', 'mill', 'farmhouse'].includes(key) ? 640 : 384], ['Normal', 256], ['MetallicRoughness', 128]]) {
+    for (const [slot, wide] of [['BaseColor', name === 'crowd' ? 256 : ['barn', 'pony', 'mill', 'farmhouse'].includes(key) ? 640 : 384], ['Normal', name === 'crowd' ? 128 : 256], ['MetallicRoughness', 128]]) {
       const texture = source[`get${slot}Texture`]();
       if (texture) material[`set${slot}Texture`](doc.createTexture(slot).setImage(new Uint8Array(await sharp(Buffer.from(texture.getImage())).resize(wide, wide, { fit: 'fill' }).webp({ quality: 76 }).toBuffer())).setMimeType('image/webp'));
     }

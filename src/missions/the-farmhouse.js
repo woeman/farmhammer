@@ -113,6 +113,8 @@ export const THE_FARMHOUSE = {
       { on: (e) => e.type === 'over' && e.result === 'won', always: true, say: ['Augusta Gilt', 'There\'s no graft, Tallow. I never wore one. It was only ever me.'] },
       { on: (e, s) => e.type === 'over' && s.why === 'signed', say: ['Director Slate', 'Lovely. Do shut the door as you go out.'] },
     ],
+    glimpse: 'Nothing. The lantern is dark. If you wait, somebody comes and puts a flower in it.',
+    holdsAfter: 'tallow',
     castAfter: ['tallow', 'gilt', 'slate', 'boxer', 'hasp'],
     standAfter: [[2, 6], [3, 5], [5, 5], [2, 7], [5, 7]],
     after: [

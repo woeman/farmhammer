@@ -47,7 +47,7 @@ export function buildFarmhouse(kit) {
 }
 
 /** An inside wall, cut away at the height of a chair rail so that nobody is hidden. */
-function partition(pile, between, { x, z }, cell) {
+export function partition(pile, between, { x, z }, cell) {
   pile.add('soft', new BoxGeometry(1.72, 1.3, 0.62), PAPER[cell % 2], { at: [x, 0.8, z] });
   pile.add('wood', new BoxGeometry(1.76, 0.5, 0.7), PANEL, { at: [x, 0.38, z] });
   pile.add('wood', new BoxGeometry(1.8, 0.12, 0.76), '#7d5636', { at: [x, 1.5, z] });

@@ -107,6 +107,7 @@ export const THE_OPEN_GATE = {
       { on: (e) => e.type === 'turn' && e.side === 'fold' && e.round === 4, always: true, say: ['Augusta Gilt', 'Please. One quiet night, and then we\'ll have a proper meeting. All of us.'] },
       { on: (e) => e.type === 'turn' && e.side === 'fold' && e.round === 4, say: ['Marrow', 'Had those.'] },
     ],
+    holdsAfter: 'boxer',
     castAfter: ['tallow', 'tattle', 'gilt', 'quill', 'boxer', 'calf'],
     standAfter: [[2, 6], [4, 5], [5, 4], [1, 7], [3, 6], [3, 5]],
     after: [

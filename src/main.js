@@ -5,6 +5,8 @@ import { LEVERS, STRAIN_CHOKE, STRAIN_COST, STRAIN_SAFE, canPull, canRing, drive
 import { MISSIONS, startWith } from './battle/missions.js';
 import { ROSTER } from './battle/roster.js';
 import { BLAST, DREAM_COST, SAVE_VERSION, act, active, approach, approachMachine, canAttack, canDream, canOpenStore, createBattle, danger, find, hasSkull, hooks, jobsFor, movesFor, pathTo, sheet, sideOf, signatureCells, terrainAt, threat, unitAt } from './battle/rules.js';
+import { bearer, handsFor, hasLamp } from './battle/lamp.js';
+import { DOORSTEP, YARD } from './missions/the-door.js';
 import { DOUBTING, DOWN, FUSE, LAYING, LEVIED, PANICKING, PANICKING_AS, RUNNING, STIRRING, WAKING, cues } from './missions/chatter.js';
 import { createPace } from './render/pace.js';
 import { loadModels } from './scene/models.js';
@@ -14,6 +16,7 @@ import { GRAFTS } from './battle/grafts.js';
 import { missionOf } from './campaign/missions.js';
 import { createCampaign } from './ui/campaign.js';
 import { choose } from './ui/choice.js';
+import { createDoor, theEnd } from './ui/door.js';
 import { createHud, healthWord } from './ui/hud.js';
 import { pickSquad } from './ui/squad.js';
 import { sound } from './ui/sound.js';
@@ -35,7 +38,7 @@ let stage = null;
 let state = createBattle();
 let undo = [];         // States to go back to, until someone acts.
 let chosen = null;     // The id of the hero being given orders.
-let aiming = false;    // Choosing where to use that hero's signature.
+let aiming = false;    // Choosing where to use that hero's signature, or 'hand' while choosing who gets the lamp.
 let plan = null;       // Orders shown as a forecast, waiting for a second tap: { actions, key }.
 let busy = true;       // Something is being played back.
 let sure = false;      // End turn was tapped once with heroes still able to act.
@@ -115,7 +118,7 @@ function showIdle() {
   const rope = canRing(state), careful = sure && hooks(state).careful?.(state);
   hud.hint(careful ? careful : hooks(state).hint?.(state) && left.length ? hooks(state).hint(state)
     : !left.length ? 'Everyone has acted. End the turn when you are ready.'
-    : state.lantern.cell !== null ? 'The lantern is down. Walk someone onto its hex, or the squad earns no Light.'
+    : state.lantern.cell !== null ? hasLamp(state) ? 'The lamp is down. Walk someone onto its hex to pick it up.' : 'The lantern is down. Walk someone onto its hex, or the squad earns no Light.'
       : state.round === 1 && left.length === 4 ? `${state.bell ? '' : 'Make every human run. '}Tap a hero to give orders, or hold a finger on anyone to see what they can do.`
         : rope ? 'Ring for Boxer now, or let him sleep another round and wake stronger.'
           : state.bell?.rope && state.round >= state.bell.rope ? 'You can ring again at the start of the next round, before anyone moves.'
@@ -170,21 +173,32 @@ function showHero(hero) {
   const cells = signatureCells(state, hero);
   hud.buttons([
     undoButton(),
+    handButton(hero),
     ...jobsFor(state, hero).map((job) => ({ text: job.name, small: job.small, off: job.off, main: !job.off, onClick: () => { if (!job.off) order([{ type: 'use', unit: hero.id, job: job.id }]); } })),
     MISSIONS[state.mission].light !== null && { text: signature.name, small: `${signature.cost} Light`, off: !cells.length, onClick: () => startSignature(hero, cells) },
     approachMachine(state, hero) === null ? endTurn() : { text: 'Cut a chain', small: `${state.machine.chains.length} on the legs`, main: true, onClick: () => planCut(hero) },
   ]);
 }
 
+/** Damson's lamp goes to somebody else, once a round, for nothing. */
+const handButton = (hero) => bearer(state)?.id === hero.id && handsFor(state).length > 0 && { text: 'Hand it on', small: 'The lamp, for free', main: Boolean(state.lantern.dim), onClick: startHand };
+function startHand() {
+  sound.play('tap');
+  const near = handsFor(state);
+  if (near.length === 1) return forecast([{ type: 'hand', to: near[0].id }], bearer(state));
+  aiming = 'hand';
+  refresh();
+}
+
 /* ---------- The Thunderplough's levers ---------- */
 
 const dreamButton = () => MISSIONS[state.mission].light !== null && hasSkull(state) && state.lightMost >= DREAM_COST && !state.dreamed && { text: 'Major\'s Dream', small: `${DREAM_COST} Light, once a battle`, off: !canDream(state), onClick: planDream };
 /** The farm's store of light, if it chose to keep one. */
-const storeButton = () => state.store && { text: state.store === 'full' ? 'Open the store' : 'Store is empty', small: state.store === 'full' ? `${state.gives} Light, once a battle` : '', off: !canOpenStore(state), onClick: openStore };
+const storeButton = () => state.store && { text: state.store === 'full' ? 'Open the store' : 'Store is empty', small: state.store === 'full' ? hooks(state).storeText ?? `${state.gives} Light, once a battle` : '', off: !canOpenStore(state), onClick: openStore };
 function openStore() {
   if (canOpenStore(state)) return order([{ type: 'store' }]);
   sound.play('tap');
-  hud.hint(state.store === 'spent' ? 'The store has been opened in this battle.' : 'The lantern is full, so there is nowhere to put more Light.');
+  hud.hint(state.store === 'spent' ? 'The store has been opened in this battle.' : hooks(state).openStore ? 'There is no Strain to take off yet.' : 'The lantern is full, so there is nowhere to put more Light.');
 }
 
 function leverRow() {
@@ -196,6 +210,7 @@ function showMachine() {
   hud.levers(leverRow());
   hud.hint(choked ? 'The furnace is choked. No levers this round, so guard the legs.'
     : chains.length && pulls ? `${chains.length === 1 ? 'A chain is' : `${chains.length} chains are`} on the legs. Tap a hero to cut one.`
+      : hooks(state).hint?.(state) ? hooks(state).hint(state)
       : fire === 1 ? `Last round of fire. ${men > state.bell.mayRemain ? `${men - state.bell.mayRemain} more ${who}.` : 'Hold on.'}`
         : pulls ? `Pull ${pulls === 1 ? 'one more lever' : 'two levers'}, and give the heroes their orders.` : 'Give the heroes their orders.');
   hud.buttons([undoButton(), storeButton(), dreamButton(), endTurn()]);
@@ -241,7 +256,8 @@ function leverForecast({ lever, direction }, events, after) {
   const ran = events.filter((e) => e.type === 'run').length, shaken = new Set(events.filter((e) => e.type === 'hurt').map((e) => e.unit)).size - ran;
   const result = lever === 'stand' ? `Strain falls to ${next}.` : ran ? `${ran} ${ran === 1 ? 'man runs' : 'men run'}!` : shaken ? `Shakes ${shaken}.` : 'Reaches no one.';
   const cost = next > STRAIN_CHOKE ? 'If the round ends like this, the furnace chokes and next round has no levers.' : next > STRAIN_SAFE ? `If the round ends like this, it takes ${STRAIN_COST} Grit from Boxer.` : '';
-  hud.forecast(`${name}.`, result, cost || (aimed ? 'Tap another side of the machine to turn it.' : text));
+  const clay = events.filter((e) => e.type === 'clay').length ? 'It breaks a main. The clay puts 2 more Strain on.' : '';
+  hud.forecast(`${name}.`, clay ? 'It cuts a furrow!' : result, [clay, cost].filter(Boolean).join(' ') || (aimed ? 'Tap another side of the machine to turn it.' : text));
   if (lever === 'thresh') return threshCells(state, direction).map((c) => [c, 'threat']);
   if (lever === 'drive') return [...driveSweep(state, direction).map((c) => [c, 'threat']), ...driveLine(state, direction).slice(1).map((c) => [c, 'path'])];
   return [];
@@ -274,6 +290,11 @@ function startSignature(hero, cells) {
 }
 
 function showAiming(hero) {
+  if (aiming === 'hand') {
+    stage.mark([[hero.cell, 'select'], ...handsFor(state).map((u) => [u.cell, 'power'])]);
+    hud.forecast('Hand the lamp on.', '', 'Tap whoever should have it. It costs nothing, once a round.');
+    return hud.buttons([{ text: 'Back', onClick: () => { aiming = false; refresh(); } }]);
+  }
   const { signature } = sheet(hero);
   stage.mark([[hero.cell, 'select'], ...signatureCells(state, hero).map((cell) => [cell, signature.pick === 'foe' ? 'target' : 'power'])]);
   hud.top(state, signature.cost);
@@ -331,6 +352,11 @@ function forecast(actions, hero) {
     const chains = state.machine.chains.length - 1;
     hud.forecast(`${name} cuts a chain.`, chains ? `${chains} left.` : 'The legs are free.', `Drive can go ${4 - chains} ${chains === 3 ? 'hex' : 'hexes'}.`);
     hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: 'Cut it', main: true, onClick: confirm }]);
+  } else if (last.type === 'hand') {
+    const to = find(state, last.to), first = !state.lantern.held.includes(to.id);
+    marks.push([to.cell, 'power']);
+    hud.forecast(`${sheet(to).name} takes the lamp.`, after.light > state.light ? '+1 Light.' : '', first ? `The first time ${sheet(to).name} has had it.` : '', state.lantern.dim ? 'It will burn bright again.' : 'It goes to somebody else once a round, and it costs nothing.');
+    hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: 'Hand it on', main: true, onClick: confirm }]);
   } else if (last.type === 'dream') {
     hud.forecast('Major\'s Dream.', running.length ? `${running.length} will ${events.some((e) => e.type === 'wake') ? 'wake' : 'run'}.` : '', events.some((e) => e.type === 'wake') || foes() === 'enemy' ? 'Every ally recovers 3 Grit, and every enemy loses 1 Hold or Nerve. Once a battle.' : 'Every ally recovers 3 Grit and every human loses 1 Nerve. Once a battle.');
     hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: 'Wake the skull', small: `${DREAM_COST} Light`, main: true, onClick: confirm }]);
@@ -445,9 +471,12 @@ async function playBack(events) {
       lay: 'build', fuse: 'heal', blast: 'stomp', break: 'furrow', smash: 'heavy', overtime: 'turn', mark: 'tap', hitch: 'chain', store: 'dream', stake: 'build', beam: 'hit', haul: 'chain',
       alarm: 'panic', job: 'build', sluice: 'dream', ease: 'heal', bill: 'panic', whistle: 'turn',
       wake: 'heal', slip: 'panic', levy: 'chain', doubt: 'panic', doom: 'panic', belt: 'chain', find: 'heal', buckle: 'chain', bridge: 'panic',
+      hand: 'heal', post: 'dream', wind: 'chain', heave: 'chain', clay: 'dream', getup: 'heavy', page: 'tap', glass: 'hit',
     }[event.type];
     if (noise) sound.play(noise);
     if (event.type === 'strike') setTimeout(() => sound.play(event.heavy || unit.kind === 'boxer' ? 'heavy' : ['quill', 'fowler', 'marrow'].includes(unit.kind) ? 'shot' : 'hit'), 380);
+    if (event.type === 'knock') for (const i of [0, 1, 2]) setTimeout(() => sound.play('heavy'), 300 + i * 560);
+    if (event.type === 'shared') hud.tag(unit, { hp: event.hp, out: false });
     if (event.type === 'light') hud.top({ ...state, light: event.value });
     if (event.type === 'hurt' || event.type === 'heal') {
       hud.tag(unit, { hp: event.hp, out: false });
@@ -484,7 +513,10 @@ async function playBack(events) {
     if (['sluice', 'ease'].includes(event.type)) hud.engine(state);
     if (event.type === 'overtime') hud.float(stage.above(event.unit), 'Overtime!', { words: true });
     if (event.type === 'haul') hud.float(stage.above(event.unit), 'Heave!', { words: true });
-    if (['stake', 'beam', 'haul', 'break', 'roll', 'crack', 'job', 'alarm', 'bill', 'sluice', 'belt', 'buckle', 'find', 'lift', 'drop', 'slip', 'wake'].includes(event.type)) hud.top(state);
+    if (['stake', 'beam', 'haul', 'break', 'roll', 'crack', 'job', 'alarm', 'bill', 'sluice', 'belt', 'buckle', 'find', 'lift', 'drop', 'slip', 'wake', 'shared', 'post', 'wind', 'clay', 'page', 'glass'].includes(event.type)) hud.top(state);
+    if (['heave', 'clay'].includes(event.type)) hud.engine(state);
+    const words = { heave: event.all ? 'All together!' : 'Heave!', wind: `${event.turns} of 3`, post: `${event.lit} lit`, knock: 'Knock, knock, knock', hand: 'Takes the lamp', page: `Page ${event.page} of ${event.of}`, clay: `Main ${event.cut} cut` }[event.type];
+    if (words) hud.float(event.type === 'page' ? stage.at(cellAt(3, 3)) : event.type === 'clay' ? stage.above('machine') : stage.above(event.unit), words, { words: true });
     if (event.type === 'idle') hud.hint('Nobody was beside the wagon, so it stayed where it was.');
     if (event.type === 'dig') { if (event.found) sound.play('toll'); hud.float(stage.above(event.unit), event.by < 0 ? `Filled in. ${event.dug} dug` : `${event.dug} of 12 dug`, { words: true }); }
     if (event.type === 'halt') hud.float(stage.above(event.unit), 'The wagon stops', { words: true });
@@ -520,13 +552,13 @@ async function finish() {
   const end = state, so = { over: 'won', goal: state.goal, props: state.props }; // So the light stays as the battle left it.
   const extra = won && missionOf(mission)?.extraMet?.(result);
   if (won && words.after) {
-    await tell(mission, words.after, { cast: words.castAfter, so, about: end, last: words.epilogue || (extra && words.glimpse) ? 'Tap to go on' : 'Done' });
+    await tell(mission, words.after, { cast: words.castAfter, stand: words.standAfter, so: { ...so, ...holding(words.holdsAfter), lying: words.lyingAfter }, about: end, last: words.epilogue || (extra && words.glimpse) ? 'Tap to go on' : 'Done' });
     if (game !== now) return;
     for (const [i, scene] of [words.epilogue].flat().filter(Boolean).entries()) {
-      if (scene.walk) await walkOut(mission); else await tellElsewhere(mission, scene, { about: end, last: (extra && words.glimpse) || words.epilogue[i + 1] ? 'Tap to go on' : 'Done' });
+      if (scene.walk) await walkOut(mission); else await tellElsewhere(mission, scene, { about: end, last: words.door || (extra && words.glimpse) || words.epilogue[i + 1] ? 'Tap to go on' : 'Done' });
       if (game !== now) return;
     }
-    if (extra && words.glimpse) await tell(mission, [[MISSIONS[mission].skull === false ? 'Somebody remembers' : 'The skull remembers', words.glimpse]], { cast: words.castAfter, so, small: 'You met the extra goal', last: 'Done' });
+    if (words.door) { if (!(await doorOut(mission, extra && words.glimpse))) return; } else if (extra && words.glimpse) await tell(mission, [[MISSIONS[mission].skull === false ? 'Somebody remembers' : 'The skull remembers', words.glimpse]], { cast: words.castAfter, so, small: 'You met the extra goal', last: 'Done' });
     if (game !== now) return;
     state = end;
   }
@@ -576,8 +608,51 @@ async function walkOut(id) {
   walking = null;
 }
 
+/** A place of the story's own, with people in it who are nobody's enemy. */
+function setScene(id, place, cast, so = {}) {
+  busy = true;
+  hud.clear();
+  state = { ...createBattle(id, cast), scene: true, place, terrain: Array(COLS * ROWS).fill('open'), props: [], ...so };
+  stage.show(state);
+  stage.pose(state);
+  stage.mark([]);
+}
+
+/** The Door, and then the doorstep. See ui/door.js. Says no if the player left. */
+let opening = null;
+async function doorOut(id, glimpse = '') {
+  const now = game, still = () => game === now;
+  if (!(await fetchFor('the-door', now))) return false;
+  setScene(id, 'the-door', YARD, holding(null));
+  sound.music('title');
+  opening = createDoor({ stage, sound, still, line: story.line, say: async (scene, { onLine = () => {} } = {}) => story.scene(scene, { last: 'Tap to go on', onLine: (name) => { const kind = PEOPLE.get(name); if (YARD.some(([k]) => k === kind)) stage.speak(kind); onLine(name); } }) });
+  const done = await opening.play();
+  opening = null;
+  if (!done) return false;
+  story.hush();
+  setScene(id, 'the-field', [['boxer', 2, 7], ['tallow', 4, 7]], { lantern: { carrier: null, cell: cellAt(3, 7) }, away: ['boxer', 'tallow'], sitting: ['boxer'] });
+  stage.look((aspect, height) => ({ x: spot(3).x, y: 2.1, z: 3.2, turn: 0, tilt: 81, distance: Math.max(12, 7.6 / (2 * Math.tan(0.32) * aspect)), fov: 36.7, ox: 0, oy: height * 0.12 }), 0);
+  let light = 1;
+  for (const { glow, say } of DOORSTEP) {
+    const from = light;
+    light = glow;
+    stage.tween(3600, (t) => { if (still()) stage.keep(from + (glow - from) * t); });
+    if (!(await story.scene(say, { last: 'Tap to go on' }))) return false;
+    stage.keep(glow);
+  }
+  if (glimpse) {
+    stage.scenery.flower.visible = true;
+    if (!(await story.scene([['Somebody remembers', glimpse]], { small: 'You met the extra goal', last: 'Tap to go on' }))) return false;
+  }
+  await theEnd(sound);
+  return still();
+}
+
+/** Who has the lantern in a scene. */
+const holding = (kind) => (kind === undefined ? {} : { lantern: { carrier: kind, cell: null } });
+
 /** Plays a scene in the mission's own place, with whoever is in it looking at the player. */
-function tell(id, scene, { cast = wordsFor(id).cast, stand = wordsFor(id).stand ?? CAST_PLACES, so = {}, about = null, onLine = () => {}, ...options } = {}) {
+function tell(id, scene, { cast = wordsFor(id).cast, stand = wordsFor(id).stand ?? CAST_PLACES, so = { ...holding(wordsFor(id).holds), lying: wordsFor(id).lying }, about = null, onLine = () => {}, ...options } = {}) {
   if (typeof scene === 'function') scene = scene(facts(about));
   busy = true;
   hud.clear();
@@ -589,13 +664,13 @@ function tell(id, scene, { cast = wordsFor(id).cast, stand = wordsFor(id).stand 
     stage.mark([]);
     stage.setView('scene', true);
   }
-  return story.scene(scene, { ...options, onLine: (name, text) => { const kind = PEOPLE.get(name); if (cast?.includes(kind)) stage.speak(kind); onLine(text); } });
+  return story.scene(scene, { ...options, onLine: (name, text) => { const kind = cast?.find((k) => ROSTER[k].name === name); if (kind) stage.speak(kind); onLine(text); } });
 }
 
 /** Plays a prologue or an epilogue, in a place of its own. */
-function tellElsewhere(id, { place, cast, stand, lying, scene, flicker }, options) {
+function tellElsewhere(id, { place, cast, stand, lying, scene, flicker, wear }, options) {
   const now = game;
-  return tell(id, scene, { cast, stand, so: { place, lying }, ...options, onLine: (text) => { if (flicker && text.includes(flicker)) setTimeout(() => { if (game === now) stage.flicker(); }, 1400); } });
+  return tell(id, scene, { cast, stand, so: { place, lying }, ...options, onLine: (text) => { if (wear && text.includes(wear[2])) stage.wear(wear[0], stage.scenery[wear[1]]); if (flicker && text.includes(flicker)) setTimeout(() => { if (game === now) stage.flicker(); }, 1400); } });
 }
 
 /** Starts a mission, or carries on `from` a saved battle. */
@@ -690,6 +765,7 @@ async function play(id, resume) {
 function putDown() {
   game++;
   walking?.stop();
+  opening?.stop();
   busy = true;
   story.stop();
   story.hush();
@@ -724,6 +800,7 @@ function toTitle() {
 function tap(x, y) {
   const talk = $('#speech').getBoundingClientRect();
   if (x > talk.left && x < talk.right && y > talk.top && y < talk.bottom) $('#speech').click(); // Read it, move on.
+  if (opening) return opening.tap(x, y);
   if (walking) return walking.tap(stage.pick(x, y, state).cell);
   if (busy) return;
   sure = false;
@@ -738,10 +815,10 @@ function tap(x, y) {
   }
 
   if (hero && aiming) {
-    const cells = signatureCells(state, hero);
+    const cells = aiming === 'hand' ? handsFor(state).map((u) => u.cell) : signatureCells(state, hero);
     const at = cells.includes(cell) ? cell : body && cells.includes(find(state, body).cell) ? find(state, body).cell : null;
     if (at === null) { aiming = false; plan = null; return refresh(); }
-    const action = { type: 'signature', unit: hero.id, cell: at };
+    const action = aiming === 'hand' ? { type: 'hand', to: unitAt(state, at).id } : { type: 'signature', unit: hero.id, cell: at };
     if (plan?.key === JSON.stringify(action)) return confirm();
     sound.play('tap');
     return forecast([action], hero);
@@ -879,9 +956,10 @@ async function start() {
   toTitle();
   frame(0, 0);
   requestAnimationFrame(loop);
-  // For trying one part of the game: an address ending in a mission's id opens it, and #the-walk opens The Walk.
+  // For trying one part of the game: an address ending in a mission's id opens it, #the-walk opens The Walk, and #the-door opens The Door.
   const asked = location.hash.slice(1);
-  if (asked === 'the-walk') { if (await fetchFor('the-bill', game)) { await tellElsewhere('the-bill', wordsFor('the-bill').epilogue[0], { last: 'Tap to go on' }); await walkOut('the-bill'); for (const scene of wordsFor('the-bill').epilogue.slice(2)) await tellElsewhere('the-bill', scene, { last: 'Tap to go on' }); toTitle(); } }
+  if (asked === 'the-door') { if (await fetchFor('the-farmhouse', game)) { await tellElsewhere('the-farmhouse', wordsFor('the-farmhouse').epilogue, { last: 'Tap to go on' }); await doorOut('the-farmhouse', wordsFor('the-farmhouse').glimpse); toTitle(); } }
+  else if (asked === 'the-walk') { if (await fetchFor('the-bill', game)) { await tellElsewhere('the-bill', wordsFor('the-bill').epilogue[0], { last: 'Tap to go on' }); await walkOut('the-bill'); for (const scene of wordsFor('the-bill').epilogue.slice(2)) await tellElsewhere('the-bill', scene, { last: 'Tap to go on' }); toTitle(); } }
   else if (missionOf(asked)?.built) play(asked);
 }
 

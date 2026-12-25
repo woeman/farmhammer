@@ -13,6 +13,11 @@ import { buildLane } from '../scene/places/lane.js';
 import { buildFrost, buildLongestNight, buildMorningAfter } from '../scene/places/millhill.js';
 import { buildFarmhouse } from '../scene/places/farmhouse.js';
 import { buildLowRoad } from '../scene/places/lowroad.js';
+import { buildAmberWood } from '../scene/places/amberwood.js';
+import { buildDiningRoom } from '../scene/places/diningroom.js';
+import { buildField as buildLastField, buildMorning } from '../scene/places/morning.js';
+import { buildLastFurrow } from '../scene/places/lastfurrow.js';
+import { buildOuterGate } from '../scene/places/outergate.js';
 import { buildLowerYard } from '../scene/places/loweryard.js';
 import { buildMillFloor } from '../scene/places/millfloor.js';
 import { buildQuarry } from '../scene/places/quarry.js';
@@ -31,7 +36,8 @@ import { buildYard } from '../scene/yard.js';
 const SCENERY = { 'long-barn': buildBarn, 'falling-iron': buildField, 'tool-yard': buildYard, 'market-wagon': buildLane, gatehouse: buildGate, 'the-bell': buildPasture, 'threshing-floor': buildThreshingFloor, 'the-deed': buildGarden, 'barn-awake': (kit) => buildBarn(kit, { awake: true }),
   'stakes-in-the-hill': buildHill, 'chalk-quarry': buildQuarry, 'timber-road': buildRoad, 'the-cap': buildCap,
   'black-smoke': buildFrost, 'company-camp': buildCamp, 'ring-it-yourself': buildLongestNight, 'the-bill': buildMorningAfter, 'gate-road': buildGateRoad, 'farmhouse-snow': (kit) => buildGarden(kit, { snow: true }),
-  'the-lamp-round': buildLowerYard, 'the-treadwheel': buildMillFloor, 'the-count': buildFarmhouse, 'the-low-road': buildLowRoad };
+  'the-lamp-round': buildLowerYard, 'the-treadwheel': buildMillFloor, 'the-count': buildFarmhouse, 'the-low-road': buildLowRoad,
+  'the-amber-wood': buildAmberWood, 'the-open-gate': buildOuterGate, 'the-last-furrow': buildLastFurrow, 'the-farmhouse': buildDiningRoom, 'the-door': buildMorning, 'the-field': buildLastField };
 
 /** The night everywhere unless a place says otherwise: colours from the top of the sky down, then each light as [colour, power]. */
 const AIR = { sky: ['#0c1222', '#26283f', '#5a3524'], stars: 1, moon: ['#a9bfff', 3.3], rim: ['#ffad5c', 1.6], fill: ['#7d8fc4', '#4a3420', 1.1], fog: '#1b1d2c' };
@@ -50,7 +56,7 @@ const SURFACES = {
 /** Materials the game makes itself. Anything else on a figure came with its model. */
 const STUFF = new Set(['soft', 'wood', 'iron', 'brass', 'glow']);
 /** How much each figure is lifted out of the night. The dark ones need more. */
-const BRIGHT = { tallow: 1.35, nettle: 2.1, quill: 1.7, pockets: 2.3, clarion: 2.4, marrow: 1.9, tractor: 2.3, clerk: 2.4, slate: 1.8, surveyor: 1.9, ram: 1.5, ox: 1.9, crier: 2.4, trustee: 1.7 };
+const BRIGHT = { tallow: 1.35, nettle: 2.1, quill: 1.7, pockets: 2.3, clarion: 2.4, marrow: 1.9, tractor: 2.3, clerk: 2.4, slate: 1.8, surveyor: 1.9, ram: 1.5, ox: 1.9, crier: 2.4, trustee: 1.7, damson: 1.5, calf: 1.8 };
 const brighter = (base, shade, power) => { const material = base.clone(); material.color.set(shade).multiplyScalar(power); return material; };
 
 export function buildLitScene({ getModel, getFigure, getPiece, textures, settings }) {
@@ -148,6 +154,8 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
 
   return {
     scene, kit, skull, furnace: shed, flame,
+    /** How much of its light the skull has left, from 0 to 1. */
+    keep: 1,
     /** Shows the scenery for a state's mission, building it the first time, with its light as it should be by now. */
     setPlace(state) {
       const place = places[state.place ?? state.mission] ??= SCENERY[state.place ?? state.mission](kit);
@@ -169,7 +177,7 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
     setMood(state) { wanted = here.warmth?.(state) ?? 0; here.dress?.(state); },
     /** `surge` brightens the skull while its power is used. */
     update(time, surge = 0) {
-      flames.forEach(({ light, power }, i) => { light.intensity = power * (1 + 0.12 * Math.sin(time * 7 + i * 2) * Math.sin(time * 3.1 + i)) * (light === skull ? 1 + surge * 26 : 1); });
+      flames.forEach(({ light, power }, i) => { light.intensity = power * (1 + 0.12 * Math.sin(time * 7 + i * 2) * Math.sin(time * 3.1 + i)) * (light === skull ? (1 + surge * 26) * this.keep : 1); });
       skull.distance = 8 + surge * 16;
       if (Math.abs(wanted - warmth) > 0.002) { warmth += (wanted - warmth) * 0.03; breathe(); }
     },
