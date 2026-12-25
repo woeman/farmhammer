@@ -68,8 +68,9 @@ export const BLACK_SMOKE = {
       ['Stop four tractors.', 'Panic does nothing to them. Hit them hard, or drive the Thunderplough through them.'],
       ['Guard the mill.', 'If a tractor ends a round on the bottom row, the battle is lost.'],
       ['The bell', 'tolls after round 2, or sooner if a hero goes down. Then Boxer drives, and the fire burns for 4 rounds, or 5 if the farm stores its light.'],
-      ['Tractors ram.', 'One that ends up beside the machine takes 3 off Boxer\'s Grit. Stand makes it 1.'],
+      ['Tractors ram.', 'One that ends up beside the machine takes 2 off Boxer\'s Grit. Stand makes it 1.'],
     ],
+    cast: ['boxer', 'tallow', 'nettle', 'quill'], castAfter: ['boxer', 'tallow', 'pockets', 'gilt'],
     before: [
       'Dawn, in hard frost. Every animal is on the wall, looking the same way. Four straight lines of black smoke, and a sound like slow drums.',
       ['Clarion', 'They\'re in STEP. I didn\'t know you could teach a kettle to march.'],

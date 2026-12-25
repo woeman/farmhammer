@@ -14,10 +14,10 @@ const EXTRA = {
   'chalk-quarry': ['cast/navvy', 'cast/surveyor', 'cast/blaster', 'cast/clerk', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
   'timber-road': ['cast/navvy', 'cast/chainman', 'cast/surveyor', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'livestock'],
   'the-cap': ['cast/navvy', 'cast/chainman', 'cast/surveyor', 'cast/blaster', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
-  'black-smoke': ['cast/navvy', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'mill', 'engine'],
-  'company-camp': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/clerk', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/hasp', 'cast/tractor'],
-  'ring-it-yourself': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/blaster', 'cast/clerk', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'mill', 'engine'],
-  'the-bill': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/slate', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'mill', 'livestock'],
+  'black-smoke': ['cast/navvy', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/gilt', 'mill', 'engine'],
+  'company-camp': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/clerk', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/gilt', 'cast/hasp'],
+  'ring-it-yourself': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/blaster', 'cast/clerk', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/gilt', 'mill', 'engine'],
+  'the-bill': ['cast/navvy', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/slate', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/gilt', 'cast/hasp', 'mill', 'livestock'],
   'the-deed': ['cast/fowler', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/thrale', 'house'],
 };
 

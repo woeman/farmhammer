@@ -15,14 +15,14 @@ const terrain = readPlan(`
   . . ^ ^ . . .
   . . . . . . .`);
 const MILL = cellAt(2, 8), STONES = [[2, 5], [4, 5], [3, 5]];
-const COST = 4, SHIFT_AT = 10, SHIFT = [['navvy', 0, 2], ['chainman', 6, 2]], TRACTORS = 2;
+const COST = 4, SHIFT_AT = 10, SHIFT = [['navvy', 0, 2], ['clerk', 6, 2]], TRACTORS = 2;
 const slateOf = (state) => state.units.find((u) => u.kind === 'slate');
 
 export const THE_BILL = {
   id: 'the-bill',
   terrain,
-  start: [['quill', 3, 6], ['tallow', 3, 8], ['nettle', 1, 7], ['marrow', 4, 7], ['slate', 3, 0], ['tractor', 3, 2], ['navvy', 1, 1], ['clerk', 4, 1]],
-  waves: [{ round: 2, units: [['tractor', 1, 0], ['surveyor', 5, 0]] }],
+  start: [['quill', 3, 6], ['tallow', 3, 8], ['nettle', 1, 7], ['marrow', 4, 7], ['slate', 3, 0], ['tractor', 3, 2]],
+  waves: [{ round: 2, units: [['navvy', 5, 0], ['clerk', 1, 0]] }, { round: 3, units: [['tractor', 1, 0]] }],
   props: ({ stone }) => STONES.slice(0, stone).map((at) => ['stone', ...at]),
   light: { plan: true, lamps: true },
   squad: { fixed: ['quill', 'tallow'], choose: 2, from: ['nettle', 'pockets', 'clarion', 'marrow'], suggest: ['nettle', 'marrow'], note: 'Boxer is asleep.', places: [[3, 6], [3, 8], [1, 7], [4, 7]] },
@@ -60,6 +60,7 @@ export const THE_BILL = {
       ['Costs, not fear.', 'Panic does nothing to her. Each tractor that stops takes 4 off her Nerve.'],
       ['Second shift.', 'The first time she falls below 10 Nerve, two more men come from the sides.'],
     ],
+    cast: ['quill', 'tallow', 'slate'], castAfter: ['quill', 'tallow', 'gilt', 'hasp'],
     before: [
       'Morning, and thin sun. Quill hasn\'t slept. She is up the mill with a pot of glue and a great deal of rope. Tallow is holding the ladder.',
       ['Tallow', 'Come down and eat something.'],

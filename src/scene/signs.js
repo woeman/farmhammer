@@ -1,8 +1,9 @@
 // The things a mission is about: grafts, the lit hex, the wagon and its pony, the winch.
 // `sync` shows whatever the rules say is there now, and the stage animates the moments in between.
-import { AdditiveBlending, BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, RingGeometry, TorusGeometry, Vector3 } from '../../vendor/three.js';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, RingGeometry, TorusGeometry, Vector3 } from '../../vendor/three.js';
 import { ROWS, cellAt, spot } from '../battle/hex.js';
 import { wheel } from './places/pieces.js';
+import { JOB_THINGS } from './places/camp.js';
 import { Pile, floorAt } from './yard.js';
 
 const beam = (height, radius, strength) => {
@@ -30,6 +31,31 @@ function wheelsFor(kit, holder) {
     return turning;
   });
 }
+/** Stripes across a hex, so that lamplight can be told from other marks without its colour. */
+function stripes(size = 0.88, bands = 4) {
+  const half = (y) => (Math.abs(y) <= size / 2 ? size * 0.866 : (size - Math.abs(y)) * 1.732), points = [];
+  for (let i = 0; i < bands; i++) {
+    const from = -size + (i + 0.25) * (2 * size / bands), to = from + size / bands;
+    const cuts = [from, ...[-size / 2, size / 2].filter((y) => y > from && y < to), to];
+    for (let k = 1; k < cuts.length; k++) {
+      const [a, b] = [cuts[k - 1], cuts[k]], [wa, wb] = [half(a), half(b)];
+      points.push(-wa, a, 0, wa, a, 0, wb, b, 0, -wa, a, 0, wb, b, 0, -wb, b, 0);
+    }
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new BufferAttribute(new Float32Array(points), 3));
+  return geometry;
+}
+
+/** Something to do on a hex, drawn as it is before or after it has been done. */
+const task = (kind, done) => (kit) => {
+  const holder = new Group(), pile = new Pile();
+  JOB_THINGS[kind](pile, done);
+  pile.build(kit, holder);
+  if (!done) holder.add(flat(new RingGeometry(0.76, 0.9, 6, 1, Math.PI / 2), '#8fe0b8', 0.85), beam(3, 0.5, 0.09));
+  return holder;
+};
+
 const CAP_TOP = 5.4; // The top of the mast that the mill's cap hangs from.
 
 const MAKE = {
@@ -73,6 +99,15 @@ const MAKE = {
     holder.add(flat(new RingGeometry(0.72, 0.86, 6, 1, Math.PI / 2), '#8fe0b8', 0.75), beam(3, 0.4, 0.1));
     return holder;
   },
+  ...Object.fromEntries(Object.keys(JOB_THINGS).flatMap((kind) => [[kind, task(kind, false)], [`${kind}-done`, task(kind, true)]])),
+  /** A pool of light to stay out of. */
+  lamplight() {
+    const holder = new Group();
+    holder.add(flat(new CircleGeometry(0.88, 6, Math.PI / 2), '#ffb347', 0.2), flat(stripes(), '#ffd27a', 0.5), beam(2.6, 0.7, 0.05));
+    return holder;
+  },
+  /** Under the mill, for its label. */
+  mill() { const holder = new Group(); holder.add(flat(new RingGeometry(0.8, 0.92, 6, 1, Math.PI / 2), '#ffe2ad', 0.85)); return holder; },
   /** The hole where one was, and the stake lying beside it. */
   pulled(kit) {
     const holder = new Group(), pile = new Pile();

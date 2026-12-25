@@ -1,13 +1,16 @@
 // Materials, lights and sky for the yard.
 import { BackSide, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PointLight, Scene, ShaderMaterial, Vector3 } from '../../vendor/three.js';
 import { buildBarn } from '../scene/places/barn.js';
+import { buildCamp } from '../scene/places/camp.js';
 import { buildCap } from '../scene/places/cap.js';
+import { buildGateRoad } from '../scene/places/gateroad.js';
 import { buildGarden } from '../scene/places/garden.js';
 import { buildThreshingFloor } from '../scene/places/threshing.js';
 import { buildField } from '../scene/places/field.js';
 import { buildGate } from '../scene/places/gate.js';
 import { buildHill } from '../scene/places/hill.js';
 import { buildLane } from '../scene/places/lane.js';
+import { buildFrost, buildLongestNight, buildMorningAfter } from '../scene/places/millhill.js';
 import { buildQuarry } from '../scene/places/quarry.js';
 import { buildRoad } from '../scene/places/road.js';
 import { buildPasture } from '../scene/pasture.js';
@@ -21,7 +24,8 @@ import { buildYard } from '../scene/yard.js';
  * it also returns lay(terrain, added), rise(t) and reset(): see pasture.js.
  */
 const SCENERY = { 'long-barn': buildBarn, 'falling-iron': buildField, 'tool-yard': buildYard, 'market-wagon': buildLane, gatehouse: buildGate, 'the-bell': buildPasture, 'threshing-floor': buildThreshingFloor, 'the-deed': buildGarden, 'barn-awake': (kit) => buildBarn(kit, { awake: true }),
-  'stakes-in-the-hill': buildHill, 'chalk-quarry': buildQuarry, 'timber-road': buildRoad, 'the-cap': buildCap };
+  'stakes-in-the-hill': buildHill, 'chalk-quarry': buildQuarry, 'timber-road': buildRoad, 'the-cap': buildCap,
+  'black-smoke': buildFrost, 'company-camp': buildCamp, 'ring-it-yourself': buildLongestNight, 'the-bill': buildMorningAfter, 'gate-road': buildGateRoad };
 
 /** The night everywhere unless a place says otherwise: colours from the top of the sky down, then each light as [colour, power]. */
 const AIR = { sky: ['#0c1222', '#26283f', '#5a3524'], stars: 1, moon: ['#a9bfff', 3.3], rim: ['#ffad5c', 1.6], fill: ['#7d8fc4', '#4a3420', 1.1], fog: '#1b1d2c' };
