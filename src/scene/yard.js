@@ -7,6 +7,7 @@ import {
 import { COLS, ROWS, spot } from '../battle/hex.js';
 import { seeded } from '../battle/random.js';
 import { TERRAIN } from '../battle/toolyard.js';
+import { joinLevels, lightShadow, thin } from './levels.js';
 import { Plants } from './plants.js';
 
 export const FLOOR = 0.16;
@@ -33,11 +34,15 @@ export function shapeOf(piece) {
   piece.traverse((node) => {
     if (!node.isMesh) return;
     shape = new BufferGeometry().setIndex([...node.geometry.index.array]);
+    shape.userData.levels = node.geometry.userData.levels;
     for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) shape.setAttribute(name, plain(node.geometry.attributes[name], size));
     shape.applyMatrix4(node.matrixWorld);
   });
   return shape;
 }
+
+/** With more points than this, a joined shape casts its shadow from fewer. */
+const MANY = 2400;
 
 /** Collects small shapes and joins the ones that share a surface, so the yard draws quickly. */
 export class Pile {
@@ -84,17 +89,19 @@ export class Pile {
     for (const [surface, list] of Object.entries(this.parts)) {
       const joined = mergeGeometries(list);
       joined.userData.own = true; // Nothing else uses it, so it can go when the place does.
-      parent.add(kit.surface(surface, joined));
+      const big = joined.attributes.position.count > MANY;
+      const mesh = kit.surface(surface, big ? lightShadow(joined, 0.09) : joined);
+      parent.add(big ? thin(mesh) : mesh);
     }
     if (this.relics.length) {
       let paint = null;
-      const joined = mergeGeometries(this.relics.map(({ name, at, turn, scale, tint }) => {
+      const shapes = this.relics.map(({ name, at, turn, scale, tint }) => {
         const piece = kit.piece('relics', name), shape = shapeOf(piece), k = RELIC_LIGHT[name] ?? 1, colors = new Float32Array(shape.attributes.position.count * 3);
         piece.traverse((node) => { if (node.isMesh) paint = node.material; });
         for (let i = 0; i < colors.length; i++) colors[i] = k * tint[i % 3];
         shape.setAttribute('color', new Float32BufferAttribute(colors, 3));
         return shape.applyMatrix4(new Matrix4().compose(new Vector3(...at), new Quaternion().setFromEuler(new Euler(0, turn, 0)), new Vector3(scale, scale, scale)));
-      })), mesh = new Mesh(joined, paint);
+      }), joined = joinLevels(mergeGeometries(shapes), shapes), mesh = thin(new Mesh(joined, paint));
       joined.userData.own = true;
       mesh.castShadow = mesh.receiveShadow = true;
       parent.add(mesh);
@@ -107,7 +114,7 @@ export class Pile {
       piece.updateMatrixWorld(true);
       piece.traverse((node) => {
         if (!node.isMesh) return;
-        const many = new InstancedMesh(node.geometry, node.material, list.length);
+        const many = thin(new InstancedMesh(node.geometry, node.material, list.length));
         list.forEach(({ at, turn, scale }, i) => many.setMatrixAt(i, new Matrix4().compose(new Vector3(...at), new Quaternion().setFromEuler(new Euler(...turn, 'YXZ')), new Vector3(...scale)).multiply(node.matrixWorld)));
         many.castShadow = many.receiveShadow = true;
         parent.add(many);

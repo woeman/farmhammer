@@ -3,6 +3,7 @@
 import { Mesh, mergeGeometries } from '../../vendor/three.js';
 import { dressed, pared, readBody, tie } from './body.js';
 import { relicOf } from './forge.js';
+import { lightShadow, thin } from './levels.js';
 
 const store = new WeakMap();
 /** Shapes are made once for each kind of hero, and shared. */
@@ -35,7 +36,9 @@ export class Wardrobe {
     for (const { name, on, joint } of own.parts) if (joint) this.joints[name] = body.joint(name, on, joint);
     this.number = Object.fromEntries(body.list.map((bone, i) => [bone.name, i]));
     this.own = own;
+    // What is left of the animal, as it is up close and from across the field.
     own.flesh ??= flesh?.(body.geometryOf(body.skins[0]), (name) => this.number[name]);
+    own.fleshFar ??= flesh?.(body.geometryOf(body.skins[0], true), (name) => this.number[name]);
     own.iron ??= {};
     const skeleton = body.skeleton();
     if (own.flesh) {
@@ -54,7 +57,7 @@ export class Wardrobe {
     return this.own.iron[`${stage} ${pack} ${near}`] ??= (() => {
       if (!near) this.own.far ??= this.own.parts.map((part) => ({ ...part, shape: pared(part.shape, this.coarse) }));
       const on = (near ? this.own.parts : this.own.far).filter((part) => part.stage <= stage && (pack || !part.pack));
-      return on.length ? mergeGeometries(on.map((part) => tie(part.shape.clone(), this.number[part.bone]))) : null;
+      return on.length ? lightShadow(mergeGeometries(on.map((part) => tie(part.shape.clone(), this.number[part.bone]))), this.coarse * 3) : null;
     })();
   }
 
@@ -64,21 +67,25 @@ export class Wardrobe {
     this.#pieces = null;
     this.pack = pack;
     this.#show();
-    if (this.flesh) this.flesh.geometry = this.own.flesh(stage);
     this.kindle(1);
   }
 
   #show() {
     const shape = this.#shape(this.stage, this.pack, this.near);
     this.iron.visible = Boolean(shape);
-    if (shape) this.iron.geometry = shape;
+    if (shape) { this.iron.geometry = shape; thin(this.iron); }
+    this.#skin();
+  }
+
+  #skin() {
+    if (this.flesh) { this.flesh.geometry = lightShadow((this.near ? this.own.flesh : this.own.fleshFar)(this.stage), this.coarse * 2); thin(this.flesh); }
   }
 
   /** Every rivet for a camera that has come close, and a simpler shape from across the field. */
   look(near) {
     if (near === this.near) return;
     this.near = near;
-    if (!this.#pieces) this.#show();
+    if (this.#pieces) this.#skin(); else this.#show();
   }
 
   /** The light in the iron, from 0, dead, to 1. */

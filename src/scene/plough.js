@@ -5,6 +5,7 @@ import { heading } from '../battle/machine.js';
 import { pared } from './body.js';
 import { ploughShape } from './cathedral.js';
 import { COLD_FIRE, FIRE, relicOf } from './forge.js';
+import { indexOf, lightShadow, thin } from './levels.js';
 import { place } from './yard.js';
 
 const HEIGHT = 4.5;
@@ -44,21 +45,22 @@ export class Plough {
     this.fire = { value: FIRE };
     holder.updateMatrixWorld(true);
     const into = new Matrix4().copy(this.body.matrixWorld).invert().multiply(holder.matrixWorld);
-const shapes = {};
-    this.shape = (near) => shapes[near] ??= ploughShape(near).clone().applyMatrix4(into);
+    const shapes = {}, unit = 1 / new Vector3().setFromMatrixScale(this.body.matrixWorld).x;
+    this.shape = (near) => shapes[near] ??= lightShadow(ploughShape(near).clone().applyMatrix4(into), 0.2 * unit);
     // From across the field, both it and what it carries are simpler.
-    const { matrixWorld } = this.body, whole = this.body.geometry, plain = new BufferGeometry(), { index } = whole;
+    const whole = this.body.geometry, plain = new BufferGeometry(), index = indexOf(whole, true);
     for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) { // The file squeezes its numbers, and has each point once.
       const from = whole.attributes[name];
-      plain.setAttribute(name, new Float32BufferAttribute(Float32Array.from({ length: index.count * size }, (_, i) => from.getComponent(index.getX(Math.floor(i / size)), i % size)), size));
+      plain.setAttribute(name, new Float32BufferAttribute(Float32Array.from({ length: index.length * size }, (_, i) => from.getComponent(index[Math.floor(i / size)], i % size)), size));
     }
-    const simple = pared(plain, 0.08 / new Vector3().setFromMatrixScale(matrixWorld).x);
+    const simple = lightShadow(pared(plain, 0.08 * unit), 0.2 * unit);
     this.hull = (near) => (near ? whole : simple);
     this.body.geometry = simple;
     this.iron = new Mesh(this.shape(false), relicOf(kit, this.lit, this.fire));
     this.iron.castShadow = this.iron.receiveShadow = true;
     this.iron.frustumCulled = false;
     this.walkLegs(this.iron);
+    thin(this.iron);
     this.body.add(this.iron);
   }
 

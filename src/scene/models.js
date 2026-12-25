@@ -1,6 +1,7 @@
 import { facesIn, isNight } from '../battle/night.js';
 import { Box3, Group, GLTFLoader, MeshoptDecoder, TextureLoader, cloneSkinned } from '../../vendor/three.js';
 import { FIGURE } from './actors.js';
+import { thin } from './levels.js';
 
 const NAMES = ['boxer', 'engine', 'shed', 'skull', 'props', 'chapel', 'cast/tallow', 'cast/nettle', 'cast/quill', 'cast/hand', 'cast/gateman', 'cast/foreman'];
 /** Models that only some missions use. All of them use the relics and the herd as well. They are fetched when one of those begins. */
@@ -65,6 +66,7 @@ export async function loadModels(onProgress) {
     node.frustumCulled = false;
     node.castShadow = node.receiveShadow = true;
     node.material = dress(node.material);
+    thin(node);
   };
   /**
    * Someone from the cast: { holder, bones, tool }. The bones all rest unturned. The tool is what they

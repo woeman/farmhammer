@@ -56,7 +56,7 @@ const SHELL = [
   'src/scene/textures.js',
   'src/scene/yard.js',
   'src/scene/floors.js',
-  'src/scene/life.js',
+  'src/scene/life.js', 'src/scene/levels.js',
   'src/scene/ground.js',
   'src/scene/plants.js',
   'src/scene/weather.js',

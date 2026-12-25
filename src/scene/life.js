@@ -4,6 +4,7 @@ import { BufferGeometry, CircleGeometry, Color, Float32BufferAttribute, Group, M
 import { COLS, ROWS, allHexes, cellAt, hexAt } from '../battle/hex.js';
 import { seeded } from '../battle/random.js';
 import { terrainAt } from '../battle/rules.js';
+import { joinLevels, thin } from './levels.js';
 import { floorAt, shapeOf } from './yard.js';
 
 /** How each animal goes about: its pace walking and running, how long its legs are, how far its head dips to eat, and how near it lets anyone come. */
@@ -103,7 +104,7 @@ class Herd {
     fur.onBeforeCompile = (shader) => move(shader, true); fur.customProgramCacheKey = () => `herd ${count}`;
     dark.onBeforeCompile = (shader) => move(shader, false); dark.customProgramCacheKey = () => `herd below ${count}`;
     for (const [list, paint] of [[shapes, fur], [shadows, dark]]) {
-      const joined = mergeGeometries(list), mesh = new Mesh(joined, paint);
+      const joined = paint === fur ? joinLevels(mergeGeometries(list), list) : mergeGeometries(list), mesh = thin(new Mesh(joined, paint));
       joined.userData.own = true;
       mesh.frustumCulled = false; // The card moves them, so nothing here knows where they are.
       mesh.receiveShadow = paint === fur;

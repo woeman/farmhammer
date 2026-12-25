@@ -1,5 +1,6 @@
 // A hero's own body, taken apart so that iron can take its place: which triangles belong to which bones, mirrored limbs, and shapes hung on a skeleton.
 import { Bone, BufferGeometry, Float32BufferAttribute, Group, Matrix4, Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3, mergeGeometries } from '../../vendor/three.js';
+import { indexOf } from './levels.js';
 
 /**
  * Reads a rigged model as it stands at rest, before anybody has posed it. `bones` is every bone by name and `at` is where each one is, in the
@@ -24,11 +25,11 @@ export function readBody(model) {
     list.push(bone); rest.push(new Matrix4().makeTranslation(...point)); bones[name] = bone; at[name] = new Vector3(...point);
     return bone;
   };
-  return { skins: skin, list, bones, at, joint, skeleton: () => new Skeleton(list, rest.map((m) => m.clone().invert())), geometryOf: (mesh) => plain(mesh, rest) };
+  return { skins: skin, list, bones, at, joint, skeleton: () => new Skeleton(list, rest.map((m) => m.clone().invert())), geometryOf: (mesh, far) => plain(mesh, rest, far) };
 }
 
 /** A skinned shape with its points where they are at rest and ordinary numbers in every attribute. */
-function plain(mesh, rest) {
+function plain(mesh, rest, far) {
   const from = mesh.geometry, n = from.attributes.position.count, out = new BufferGeometry(), v = new Vector3(), m = new Matrix4();
   const position = new Float32Array(n * 3), normal = new Float32Array(n * 3), uv = new Float32Array(n * 2), joints = new Uint16Array(n * 4), weights = new Float32Array(n * 4);
   const lay = mesh.skeleton.boneInverses.map((home, i) => m.clone().multiplyMatrices(rest[i], home)); // Undoes the way the file squeezes its numbers.
@@ -42,7 +43,7 @@ function plain(mesh, rest) {
   }
   out.setAttribute('position', new Float32BufferAttribute(position, 3)).setAttribute('normal', new Float32BufferAttribute(normal, 3)).setAttribute('uv', new Float32BufferAttribute(uv, 2));
   out.setAttribute('skinIndex', new Uint16BufferAttribute(joints, 4)).setAttribute('skinWeight', new Float32BufferAttribute(weights, 4));
-  return out.setIndex([...from.index.array]);
+  return out.setIndex([...indexOf(from, far)]);
 }
 
 /** Keeps the triangles that `test` says yes to. It is given the middle of each one and how much of it each bone holds, from 0 to 1. */

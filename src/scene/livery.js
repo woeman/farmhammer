@@ -3,11 +3,12 @@
 import { Color, DoubleSide, Float32BufferAttribute, Matrix4, mergeGeometries } from '../../vendor/three.js';
 import { dressed, pared, readBody, tie } from './body.js';
 import { COLD_FIRE, relicOf } from './forge.js';
+import { lightShadow, thin } from './levels.js';
 import { LIVERIES } from './liveries.js';
 
 const shelves = new WeakMap(), cloths = new WeakMap(), irons = new WeakMap();
-/** Smaller things than this are left out from far off: of the iron, and of whoever is in it. */
-const COARSE = 0.06, SMOOTH = 0.045;
+/** Smaller things than this are left out from far off: of the iron, of whoever is in it, and of their shadows. */
+const COARSE = 0.06, SMOOTH = 0.045, SHADE = 0.11;
 
 /** The body's own material, which draws whatever has `looks` as cold iron. See relicOf in forge.js for what the numbers mean. */
 function mixed(kit, own) {
@@ -60,9 +61,9 @@ export class Livery {
     if (!shelves.has(kit)) { shelves.set(kit, {}); irons.set(kit, relicOf(kit, undefined, { value: COLD_FIRE })); }
     const own = shelves.get(kit)[kind] ??= (() => {
       const { parts, tool: draw } = LIVERIES[kind](), number = Object.fromEntries(body.list.map((bone, i) => [bone.name, i]));
-      const flesh = unforged(body.geometryOf(skin), skin.geometry);
-      const whole = (far) => mergeGeometries([far ? pared(flesh.toNonIndexed(), SMOOTH) : flesh, ...parts.map(({ bone, forge }) => tie(far ? pared(forge.shape(), COARSE) : numbered(forge.shape()), number[bone]))]);
-      return { flesh, near: null, far: whole(true), whole, tool: draw?.shape() };
+      const [flesh, slight] = [false, true].map((far) => unforged(body.geometryOf(skin, far), skin.geometry));
+      const whole = (far) => lightShadow(mergeGeometries([far ? pared(slight.toNonIndexed(), SMOOTH) : flesh, ...parts.map(({ bone, forge }) => tie(far ? pared(forge.shape(), COARSE) : numbered(forge.shape()), number[bone]))]), SHADE);
+      return { flesh: lightShadow(flesh.clone(), SHADE), near: null, far: whole(true), whole, tool: draw?.shape() };
     })();
     this.own = own;
     this.material = mixed(kit, skin.material);
@@ -93,6 +94,7 @@ export class Livery {
     const { own } = this;
     if (this.stage === 0) this.mesh.geometry = own.flesh;
     else this.mesh.geometry = this.near ? own.near ??= own.whole(false) : own.far;
+    thin(this.mesh);
   }
 
   look(near) {
