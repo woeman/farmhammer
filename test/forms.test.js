@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STAGES, formIn } from '../src/battle/forms.js';
-import { missionOf } from '../src/campaign/missions.js';
+import { GRAFTS } from '../src/battle/grafts.js';
+import { CAMPAIGNS, missionOf } from '../src/campaign/missions.js';
 
 test('Boxer starts as a plain horse and only ever gains iron', () => {
   assert.equal(formIn('boxer', 'long-barn'), 0);
@@ -14,6 +15,15 @@ test('Boxer starts as a plain horse and only ever gains iron', () => {
   assert.equal(formIn('boxer', 'the-low-road'), 4);
   assert.equal(formIn('boxer', 'the-amber-wood'), 5);
   assert.equal(formIn('boxer', 'the-farmhouse'), 5);
+});
+
+test('Tallow, Nettle and Quill are plain when the iron comes down, and change after each graft', () => {
+  for (const kind of ['tallow', 'nettle', 'quill']) {
+    assert.equal(formIn(kind, 'falling-iron'), 0);
+    assert.equal(formIn(kind, 'the-farmhouse'), 4);
+    const all = CAMPAIGNS.flatMap(({ missions }) => missions.map(({ id }) => id)), won = all.filter((id) => GRAFTS[id]?.hero === kind);
+    won.forEach((id, i) => { assert.equal(formIn(kind, id), i, `${kind} in ${id}`); assert.equal(formIn(kind, all[all.indexOf(id) + 1]), i + 1); });
+  }
 });
 
 test('everybody else, the title screen and the Night Rota show the last stage', () => {
