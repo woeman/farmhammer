@@ -3,6 +3,7 @@
 //   sound.music('battle')      changes the music: title, battle, thunderplough, walk, victory, defeat, or null for silence.
 //   sound.play('hit')          plays one effect. The names are in audio-list.js.
 //   sound.voice('quill', 'shout')  one word from somebody: see voice.js. sound.munch() is a mouthful, and sound.dip(0.1) turns the music down for a while.
+//   sound.learn(['scouse'])    fetches the farmers' voices a battle needs, and forgets the others. sound.say('scouse', [start, length]) plays one line.
 //   sound.screen('title')      picks the music that goes with a screen. hud.screen() calls it.
 //
 // Browsers only allow sound after a tap. Music asked for before that starts with the first tap anywhere.
@@ -16,8 +17,10 @@ const LEADS = { thunderplough: 'arrival' };        // Played once, before the lo
 const HUSH = { dream: 2.5, toll: 2.5 };            // The music steps back this many seconds for these.
 const VARIED = ['step', 'hit', 'shot', 'stomp', 'whoosh'];   // Heard often, so never quite the same twice.
 const MUSIC_LEVEL = 1, EFFECTS_LEVEL = 0.8, FADE = 1.2;
+const VOICE_LEVEL = 1.15, UNDER = 0.42;            // The music steps back this far while somebody shouts.
 
 let ctx = null, musicBus = null, effectsBus = null, effects = null;
+let learnt = new Map(), saying = null;            // The voices this battle needs, each { ready }, and the line being said.
 let wanted = null, leadIn = true, current = null, loading = null, turn = 0;
 
 const store = {
@@ -83,6 +86,12 @@ function silence(seconds = FADE) {
   current = null;
 }
 
+/** Gets the voices ready to be heard, as soon as there is anything to hear them with. */
+function readVoices() {
+  if (!ctx || !on) return;
+  for (const [name, voice] of learnt) voice.asked ??= decode(`voices/${name}`).then((buffer) => { voice.ready = buffer; }, () => { voice.asked = null; });
+}
+
 /** Sound runs only while it is switched on and the game is in view. */
 function settle() {
   if (!ctx) return;
@@ -126,6 +135,7 @@ export const sound = {
       effects = decode('effects');
       effects.then((buffer) => { effects.ready = buffer; }, () => { effects = null; });
     }
+    readVoices();
     settle();
   },
 
@@ -145,6 +155,33 @@ export const sound = {
       musicBus.gain.setTargetAtTime(MUSIC_LEVEL * 0.4, now, 0.08);
       musicBus.gain.setTargetAtTime(MUSIC_LEVEL, now + HUSH[name], 0.6);
     }
+  },
+
+  learn(names) {
+    learnt = new Map(names.map((name) => [name, learnt.get(name) ?? {}]));
+    if (on) for (const name of names) file(`voices/${name}`).catch(() => {});
+    readVoices();
+  },
+  /** One recorded line. Whoever was talking stops. Says nothing if the voice hasn't arrived yet: the words are on the screen anyway. */
+  say(name, [start, length]) {
+    const buffer = learnt.get(name)?.ready;
+    sound.hushVoices();
+    if (!buffer || !on || ctx?.state !== 'running') return;
+    const source = ctx.createBufferSource(), gain = ctx.createGain(), now = ctx.currentTime;
+    source.buffer = buffer;
+    gain.gain.value = VOICE_LEVEL;
+    source.connect(gain).connect(effectsBus);
+    source.start(0, start, length);
+    saying = { source, gain };
+    musicBus.gain.cancelScheduledValues(now);
+    musicBus.gain.setTargetAtTime(MUSIC_LEVEL * UNDER, now, 0.08);
+    musicBus.gain.setTargetAtTime(MUSIC_LEVEL, now + length, 0.35);
+  },
+  hushVoices() {
+    if (!saying) return;
+    saying.gain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+    saying.source.stop(ctx.currentTime + 0.15);
+    saying = null;
   },
 
   /** One word in somebody's own voice. */

@@ -12,6 +12,7 @@ import { Actor } from './actors.js';
 import { createBlows, weigh } from './blows.js';
 import { createCamerawork } from './camerawork.js';
 import { createEffects } from './effects.js';
+import { createGestures } from './gestures.js';
 import { createFeats } from './feats.js';
 import { Plough } from './plough.js';
 import { createProps } from './props.js';
@@ -93,6 +94,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   const engine = { choked: false, strain: 0, cold: false }; // How the machine feels, for its glow.
   const actors = new Map();
   const acting = createActing({ actors, scene, kit, effects, tween });
+  const gestures = createGestures({ actors, tween, calm });
   const skull = makeLantern(kit);
   let lamp = null, lantern = skull; // Whichever of the two this battle has.
   const barricades = new Map();
@@ -168,6 +170,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     // Anything still moving belongs to what was shown before, so it stops here for good.
     tweens.clear();
     acting.leave();
+    gestures.clear();
     effects.clear();
     feats.clear();
     cam.clear();
@@ -952,6 +955,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   /** Plays one event. Resolves when the next one may start. */
   async function play(event, state) {
     look.setMood(state);
+    for (const id of [event.unit, event.target, ...event.units ?? []]) gestures.stop(id);
     if (event.unit) follow(find(state, event.unit).cell);
     await plays[event.type]?.(event, state);
   }
@@ -1176,7 +1180,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       if (!ms || calm.matches) { Object.assign(now, goal); return wait(1); }
       return tween(ms, (t) => { if (mine !== shots || view !== 'own') return; const k = steady ? t : t * t * (3 - 2 * t); for (const key of Object.keys(goal)) now[key] = from[key] + (goal[key] - from[key]) * k; });
     },
-    acting, jar,
+    acting, jar, gesture: gestures.make,
     get calm() { return calm.matches; },
     /** Where a point in the scene is on the screen. */
     screen: (x, y, z) => toScreen(new Vector3(x, y, z)),
