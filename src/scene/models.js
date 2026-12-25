@@ -1,4 +1,4 @@
-import { Box3, Group, GLTFLoader, TextureLoader, cloneSkinned } from '../../vendor/three.js';
+import { Box3, Group, GLTFLoader, MeshoptDecoder, TextureLoader, cloneSkinned } from '../../vendor/three.js';
 
 const NAMES = ['boxer', 'shed', 'skull', 'props', 'cast/tallow', 'cast/nettle', 'cast/quill', 'cast/hand', 'cast/gateman', 'cast/foreman'];
 /** Models that only some missions use. They are fetched when one of those begins. */
@@ -11,9 +11,16 @@ const EXTRA = {
   'the-bell': ['cast/fowler', 'engine'],
 };
 
+/** Every picture a model is painted with. */
+function imagesOf(scene) {
+  const images = new Set();
+  scene.traverse(({ material }) => { for (const value of Object.values(material ?? {})) if (value?.isTexture && value.image) images.add(value.image); });
+  return [...images];
+}
+
 /** Loads every model once. `onProgress` gets a number from 0 to 1. */
 export async function loadModels(onProgress) {
-  const loader = new GLTFLoader();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // See tools/squeeze-models.mjs.
   // Load textures as plain images. The default fetches them again, which strict pages block.
   loader.register((parser) => {
     parser.textureLoader = new TextureLoader(parser.options.manager);
@@ -21,7 +28,12 @@ export async function loadModels(onProgress) {
   });
   let done = 0;
   const scenes = {};
-  const fetchModel = async (file) => { scenes[file] ??= (await loader.loadAsync(`assets/models/${file}.glb`)).scene; };
+  const fetchModel = async (file) => {
+    if (scenes[file]) return;
+    const { scene } = await loader.loadAsync(`assets/models/${file}.glb`);
+    await Promise.all(imagesOf(scene).map((image) => image.decode?.().catch(() => {}))); // So the first frame has no pictures left to unpack.
+    scenes[file] = scene;
+  };
   await Promise.all(NAMES.map(async (file) => {
     await fetchModel(file);
     onProgress(++done / NAMES.length);
