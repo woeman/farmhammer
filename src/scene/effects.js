@@ -194,10 +194,10 @@ export function createEffects(scene, sprite, tween) {
         // Brightest a little inside its edge, and clear at both sides.
         [[0, 0], [0.74, k ** 1.8 * 0.9], [1, 0]].forEach(([far, power], j) => {
           position.setXYZ(i * 3 + j, base.x + (tip.x - base.x) * far, base.y + (tip.y - base.y) * far, base.z + (tip.z - base.z) * far);
-          color.setXYZW(i * 3 + j, 1, 0.35 + 0.65 * k, 0.25 + 0.75 * k, power * Math.min(1, i / 6));
+          color.setXYZW(i * 3 + j, 1, 0.35 + 0.65 * k, 0.25 + 0.75 * k, power * Math.min(1, i / 6, (one.rows.length - 1 - i) / 1.5));
         });
       });
-      one.mesh.geometry.setDrawRange(0, Math.max(0, one.rows.length - 1) * 6);
+      one.mesh.geometry.setDrawRange(0, Math.max(0, one.rows.length - 1) * 12);
       position.needsUpdate = color.needsUpdate = true;
     }
   }

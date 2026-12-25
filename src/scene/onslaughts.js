@@ -33,6 +33,13 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
         lean.position.set(f.x * ahead + f.z * aside, up, f.z * ahead - f.x * aside);
         lean.rotation.x = pitch; lean.rotation.z = roll;
       },
+      /** Moves a machine part that has a joint of its own. A pair moves as mirror images. Does nothing for a hero who has not got it yet. */
+      limb(name, x = 0, y = 0, z = 0) {
+        const { joints } = actor;
+        joints[name]?.rotation.set(x, y, z);
+        joints[`${name}-right`]?.rotation.set(x, y, z);
+        joints[`${name}-left`]?.rotation.set(x, -y, -z);
+      },
       /** Turns them right round, from the way they face the other. */
       turn(by) { actor.turn = actor.wanted = facing + by; },
       /** Where the body is now. */
@@ -49,10 +56,10 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
         const turn = sideOn(from, to, most), spot = { x: mix(from.x, to.x, 0.34), z: mix(from.z, to.z, 0.34) };
         cam.shot(() => {
           // On whoever strikes at first, and over to where it lands.
-          const k = a.landed ? 0.62 : 0.4;
-          if (!(a.landed && last)) { spot.x += (mix(from.x + lean.position.x * 0.6, to.x, k) - spot.x) * 0.14; spot.z += (mix(from.z + lean.position.z * 0.6, to.z, k) - spot.z) * 0.14; }
+          const k = a.landed ? (gap > 2.6 ? 0.5 : 0.62) : 0.36;
+          if (!(a.landed && last)) { spot.x += (mix(from.x + lean.position.x * 0.8, to.x, k) - spot.x) * 0.14; spot.z += (mix(from.z + lean.position.z * 0.8, to.z, k) - spot.z) * 0.14; }
           if (a.landed && last) { spot.x += (other.root.position.x - spot.x) * 0.06; spot.z += (other.root.position.z - spot.z) * 0.06; }
-          return { x: spot.x, y: up + lean.position.y * 0.42, z: spot.z, see: Math.max(see, gap * 1.2 + 3), turn, tilt };
+          return { x: spot.x, y: up + lean.position.y * 0.6, z: spot.z, see: Math.max(see, gap * 1.2 + 3), turn, tilt };
         }, { into, hold: last ? 2300 : hold, out: last ? 700 : away });
       },
       /** The moment it lands. Everybody who is finished by it goes up in the air; the rest are rocked by it. */
@@ -69,7 +76,7 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
       },
       /** Gets their balance back, from wherever they are now. */
       async settle(held = 110, ms = 340, also = () => {}) {
-        const p = lean.position.clone(), { x, z } = lean.rotation, arm = actor.bones?.arm.rotation.x ?? 0, body = actor.bones?.body.rotation.y ?? 0, bow = { ...actor.bow };
+        const p = lean.position.clone(), { x, z } = lean.rotation, arm = actor.bones?.arm.rotation.x ?? 0, body = actor.bones?.body.rotation.y ?? 0, bow = { ...actor.bow }, joints = Object.values(actor.joints).map((joint) => [joint.rotation, joint.rotation.x, joint.rotation.y, joint.rotation.z]);
         await wait(held);
         await tween(ms, (t) => {
           const k = 1 - ease(t);
@@ -77,6 +84,7 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
           lean.rotation.x = x * k; lean.rotation.z = z * k;
           if (actor.bones) { actor.bones.arm.rotation.x = arm * k; actor.bones.body.rotation.y = body * k; actor.step(arc(t) * 0.7); }
           for (const key of Object.keys(bow)) actor.bow[key] = bow[key] * k;
+          for (const [turn, rx, ry, rz] of joints) turn.set(rx * k, ry * k, rz * k);
           also(k, t);
         });
         actor.pickUpTool();
@@ -109,10 +117,11 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
     async boxer(a) {
       const { actor, to, f, might, hot, iron, epic, flame } = a, high = (epic ? 0.9 : 0.35) + might * (epic ? 1.25 : 0.8), back = 0.5 + might * 0.15;
       const line = a.trail(actor.arm, V(0, actor.form < 2 ? 1.7 : 3, 0), V(0, actor.form < 2 ? 2.4 : 3.9, 0), a.hue, 170 + might * 70, iron ? 1.15 : 0.2);
-      a.watch(epic ? 6.6 + might * 1.4 : 9, epic ? 65 : 52, { hold: epic ? 1050 : 620, up: 1.4 });
+      a.watch(epic ? 6.6 + might * 2.4 : 7.2 + might * 1.6, epic ? 65 : 52, { hold: epic ? 1050 : 620, up: 1.4 + might * 0.7 });
       await tween(epic ? 330 : 250, (t) => { // Down on his haunches, and the hammer goes back.
         const k = ease(t);
         actor.overhead(-k, true); a.pose(-back * k, -0.16 * k, -0.06 * k); a.squash(0.05 * k);
+        a.limb('buttress', -0.7 * k, 0, 0.75 * k); a.limb('talon', -0.5 * k);
         actor.kindle(1 + k * might * 1.6);
         if (hot && t > 0.25) { const p = line(); effects.gather(p.x, p.y - 0.5, p.z, 2, a.glow, 1.7); }
       });
@@ -130,6 +139,7 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
       await tween(130, (t) => { // And down.
         const k = dive(t);
         actor.overhead(mix(-1, 1, k), true); a.pose(mix(0.05, 0.3, k), high * (1 - k), mix(-0.06, 0.24, k));
+        a.limb('buttress', mix(-0.7, 0.8, k), 0, mix(0.75, 0.1, k)); a.limb('talon', mix(-0.5, 0.35, k));
         const p = line(); if (hot) effects.fire(p.x, p.y, p.z, 2, { size: 1, up: 0.6, color: flame });
       });
       line.end();
@@ -146,7 +156,7 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
     async nettle(a) {
       const { actor, from, to, f, might, hot, iron, epic, event, flame } = a, { bow } = actor, back = event.heavy ? 0.25 : 0.95 + might * 0.45;
       const line = a.trail(actor.bones.head, V(0, 0.15, 0.1), V(0, 0.75, 0.42), a.hue, 260, iron ? 1.8 : 0.4);
-      a.watch(epic ? 7 : 8.8, epic ? 60 : 50, { hold: epic ? 1000 : 560 });
+      a.watch(epic ? 6.8 : 7.2, epic ? 60 : 50, { hold: epic ? 1000 : 560 });
       await tween(event.heavy ? 120 : 250, (t) => { const k = ease(t); a.pose(-back * k, arc(t) * 0.22, 0.2 * k); bow.nod = 0.55 * k; actor.step(-t * 4, 1.2); });
       if (!event.heavy) { // One scrape of the hoof.
         const p = a.at(0.3);
@@ -178,11 +188,11 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
     async quill(a) {
       const { actor, to, f, might, iron, epic, hot } = a, shots = epic ? 3 + Math.round(might * 3) : 1 + Math.round(might * 2), tip = V(0, 0, 0.62);
       const muzzle = () => { actor.arm.updateWorldMatrix(true, false); const p = tip.clone().applyMatrix4(actor.arm.matrixWorld); return p.distanceTo(a.at(1)) < 2 ? p : a.at(1).add(V(f.x * 0.9, 0, f.z * 0.9)); };
-      a.watch(epic ? 7.4 : 9.6, epic ? 56 : 44, { hold: epic ? 1150 : 650, most: 24 });
+      a.watch(epic ? 7.4 : 8.2, epic ? 56 : 44, { hold: epic ? 1150 : 650, most: 24 });
       if (iron) hear('rivets', { rate: 1.5 });
       await tween(epic ? 340 : 200, (t) => { // Feet apart, wings out, and it winds up.
         const k = ease(t);
-        a.pose(-0.12 * k, -0.1 * k, 0.1 * k); a.squash(0.04 * k); actor.step(0.5 * k); actor.kindle(1 + k * might * 1.8);
+        a.pose(-0.12 * k, -0.1 * k, 0.1 * k); a.squash(0.04 * k); actor.step(0.5 * k); a.limb('wing', 0, 0.2 * k, 0.75 * k); actor.kindle(1 + k * might * 1.8);
         if (iron && t > 0.15) { const p = muzzle(); effects.gather(p.x, p.y, p.z, 2, a.glow, 0.9 + might * 0.7); }
       });
       for (let i = 0; i < shots; i++) {
@@ -200,18 +210,18 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
       if (epic) { // A breath. Everything it has goes into the last.
         await tween(250, (t) => { a.pose(-0.12, -0.1, 0.1 + 0.08 * t); actor.kindle(1 + might * (1.8 + t)); const p = muzzle(); effects.gather(p.x, p.y, p.z, 3, a.glow, 1.8); });
       } else await wait(60);
-      const p = muzzle(), past = to.clone().add(V(f.x * (big ? 5 : 0), 0, f.z * (big ? 5 : 0)));
+      const p = muzzle(), past = to.clone().add(V(f.x * (big ? 2.6 : 0), 0, f.z * (big ? 2.6 : 0)));
       hear('shot', { rate: 0.75 - might * 0.12 });
       if (might > 0.4) hear('heavy', { rate: 1.25 });
       effects.flash(p.x, p.y, p.z, 1.9 + might * 1.5, a.hue, 110);
       if (hot) effects.fire(p.x + f.x * 0.3, p.y, p.z + f.z * 0.3, 8, { wide: 1.3, up: 0.7, color: a.flame });
-      if (big) { effects.beam(p, past, a.hue, 0.1 + might * (epic ? 0.2 : 0.09), epic ? 330 : 220); effects.ring(p.x, 0.25, p.z, 1.6, 300, a.hue); }
+      if (big) { effects.beam(p, past, a.hue, 0.08 + might * (epic ? 0.13 : 0.06), epic ? 330 : 220); effects.ring(p.x, 0.25, p.z, 1.6, 300, a.hue); }
       else await effects.bolt(p, to, a.hue, 100);
       a.other.lean.rotation.z = 0;
       a.hit({ power: 1.1, high: 0.8, sound: null });
       if (big) for (const [i, s] of [-1, 1, 0].entries()) effects.gout(to.x + f.x * (0.5 + i * 0.5) + f.z * s * 0.3, 0.1, to.z + f.z * (0.5 + i * 0.5) - f.x * s * 0.3, { high: 1.2 + might * (epic ? 1.7 : 0.7), wide: 0.8, color: a.hue, ms: 430, after: i * 60, tip: s * 0.2 });
       const kick = 0.3 + might * (epic ? 0.65 : 0.25); // It moves him more than it moves them.
-      tween(140, (t) => { a.pose(-0.12 - kick * out(t), arc(t) * 0.18, mix(0.1, -0.34, out(t))); a.squash(0); })
+      tween(140, (t) => { a.pose(-0.12 - kick * out(t), arc(t) * 0.18, mix(0.1, -0.34, out(t))); a.squash(0); a.limb('wing', 0, 0.2 - 0.6 * out(t), 0.75 - 0.5 * out(t)); })
         .then(() => { const q = a.at(0); effects.smoke(q.x, 0.3, q.z, 6, 1.1); return a.settle(110, 340); });
     },
 
@@ -227,13 +237,13 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
         if (hot) effects.fire(centre.x, centre.y, centre.z, 1, { size: 0.75 + might * 0.35, up: 0.9, color: flame });
         else if (iron) effects.motes(centre.x, centre.y - 0.2, centre.z, 1, a.glow);
       };
-      await tween(210, (t) => { const k = ease(t); a.turn(-1.1 * k); a.pose(-0.2 * k, -0.08 * k, -0.08 * k, 0, 0.06 * k); actor.kindle(1 + k * might * 1.5); });
+      await tween(210, (t) => { const k = ease(t); a.turn(-1.1 * k); a.pose(-0.2 * k, -0.08 * k, -0.08 * k, 0, 0.06 * k); a.limb('crook', -0.45 * k); actor.kindle(1 + k * might * 1.5); });
       hear('whoosh', { rate: 0.95 });
       if (rounds > 1) wait(260).then(() => hear('whoosh', { rate: 1.15 }));
       const all = Math.PI * 2 * rounds + 1.1;
       await tween(rounds > 1 ? 560 : 340, (t) => {
         const k = t * t * (1.6 - 0.6 * t), angle = -1.1 + all * k;
-        a.turn(angle); a.pose(mix(-0.2, 0.5, k), arc(t) * (0.25 + might * 0.5), 0.1 * k, 0, Math.sin(angle) * 0.1); actor.step(angle * 1.4, 1.1);
+        a.turn(angle); a.pose(mix(-0.2, 0.5, k), arc(t) * (0.25 + might * 0.5), 0.1 * k, 0, Math.sin(angle) * 0.1); a.limb('crook', mix(-0.45, 0.6, k)); actor.step(angle * 1.4, 1.1);
         swing(angle, mix(0.9, 1.25, k));
       });
       line.end();
@@ -250,8 +260,8 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
     async pockets(a) {
       const { actor, to, f, might, iron, epic, hot } = a, cuts = epic ? 2 + Math.round(might * 2) : 1 + Math.round(might), past = a.gap + 0.95, tilt = [0.55, -0.6, 0.1, -1.15];
       const color = iron ? a.hue : DUST;
-      a.watch(epic ? 6.8 : 8.8, epic ? 59 : 48, { hold: epic ? 1000 : 640 });
-      await tween(170, (t) => { const k = ease(t); a.pose(-0.35 * k, -0.12 * k, 0.32 * k); a.squash(0.16 * k); actor.kindle(1 + k * might * 1.5); });
+      a.watch(epic ? 6.8 : 7, epic ? 59 : 48, { hold: epic ? 1000 : 640 });
+      await tween(170, (t) => { const k = ease(t); a.pose(-0.35 * k, -0.12 * k, 0.32 * k); a.squash(0.16 * k); a.limb('arms', -0.8 * k, 0, 0.6 * k); actor.kindle(1 + k * might * 1.5); });
       a.squash(0);
       let here = -0.35;
       for (let i = 0; i < cuts; i++) {
@@ -262,8 +272,8 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
         effects.smoke(p0.x, 0.3, p0.z, 5, 0.9, iron ? { color: [0.17, 0.24, 0.07], thick: 0.6 } : {});
         await tween(105, (t) => {
           const k = ease(t);
-          a.pose(mix(was, there, k), 0.12 + arc(t) * (0.2 + (epic ? 0.35 * (i % 2) : 0)), 0.5, arc(t) * side, side * 1.2); actor.step(t * 12, 1.8); actor.bones.arm.rotation.x = -1.7 * arc(t);
-          const p = a.at(0.35), q = a.at(1.5); line.add(p, q);
+          a.pose(mix(was, there, k), 0.12 + arc(t) * (0.2 + (epic ? 0.35 * (i % 2) : 0)), 0.5, arc(t) * side, side * 1.2); actor.step(t * 12, 1.8); actor.bones.arm.rotation.x = -1.7 * arc(t); a.limb('arms', mix(-0.8, 0.9, k), 0, mix(0.6, -0.15, k));
+          const p = a.at(0.7), q = a.at(1.35); line.add(p, q);
           if (iron) effects.motes(p.x, p.y, p.z, 1, a.glow);
         });
         here = there; line.end();
@@ -275,7 +285,7 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
       if (epic) await wait(120); // He is already looking the other way.
       hear('snip', { rate: 0.95 }); hear('hit', { rate: 0.95 });
       a.hit({ power: 1, high: 1 });
-      if (cuts > 1) { for (let i = 0; i < cuts; i++) effects.slash(to.x, to.y, to.z, tilt[i], 2.6 + might * 1.6, color, 300); }
+      if (cuts > 1) { for (let i = 0; i < 2; i++) effects.slash(to.x, to.y, to.z, tilt[i], 2.3 + might * 1.1, color, 170 + i * 30); }
       effects.chips(to.x, to.y, to.z, 5, f, { colors: ['#e8c25a', '#f0d890'], size: 0.8, fast: 1.3 });
       if (hot) effects.wave(to.x, 0.2, to.z, 1 + might, 340, color, 0.6);
       a.turn(0);
@@ -287,23 +297,23 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
     async clarion(a) {
       const { actor, to, f, might, iron, epic, hot, flame } = a, high = 1.1 + might * (epic ? 2.1 : 1.1), claws = 1 + Math.round(might * 2);
       const line = a.trail(actor.lean, V(-0.75, 1.1, -0.2), V(0.75, 1.1, -0.2), a.hue, 300, iron ? 1.2 : 0.3);
-      a.watch(epic ? 8.6 : 9.6, epic ? 60 : 50, { hold: epic ? 1050 : 700, up: 1.3 });
-      await tween(170, (t) => { const k = ease(t); a.pose(-0.25 * k, -0.12 * k, 0.2 * k); a.squash(0.15 * k); actor.kindle(1 + k * might * 1.6); });
+      a.watch(epic ? 8 : 7.8, epic ? 60 : 50, { hold: epic ? 1050 : 700, up: 1.3 });
+      await tween(170, (t) => { const k = ease(t); a.pose(-0.25 * k, -0.12 * k, 0.2 * k); a.squash(0.15 * k); a.limb('tail', 0.35 * k); actor.kindle(1 + k * might * 1.6); });
       a.squash(0);
       const s = a.at(0);
       effects.smoke(s.x, 0.3, s.z, 7, 1.4);
       effects.chips(s.x, 0.6, s.z, 7, null, { colors: iron ? ['#ffcf70', '#b8652a', '#f0d890'] : ['#d8b08a', '#8a4a2a', '#efe2c8'], size: 0.9, fast: 0.8 }); // Feathers.
       hear('whoosh', { rate: 1.15 });
-      await tween(epic ? 340 : 260, (t) => { a.pose(mix(-0.25, -0.1, t), high * Math.sin((Math.PI / 2) * t), mix(0.2, -0.45, t)); actor.bones.arm.rotation.x = -1.7 * Math.abs(Math.sin(t * 9)); actor.step(t * 7, 1.3); });
+      await tween(epic ? 340 : 260, (t) => { a.pose(mix(-0.25, -0.1, t), high * Math.sin((Math.PI / 2) * t), mix(0.2, -0.45, t)); a.limb('tail', mix(0.35, -0.6, t)); actor.bones.arm.rotation.x = -1.7 * Math.abs(Math.sin(t * 9)); actor.step(t * 7, 1.3); });
       if (epic && iron) { // The sun comes up behind him.
         hear('crow', { rate: 1.25 });
         const p = a.at(1.3);
-        effects.rays(p.x, p.y, p.z - 0.6, 5.5 + might * 2, a.hue, 420); effects.flash(p.x, p.y, p.z - 0.4, 2.6 + might, a.hue, 260);
+        effects.rays(p.x, p.y, p.z - 0.6, 5.5 + might * 2, a.hue, 420); effects.flash(p.x, p.y, p.z - 0.4, 1.5 + might * 0.5, a.hue, 200);
         await tween(230, (t) => { a.pose(-0.1, high + arc(t) * 0.12, -0.45); actor.bones.arm.rotation.x = -2.1; });
       }
       await tween(epic ? 150 : 130, (t) => {
         const k = dive(t);
-        a.pose(mix(-0.1, 0.95, k), mix(high, 0.55, k), mix(-0.45, -0.75, k)); actor.step(Math.PI / 2, 0.4); line();
+        a.pose(mix(-0.1, 0.95, k), mix(high, 0.55, k), mix(-0.45, -0.75, k)); a.limb('tail', mix(-0.6, 0.5, k)); actor.step(Math.PI / 2, 0.4); line();
         if (hot) { const p = a.at(1); effects.fire(p.x, p.y, p.z, 3, { size: 1 + might * 0.4, up: 0.4, color: flame }); }
       });
       line.end();
@@ -321,7 +331,7 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
     async marrow(a) {
       const { actor, to, f, might, iron, epic, hot } = a, shells = epic ? 2 + Math.round(might * 3) : 1 + Math.round(might);
       const gun = () => a.at(2).add(V(f.x * 0.7, 0, f.z * 0.7));
-      a.watch(epic ? 8.2 : 9.8, epic ? 54 : 44, { hold: 760 + shells * 120, most: 24 });
+      a.watch(epic ? 8.2 : 8.6, epic ? 54 : 44, { hold: 760 + shells * 120, most: 24 });
       await tween(epic ? 330 : 240, (t) => { const k = ease(t); a.pose(-0.15 * k, -0.2 * k, -0.2 * k); a.squash(0.06 * k); actor.bones.arm.rotation.x = -0.35 * k; actor.kindle(1 + k * might * 1.6); if (iron && t > 0.2) { const p = gun(); effects.gather(p.x, p.y, p.z, 2, a.glow, 1.2); } });
       const s = a.at(0);
       effects.smoke(s.x, 0.3, s.z, 6, 1.4);
@@ -329,7 +339,7 @@ export function createOnslaughts({ tween, effects, cam, blows, hear, chest }) {
       for (let i = 0; i < shells; i++) {
         const p = gun(), final = i === shells - 1, angle = i * 2.4, q = V(to.x + (final ? 0 : Math.cos(angle) * 1.05), final ? to.y : 0.3, to.z + (final ? 0 : Math.sin(angle) * 0.85)), kick = 0.24 + might * 0.2;
         hear('shot', { rate: 0.85 - might * 0.15 + i * 0.03 });
-        effects.flash(p.x, p.y, p.z, 1.5 + might, a.hue, 90);
+        effects.flash(p.x, p.y, p.z, 1.1 + might * 0.5, a.hue, 90);
         effects.smoke(p.x, p.y, p.z, 5, 0.8, { color: [0.45, 0.45, 0.48], up: 1.2, thick: 0.5, size: 1.2 });
         if (hot) effects.fire(p.x, p.y, p.z, 6, { wide: 0.9, up: 2.4, color: a.flame });
         cam.knock(0.6 + might * 0.4, f);

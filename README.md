@@ -96,12 +96,15 @@ Every hero has one signature, and each has its own sign, staging, camera and sou
 
 ## Making a hit feel heavy
 
-Everything a blow looks and sounds like is in four files, made to be used again for new moves. None of it touches the rules.
+Everything a blow looks and sounds like is in five files, made to be used again for new moves. None of it touches the rules.
 
 - `src/scene/blows.js` has a list of styles, such as `slam`, `butt` and `gun`. `weigh()` works out how big a moment a blow is, `blows.follow()` sends the camera to watch, and `blows.land()` does the flash, splinters, dust, jolt and pause.
 - `src/scene/camerawork.js` moves the camera and holds time still: `cam.shot()`, `cam.knock()`, `cam.freeze()`, `cam.slow()`. A shot always finds its own way back. Nobody who asks their device for less movement gets any of it.
-- `src/scene/effects.js` has the pieces: `flash`, `sparks`, `chips`, `smoke`, `streak`, `crack`, `ring`, `bolt` and `lob`.
-- `src/scene/actors.js` has `BODY`, which is how a body moves for each style, and how people take fright and run.
+- `src/scene/effects.js` has the pieces: `flash`, `sparks`, `chips`, `smoke`, `streak`, `crack`, `ring`, `bolt` and `lob`. The bigger attacks add `fire`, `gout` (a tongue of flame), `gather` (light drawn in), `trail` (a ribbon behind a weapon), `wave`, `rays`, `slash` and `beam`.
+- `src/scene/actors.js` has `BODY`, which is how a body moves for each style, and how people take fright and run. `launch()` throws somebody in the air, turns them over and lands them on their feet, ready to run.
+- `src/scene/onslaughts.js` gives each hero an attack of their own. `mightOf()` says how much of the machine they are by now, from 0 to 1, and everything grows with it: dust and muscle at first, fire, shockwaves and beams at the end. A blow that ends something is `epic`, and goes higher and slower.
+
+To give a hero another attack, move them with `a.pose()`, turn a machine part with `a.limb()`, and call `a.hit()` as it lands. Under reduced motion everyone keeps the plain blows.
 
 Heroes' blows bring the camera a little closer, and driving somebody off brings it closer still. Enemies' ordinary blows don't move it, so their turn stays easy to follow. `farmhammer.stage.cam.shot({ x: 0, z: 0, see: 6 })` tries a shot from the browser's console.
 
