@@ -52,7 +52,7 @@ export function createHud() {
       badge.textContent = [marked && 'Marked', hitched && 'Chained'].filter(Boolean).join(' ');
       node.classList.toggle('braced', unit.braced);
     },
-    hideTag(id) { tags.get(id).node.hidden = true; },
+    hideTag(id) { const tag = tags.get(id); if (tag) tag.node.hidden = true; },
     place(state, above) {
       for (const unit of active(state)) {
         const { x, y } = above(unit.id), tag = tags.get(unit.id);
@@ -66,7 +66,7 @@ export function createHud() {
       // Words keep clear of the bars at the top and of each other, even when a whole crowd shouts at once.
       let down = y;
       if (words) {
-        down = Math.max(y, document.body.hasAttribute('data-machine') ? 118 : 74);
+        down = Math.max(y, document.body.hasAttribute('data-machine') ? 134 : 74);
         for (let i = 0; i < shouts.length; i++) if (Math.abs(shouts[i].y - down) < 27 && Math.abs(shouts[i].x - inside) < shouts[i].half + half) { down = shouts[i].y + 27; i = -1; }
         const shout = { x: inside, y: down, half };
         shouts.push(shout);

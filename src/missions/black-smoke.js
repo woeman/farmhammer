@@ -68,8 +68,9 @@ export const BLACK_SMOKE = {
       ['Stop four tractors.', 'Panic does nothing to them. Hit them hard, or drive the Thunderplough through them.'],
       ['Guard the mill.', 'If a tractor ends a round on the bottom row, the battle is lost.'],
       ['The bell', 'tolls after round 2, or sooner if a hero goes down. Then Boxer drives, and the fire burns for 4 rounds, or 5 if the farm stores its light.'],
-      ['Tractors ram.', 'One that ends up beside the machine takes 3 off Boxer\'s Grit. Stand makes it 1.'],
+      ['Tractors ram.', 'One that ends up beside the machine takes 2 off Boxer\'s Grit. Stand makes it 1.'],
     ],
+    cast: ['boxer', 'tallow', 'nettle', 'quill'], castAfter: ['boxer', 'tallow', 'pockets', 'gilt'],
     before: [
       'Dawn, in hard frost. Every animal is on the wall, looking the same way. Four straight lines of black smoke, and a sound like slow drums.',
       ['Clarion', 'They\'re in STEP. I didn\'t know you could teach a kettle to march.'],
@@ -92,7 +93,7 @@ export const BLACK_SMOKE = {
       { on: (e, s) => e.type === 'run' && s.goal.tractors === 1, say: ['Quill', 'One left! Finish it before the fire does!'], teaches: true },
     ],
     /** Slate has timed it, and her watch is right. */
-    after: ({ farm, burned }) => [
+    after: ({ burned }) => [
       ['Director Slate', `How interesting. Stop the clock, would you, Mr Penny? How long was that? ${WATCH[burned] ?? 'No time at all'}.`],
       'Four dead tractors, steaming. The Thunderplough has stopped halfway up the field. The harness is empty, because Boxer has fallen out of it.',
       ['Boxer', 'Did everyone get back?'],
@@ -100,12 +101,14 @@ export const BLACK_SMOKE = {
       ['Boxer', '...I like both of you.'],
       'On the far wall, a woman in a grey coat has not run. She closes a small notebook and lifts her hat to them. She doesn\'t hurry until she is round the corner.',
       ['Pockets', 'Who\'s THAT? She wasn\'t scared. She was shopping.'],
+    ],
+    epilogue: { place: 'barn-awake', cast: ['boxer', 'gilt', 'tallow'], stand: [[3, 6], [2, 7], [4, 7]], lying: ['boxer'], scene: ({ farm }) => [
       'Evening. Gilt sits by Boxer\'s stall. She has been there all day. She has brought her ledger, and hasn\'t opened it.',
       ['Augusta Gilt', 'He keeps getting up. Twice today he\'s tried to go down to it.'],
       ['Augusta Gilt', 'I want to lock the harness away until he\'s well. I know how that sounds. Tell me I\'m wrong.'],
       ['Tallow', 'You\'re not wrong.'],
       `The farm is happy tonight. There is singing. ${farm.plan === 'store' ? 'High in the mill, one window glows.' : 'Every window glows, all the way down the hill.'}`,
-    ],
+    ] },
     glimpse: 'The Thunderplough, new and shining, with garlands on it. A crowd is cheering. The horse in the harness is looking at the ground.',
     won: ['Four tractors, stopped', 'The Company will want them back. It will have to come and carry them.'],
     lost: {

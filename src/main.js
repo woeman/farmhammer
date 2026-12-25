@@ -1,7 +1,7 @@
 // Runs the battle: turns taps into orders, plays back what the rules say, and saves after every order.
 import { nextHumanAction } from './battle/ai.js';
-import { DIRECTIONS, cellAt, distance, spot } from './battle/hex.js';
-import { LEVERS, STRAIN_CHOKE, STRAIN_COST, STRAIN_SAFE, canPull, driveLine, driveSweep, pullsLeft, threshCells } from './battle/machine.js';
+import { COLS, DIRECTIONS, ROWS, cellAt, distance, spot } from './battle/hex.js';
+import { LEVERS, STRAIN_CHOKE, STRAIN_COST, STRAIN_SAFE, canPull, canRing, driveLine, driveSweep, pullsLeft, restedGrit, stillHere, threshCells } from './battle/machine.js';
 import { MISSIONS, startWith } from './battle/missions.js';
 import { ROSTER } from './battle/roster.js';
 import { BLAST, DREAM_COST, SAVE_VERSION, act, active, approach, approachMachine, canAttack, canDream, canOpenStore, createBattle, danger, find, hooks, jobsFor, movesFor, sheet, sideOf, signatureCells, STORE, terrainAt, threat, unitAt } from './battle/rules.js';
@@ -18,6 +18,7 @@ import { createHud, healthWord } from './ui/hud.js';
 import { pickSquad } from './ui/squad.js';
 import { sound } from './ui/sound.js';
 import { createStory } from './ui/story.js';
+import { WALK, createWalk } from './ui/walk.js';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#view');
@@ -48,7 +49,9 @@ function wordsFor(id) {
   const { words, before, after, ending } = MISSIONS[id];
   return words ?? { before, after, won: ending.won, lost: { '': ending.lost, ...ending.why } };
 }
-const HEROES = new Map(Object.entries(ROSTER).filter(([, r]) => r.side === 'fold').map(([kind, r]) => [r.name, kind]));
+/** Everyone by the name they speak under, and those of them who fight. */
+const PEOPLE = new Map(Object.entries(ROSTER).map(([kind, r]) => [r.name, kind]));
+const HEROES = new Map([...PEOPLE].filter(([, kind]) => ROSTER[kind].side === 'fold' && !ROSTER[kind].story));
 let said = new Set();  // Which of the mission's lines have been spoken.
 let chatter = new Set(); // Which everyday lines have been used in this battle.
 
@@ -88,8 +91,8 @@ function refresh() {
 const endTurn = () => {
   const left = active(state, 'fold').filter((u) => !u.acted).length + pullsLeft(state);
   const levers = pullsLeft(state);
-  return { text: sure ? 'End anyway?' : 'End turn', small: levers ? `${levers} ${levers === 1 ? 'lever' : 'levers'} left` : left ? `${left} can still act` : '', main: !left || sure, onClick: () => {
-    if (left && !sure) { sure = true; refresh(); return; }
+  return { text: sure ? 'End anyway?' : 'End turn', small: sure && hooks(state).careful?.(state) ? 'They will see you' : levers ? `${levers} ${levers === 1 ? 'lever' : 'levers'} left` : left ? `${left} can still act` : '', main: !left || sure, onClick: () => {
+    if ((left || hooks(state).careful?.(state)) && !sure) { sure = true; refresh(); return; }
     order([{ type: 'end' }]);
   } };
 };
@@ -100,17 +103,33 @@ function showIdle() {
   stage.mark([...active(state, 'fold').filter((u) => !u.acted).map((u) => [u.cell, 'path']), ...coming.map((cell) => [cell, 'wave'])]);
   if (state.machine) return showMachine();
   const left = active(state, 'fold').filter((u) => !u.acted);
-  hud.hint(hooks(state).hint?.(state) && left.length ? hooks(state).hint(state)
+  const rope = canRing(state), careful = sure && hooks(state).careful?.(state);
+  hud.hint(careful ? careful : hooks(state).hint?.(state) && left.length ? hooks(state).hint(state)
     : !left.length ? 'Everyone has acted. End the turn when you are ready.'
     : state.lantern.cell !== null ? 'The lantern is down. Walk someone onto its hex, or the squad earns no Light.'
       : state.round === 1 && left.length === 4 ? `${state.bell ? '' : 'Make every human run. '}Tap a hero to give orders, or hold a finger on anyone to see what they can do.`
-        : state.bell ? 'Hold until something changes. Blue rings show where more men will come.' : 'Tap a hero to give orders.');
-  hud.buttons([undoButton(), storeButton(), dreamButton(), endTurn()]);
+        : rope ? 'Ring for Boxer now, or let him sleep another round and wake stronger.'
+          : state.bell?.rope && state.round >= state.bell.rope ? 'You can ring again at the start of the next round, before anyone moves.'
+            : state.bell ? 'Hold until something changes. Blue rings show where more men will come.' : 'Tap a hero to give orders.');
+  hud.buttons([undoButton(), ringButton(), storeButton(), dreamButton(), endTurn()]);
+}
+
+/** The bell rope, where the player decides when Boxer wakes. */
+const ringButton = () => state.bell?.rope && { text: 'Ring for Boxer', small: `${restedGrit(state)} Grit if he wakes now`, off: !canRing(state), onClick: planRing };
+function planRing() {
+  sound.play('tap');
+  if (!canRing(state)) return hud.hint(state.round < state.bell.rope ? `The rope is frozen until round ${state.bell.rope}. Let him sleep.` : 'The rope can only be pulled before anyone moves or acts. Try at the start of the next round.');
+  const actions = [{ type: 'ring' }];
+  plan = { actions, key: JSON.stringify(actions[0]) };
+  stage.mark([]);
+  hud.forecast('Ring the bell.', `Boxer wakes with ${restedGrit(state)} Grit.`, `One more round of sleep is worth ${state.bell.rest} Grit. Once he is up, the fire burns for ${state.bell.fire} rounds, and everyone on foot gets some Grit back.`);
+  hud.buttons([{ text: 'Let him sleep', onClick: back }, { text: 'Ring', main: true, onClick: confirm }]);
 }
 
 /** Says who could hit a hero where they stand, or nothing when they are safe. */
 function riskText(at, hero) {
   if (hooks(at).unfallen) return ''; // Nobody can fall in a dream.
+  if (hooks(at).quiet?.(at)) return hooks(at).careful?.(at) ? 'This is lamplight. If anyone ends the turn in it, the camp wakes.' : '';
   const { count, down, blast } = danger(at, hero, [hero.cell]).get(hero.cell);
   const name = sheet(hero).name, humans = `${count} ${count === 1 ? 'human' : 'humans'}`;
   if (blast) return down ? `${name} could go down here: a charge goes off when you end the turn.` : `A charge goes off here when you end the turn. It takes ${BLAST} from ${name}.`;
@@ -122,7 +141,7 @@ function showHero(hero) {
   const moves = movesFor(state, hero), marks = [[hero.cell, 'select']];
   const risks = danger(state, hero, [hero.cell, ...moves.keys()]);
   for (const cell of moves.keys()) if (cell !== hero.cell) marks.push([cell, 'move']);
-  if (!hooks(state).unfallen) for (const [cell, { count, down, blast }] of risks) if (count || blast) marks.push([cell, down ? 'peril' : 'risk']);
+  if (!hooks(state).unfallen && !hooks(state).quiet?.(state)) for (const [cell, { count, down, blast }] of risks) if (count || blast) marks.push([cell, down ? 'peril' : 'risk']);
   let near = 0, reach = 0;
   const figures = active(state, 'humans').some((u) => sheet(u).hollow);
   if (!hero.acted) for (const foe of active(state, 'humans')) {
@@ -131,7 +150,7 @@ function showHero(hero) {
   stage.mark(marks);
   const todo = hero.acted ? 'Finished for this round.'
     : near + reach ? `Tap a red ${figures ? 'figure' : 'human'} to see the hit.${reach && !near ? ` ${sheet(hero).name} will walk up first.` : ''}`
-      : hero.moved ? 'No one in reach from here.' : `Tap an amber hex to move.${hooks(state).unfallen ? '' : ' Red triangle: humans could hit you there.'}`;
+      : hero.moved ? 'No one in reach from here.' : `Tap an amber hex to move.${hooks(state).unfallen || hooks(state).quiet?.(state) ? '' : ' Red triangle: humans could hit you there.'}`;
   const here = hero.moved || hero.acted ? riskText(state, hero) : '';
   hud.unit(hero, here || (state.round === 1 || hero.acted ? todo : ''), state);
   const { signature } = sheet(hero);
@@ -160,13 +179,13 @@ function leverRow() {
 }
 
 function showMachine() {
-  const { choked, chains, fire } = state.machine, pulls = pullsLeft(state), men = active(state, 'humans').length;
+  const { choked, chains, fire } = state.machine, pulls = pullsLeft(state), men = stillHere(state).length, who = state.bell.counts === 'tractor' ? 'must be stopped' : 'must run';
   hud.levers(leverRow());
   hud.hint(choked ? 'The furnace is choked. No levers this round, so guard the legs.'
     : chains.length && pulls ? `${chains.length === 1 ? 'A chain is' : `${chains.length} chains are`} on the legs. Tap a hero to cut one.`
-      : fire === 1 ? `Last round of fire. ${men > state.bell.mayRemain ? `${men - state.bell.mayRemain} more must run.` : 'Hold on.'}`
+      : fire === 1 ? `Last round of fire. ${men > state.bell.mayRemain ? `${men - state.bell.mayRemain} more ${who}.` : 'Hold on.'}`
         : pulls ? `Pull ${pulls === 1 ? 'one more lever' : 'two levers'}, and give the heroes their orders.` : 'Give the heroes their orders.');
-  hud.buttons([undoButton(), dreamButton(), endTurn()]);
+  hud.buttons([undoButton(), storeButton(), dreamButton(), endTurn()]);
 }
 
 /** The ways a lever could point now, with how much Nerve each would cost the men. */
@@ -411,6 +430,7 @@ async function playBack(events) {
       move: 'step', push: 'step', heal: 'heal', brace: 'brace', build: 'build', run: 'run', panic: 'panic', down: 'down', dream: 'dream', lantern: 'heal',
       take: 'heal', lift: 'panic', drop: 'hit', land: 'heavy', roll: 'step', halt: 'brace', pin: 'build', join: 'heal', dawn: 'dream', winch: 'panic', roused: 'panic', call: 'turn', waver: 'panic', dig: 'build', rise: 'step', heap: 'hit', step: 'heal', bare: 'build', sunrise: 'won', curdle: 'heavy',
       lay: 'build', fuse: 'heal', blast: 'stomp', break: 'furrow', smash: 'heavy', overtime: 'turn', mark: 'tap', hitch: 'chain', store: 'dream', stake: 'build', beam: 'hit', haul: 'chain',
+      alarm: 'panic', job: 'build', sluice: 'dream', ease: 'heal', bill: 'panic', whistle: 'turn',
     }[event.type];
     if (noise) sound.play(noise);
     if (event.type === 'strike') setTimeout(() => sound.play(event.heavy || unit.kind === 'boxer' ? 'heavy' : ['quill', 'fowler', 'marrow'].includes(unit.kind) ? 'shot' : 'hit'), 380);
@@ -432,9 +452,14 @@ async function playBack(events) {
     if (event.type === 'hitch') { hud.tag(unit, { hitched: true }); hud.float(stage.above(event.unit), 'Chained', { words: true }); }
     if (event.type === 'lay') { const line = fresh(LAYING); if (line) hud.float(stage.above(event.unit), line, { words: true }); }
     if (event.type === 'fuse') { const line = fresh(FUSE[unit.kind]); if (line) hud.float(stage.above(event.unit), line, { words: true }); }
+    if (event.type === 'alarm') hud.float(stage.above(active(state, 'humans')[0]?.id), 'The alarm!', { words: true });
+    if (event.type === 'bill') hud.float(stage.above(event.unit), `−${event.amount} for the tractor`, { words: true });
+    if (event.type === 'whistle') hud.float(stage.above(event.unit), 'Second shift!', { words: true });
+    if (event.type === 'sluice') { story.hush(); hud.hint('All the light in the mill goes into the harness.'); }
+    if (['sluice', 'ease'].includes(event.type)) hud.engine(state);
     if (event.type === 'overtime') hud.float(stage.above(event.unit), 'Overtime!', { words: true });
     if (event.type === 'haul') hud.float(stage.above(event.unit), 'Heave!', { words: true });
-    if (['stake', 'beam', 'haul', 'break', 'roll'].includes(event.type)) hud.top(state);
+    if (['stake', 'beam', 'haul', 'break', 'roll', 'crack', 'job', 'alarm', 'bill', 'sluice'].includes(event.type)) hud.top(state);
     if (event.type === 'idle') hud.hint('Nobody was beside the wagon, so it stayed where it was.');
     if (event.type === 'dig') { if (event.found) sound.play('toll'); hud.float(stage.above(event.unit), event.by < 0 ? `Filled in. ${event.dug} dug` : `${event.dug} of 12 dug`, { words: true }); }
     if (event.type === 'halt') hud.float(stage.above(event.unit), 'The wagon stops', { words: true });
@@ -446,7 +471,7 @@ async function playBack(events) {
     listen(event);
     await stage.play(event, state);
     if (['rise', 'join'].includes(event.type)) for (const id of event.units ?? [event.unit]) hud.tag(find(state, id));
-    if (event.type === 'arrive') { document.body.toggleAttribute('data-watch', false); speak('arrive'); }
+    if (event.type === 'arrive') { document.body.toggleAttribute('data-watch', false); speak('arrive'); listen({ type: 'arrived' }); }
     if (event.type === 'turn' && event.side === 'fold') {
       if (event.round === 2 && !state.machine) speak('round2');
       if (state.machine?.fire === 1) speak('lastFire');
@@ -467,13 +492,15 @@ async function finish() {
   await stage.wait(words.lines && won ? 2600 : 1300);
   if (game !== now) return;
   story.hush();
-  const end = state, so = { over: 'won', goal: state.goal }; // So the light stays as the battle left it.
+  const end = state, so = { over: 'won', goal: state.goal, props: state.props }; // So the light stays as the battle left it.
   const extra = won && missionOf(mission)?.extraMet?.(result);
   if (won && words.after) {
-    await tell(mission, words.after, { cast: words.castAfter, so, last: words.epilogue || (extra && words.glimpse) ? 'Tap to go on' : 'Done' });
+    await tell(mission, words.after, { cast: words.castAfter, so, about: end, last: words.epilogue || (extra && words.glimpse) ? 'Tap to go on' : 'Done' });
     if (game !== now) return;
-    if (words.epilogue) await tellElsewhere(mission, words.epilogue, { last: extra && words.glimpse ? 'Tap to go on' : 'Done' });
-    if (game !== now) return;
+    for (const [i, scene] of [words.epilogue].flat().filter(Boolean).entries()) {
+      if (scene.walk) await walkOut(mission); else await tellElsewhere(mission, scene, { about: end, last: (extra && words.glimpse) || words.epilogue[i + 1] ? 'Tap to go on' : 'Done' });
+      if (game !== now) return;
+    }
     if (extra && words.glimpse) await tell(mission, [['The skull remembers', words.glimpse]], { cast: words.castAfter, so, small: 'You met the extra goal', last: 'Done' });
     if (game !== now) return;
     state = end;
@@ -501,8 +528,32 @@ async function decide(id, now = game) {
 /** Where people stand in a scene, in the order its cast is listed, unless the mission's words have a `stand` of their own. */
 const CAST_PLACES = [[3, 6], [2, 7], [4, 7], [3, 8]];
 
+/** What a scene that depends on the battle is told: its goal, the farm, and how many rounds the fire burned. `end` is the battle's last state. */
+const facts = (end) => ({ goal: end?.goal ?? {}, farm: end?.farm ?? {}, burned: end?.machine ? end.bell.fire - end.machine.fire + 1 : 0 });
+
+/** Quill goes to the gate. See ui/walk.js. */
+let walking = null;
+async function walkOut(id) {
+  const now = game, still = () => game === now;
+  busy = true;
+  state = { ...createBattle(id, WALK.cast), scene: true, place: WALK.place, terrain: Array(COLS * ROWS).fill('open'), props: [] };
+  stage.show(state);
+  stage.pose(state);
+  stage.stroll('quill');
+  stage.setView('walk', true);
+  sound.music(null);
+  walking = createWalk({ stage, sound, still, say: async (scene) => {
+    let skipped = false;
+    const finished = await story.scene(scene, { last: 'Tap to go on', onSkip: () => { skipped = true; } });
+    return finished && (skipped ? 'skipped' : 'done');
+  } });
+  await walking.play();
+  walking = null;
+}
+
 /** Plays a scene in the mission's own place, with whoever is in it looking at the player. */
-function tell(id, scene, { cast = wordsFor(id).cast, stand = wordsFor(id).stand ?? CAST_PLACES, so = {}, onLine = () => {}, ...options } = {}) {
+function tell(id, scene, { cast = wordsFor(id).cast, stand = wordsFor(id).stand ?? CAST_PLACES, so = {}, about = null, onLine = () => {}, ...options } = {}) {
+  if (typeof scene === 'function') scene = scene(facts(about));
   busy = true;
   hud.clear();
   if (!cast && state.mission !== id) { state = createBattle(id); stage.show(state); stage.mark([]); measure(); stage.setView('board', true); }
@@ -513,7 +564,7 @@ function tell(id, scene, { cast = wordsFor(id).cast, stand = wordsFor(id).stand 
     stage.mark([]);
     stage.setView('scene', true);
   }
-  return story.scene(scene, { ...options, onLine: (name, text) => { const kind = HEROES.get(name); if (cast?.includes(kind)) stage.speak(kind); onLine(text); } });
+  return story.scene(scene, { ...options, onLine: (name, text) => { const kind = PEOPLE.get(name); if (cast?.includes(kind)) stage.speak(kind); onLine(text); } });
 }
 
 /** Plays a prologue or an epilogue, in a place of its own. */
@@ -614,6 +665,7 @@ async function play(id, resume) {
 /** Stops the battle on screen. It was saved after the last order, so it can be carried on later. */
 function putDown() {
   game++;
+  walking?.stop();
   busy = true;
   story.stop();
   story.hush();
@@ -648,6 +700,7 @@ function toTitle() {
 function tap(x, y) {
   const talk = $('#speech').getBoundingClientRect();
   if (x > talk.left && x < talk.right && y > talk.top && y < talk.bottom) $('#speech').click(); // Read it, move on.
+  if (walking) return walking.tap(stage.pick(x, y, state).cell);
   if (busy) return;
   sure = false;
   const { cell, body } = stage.pick(x, y, state);
@@ -802,6 +855,10 @@ async function start() {
   toTitle();
   frame(0, 0);
   requestAnimationFrame(loop);
+  // For trying one part of the game: an address ending in a mission's id opens it, and #the-walk opens The Walk.
+  const asked = location.hash.slice(1);
+  if (asked === 'the-walk') { if (await fetchFor('the-bill', game)) { await tellElsewhere('the-bill', wordsFor('the-bill').epilogue[0], { last: 'Tap to go on' }); await walkOut('the-bill'); for (const scene of wordsFor('the-bill').epilogue.slice(2)) await tellElsewhere('the-bill', scene, { last: 'Tap to go on' }); toTitle(); } }
+  else if (missionOf(asked)?.built) play(asked);
 }
 
 start().catch((error) => {

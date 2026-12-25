@@ -5,8 +5,8 @@ import { spot } from '../../battle/hex.js';
 export const FLOOR = 0.16;
 export const pickFrom = (list, between) => list[Math.floor(between(0, list.length))];
 
-export function land(pile, color, y = -0.02) {
-  pile.add('mud', new PlaneGeometry(90, 90, 26, 26), color, { turn: [-Math.PI / 2, 0, 0], at: [0, y, -14] });
+export function land(pile, color, y = -0.02, surface = 'mud') {
+  pile.add(surface, new PlaneGeometry(90, 90, 26, 26), color, { turn: [-Math.PI / 2, 0, 0], at: [0, y, -14] });
 }
 
 /** Lays the board. `tones` colours each hex, and `lie` can treat a hex its own way by returning true. */
