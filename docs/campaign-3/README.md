@@ -1,6 +1,6 @@
 # Campaign 3: The New Masters
 
-Status: draft for Will's review. The story, maps and numbers are proposals until this is merged. It builds on the [game bible](../game-bible.md), which wins if the two disagree, and follows campaign 1 (`docs/campaign-1/`, pull request 4) and campaign 2 (`docs/campaign-2/`, pull request 5). [What depends on them](#what-depends-on-campaigns-1-and-2) is listed below.
+Status: draft for Will's review. The story, maps and numbers are proposals until this is merged. It builds on the [game bible](../game-bible.md), which wins if the two disagree, and follows [campaign 1](../campaign-1/README.md) and [campaign 2](../campaign-2/README.md). [What depends on them](#what-depends-on-campaigns-1-and-2) is listed below.
 
 **The campaign in one line:** the farm's light turns cold in the hands of a friend, and the animals have to win their home back without hurting anyone in it.
 
@@ -237,7 +237,7 @@ What this does and doesn't show:
 
 ## What depends on campaigns 1 and 2
 
-Neither script is approved yet. If Will changes one of these, this is what has to change here.
+Both scripts are merged. If one of these ideas changes later, this is what has to change here.
 
 | Idea | From | What it touches here | If it goes |
 |---|---|---|---|
