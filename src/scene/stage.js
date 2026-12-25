@@ -12,6 +12,7 @@ import { Actor } from './actors.js';
 import { createBlows, weigh } from './blows.js';
 import { createCamerawork } from './camerawork.js';
 import { createEffects } from './effects.js';
+import { createFilms } from './films/index.js';
 import { createFeats } from './feats.js';
 import { Plough } from './plough.js';
 import { createProps } from './props.js';
@@ -1161,21 +1162,34 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     if (cold) { lantern.chill(look.skull, false); cold = false; }
   }
 
+  /** Moves to a camera of the scene's own in `ms`, or at once. `steady` keeps one speed, for a slow push in. A later move takes over from this one. */
+  function lookThrough(spec, ms, steady = false) {
+    const mine = ++shots;
+    own = spec;
+    view = 'own';
+    zoom = 1; pan.x = pan.z = 0;
+    const from = { ...now };
+    Object.assign(goal, ownView());
+    if (!ms || calm.matches) { Object.assign(now, goal); return wait(1); }
+    return tween(ms, (t) => { if (mine !== shots || view !== 'own') return; const k = steady ? t : t * t * (3 - 2 * t); for (const key of Object.keys(goal)) now[key] = from[key] + (goal[key] - from[key]) * k; });
+  }
+
+  /** Filmed scenes. They can do more than an acted one: change the place under everyone's feet, open the sky, and take Boxer apart. */
+  const film = createFilms({
+    scene, kit, textures, actors, acting, effects, cam, jar, tween, wait, hear, look: lookThrough, calm: () => calm.matches, surge: surgeOnce, lamp: look.furnace, blaze: (k) => { look.blaze = k; },
+    get place() { return place; },
+    /** Builds a place before it is needed, so that nothing waits for it later. */
+    ready: (name) => look.getPlace(name),
+    move(state, name) { const next = { ...state, place: name }; place = look.setPlace(next); return place; },
+    /** Lets the light drift to where the place now wants it. */
+    mood: () => look.setMood({}),
+  });
+
   return {
-    show, pose, play, labels, cam, blows,
+    show, pose, play, labels, cam, blows, film,
     /** Whoever is talking gives a small hop. */
     speak: (id) => actors.get(id)?.bounce(0.14), mark, keep,
-    /** Moves to a camera of the scene's own in `ms`, or at once. `steady` keeps one speed, for a slow push in. A later move takes over from this one. */
-    look(spec, ms, steady = false) {
-      const mine = ++shots;
-      own = spec;
-      view = 'own';
-      zoom = 1; pan.x = pan.z = 0;
-      const from = { ...now };
-      Object.assign(goal, ownView());
-      if (!ms || calm.matches) { Object.assign(now, goal); return wait(1); }
-      return tween(ms, (t) => { if (mine !== shots || view !== 'own') return; const k = steady ? t : t * t * (3 - 2 * t); for (const key of Object.keys(goal)) now[key] = from[key] + (goal[key] - from[key]) * k; });
-    },
+    look: lookThrough,
     acting, jar,
     get calm() { return calm.matches; },
     /** Where a point in the scene is on the screen. */

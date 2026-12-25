@@ -4,6 +4,14 @@ const all = (ids, what) => Object.fromEntries(ids.map((id) => [id, what]));
 const FOUR = ['boxer', 'tallow', 'nettle', 'quill'];
 const cast = (...kinds) => kinds.map((kind, i) => [kind, 1 + (i % 5), 7 + Math.floor(i / 5)]);
 
+/** The farm as it was, before any of this. It is all film: see scene/films/dusk.js. */
+export const SIMPLE_FARM = {
+  place: 'home-dusk', bare: true, holds: null, last: null,
+  cast: cast(...FOUR, 'hand', 'hand', 'hand'),
+  stand: { boxer: [-1.2, -8, 0], tallow: [3.6, -0.2, 0.9], nettle: [2.7, 6.2, 0.4], quill: [4, 6.6, -0.6], hand1: [-1, -13, 0], hand2: [0, -13.8, 0], hand3: [1.3, -13, 0] },
+  beats: [{ film: 'dusk' }],
+};
+
 /** Old Major tells his last story, to a barn that will not let him. He is where the camera is. */
 export const LONG_BARN_INTRO = {
   place: 'barn-awake', bare: true, holds: null,
