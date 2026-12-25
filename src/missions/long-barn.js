@@ -60,7 +60,7 @@ export const LONG_BARN = {
       ['See it first.', 'Tap an enemy to see exactly what a hit will do. Tap again to do it.'],
       ['You can\'t lose here.', 'It is only a dream.'],
     ],
-    cast: [['boxer', 3, 6], ['tallow', 1, 7], ['nettle', 5, 7], ['quill', 4, 8]],
+    cast: ['boxer', 'tallow', 'nettle', 'quill'],
     before: [
       'The long barn, late. Rain on the roof. Every animal on the farm is here. Boxer stands at the back, so as not to block anyone\'s view. His right arm hangs useless.',
       ['Old Major', 'Come in where you can hear. I\'ve one story left and not much wind to tell it.'],

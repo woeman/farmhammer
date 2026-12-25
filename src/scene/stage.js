@@ -111,8 +111,9 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
   }
   function dropBarricade(cell) { scene.remove(barricades.get(cell)); barricades.delete(cell); }
 
-  /** Everyone looks at the player, for the title screen. */
+  /** Everyone looks at the player, for the title screen and for scenes. */
   function pose(state) {
+    signs.clear();
     for (const unit of active(state)) {
       const actor = actors.get(unit.id);
       actor.face(sideOf(unit) === 'fold' ? 0.17 + actor.root.position.x * -0.1 : 0.2);
@@ -595,6 +596,8 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
   }
 
   const titleFar = () => TITLE_FAR * Math.max(1, 0.6 / (box.width / box.height));
+  /** The title's camera, further off and looking lower, so that everyone in a scene stands above the words. */
+  const sceneView = () => ({ ...VIEWS.title, x: 0.75, z: spot(COLS * 7 + 3).z, distance: titleFar() * 1.15, oy: box.height * 0.2 });
 
   function resize(size, free) {
     box = size;
@@ -602,6 +605,9 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     frame();
     if (view === 'title') {
       goal.distance = titleFar();
+      Object.assign(now, goal);
+    } else if (view === 'scene') {
+      Object.assign(goal, sceneView());
       Object.assign(now, goal);
     } else { Object.assign(goal, VIEWS.board); Object.assign(now, goal); }
   }
@@ -612,7 +618,7 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     zoom = 1; pan.x = pan.z = 0;
     const from = { ...now };
     frame();
-    const to = name === 'title' ? { ...VIEWS.title, distance: titleFar() } : VIEWS.board;
+    const to = name === 'title' ? { ...VIEWS.title, distance: titleFar() } : name === 'scene' ? sceneView() : VIEWS.board;
     Object.assign(goal, to);
     if (atOnce) { Object.assign(now, to); return; }
     await tween(calm.matches ? 1 : 1500, (t) => {
@@ -690,7 +696,7 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     look.update(time, surge);
     for (const { ringPaint } of [looks.target, looks.power]) ringPaint.opacity = 0.75 + 0.25 * Math.sin(time * 5);
 
-    const sway = view === 'title' && !calm.matches ? Math.sin(time * 0.3) * 5 : 0;
+    const sway = view !== 'board' && !calm.matches ? Math.sin(time * 0.3) * 5 : 0;
     const spec = { ...now, turn: now.turn + sway, x: now.x + pan.x, z: now.z + pan.z, distance: now.distance * (view === 'board' ? zoom : 1) };
     if (shake > 0.01) { spec.x += Math.sin(time * 90) * 0.09 * shake; spec.z += Math.cos(time * 77) * 0.07 * shake; shake *= Math.exp(-dt / 70); }
     aim(spec);

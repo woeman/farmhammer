@@ -163,7 +163,7 @@ export function createHud() {
       $('#end-title').textContent = title;
       $('#end-text').textContent = text;
       const left = state.units.filter((u) => sideOf(u) === 'humans' && !sheet(u).hollow && u.out).length;
-      const facts = [['rounds', state.round], state.units.some((u) => sheet(u).hollow) ? null : ['humans driven off', left], state.machine ? ['Grit left in Boxer', driver(state).hp] : ['heroes standing', heroes]].filter(Boolean);
+      const facts = [[state.round === 1 ? 'round' : 'rounds', state.round], state.units.some((u) => sheet(u).hollow) ? null : ['humans driven off', left], state.machine ? ['Grit left in Boxer', driver(state).hp] : [heroes === 1 ? 'hero standing' : 'heroes standing', heroes]].filter(Boolean);
       $('#end-facts').replaceChildren(...facts.map(([label, value]) => el('div', {}, el('dt', {}, label), el('dd', {}, String(value)))));
     },
   };

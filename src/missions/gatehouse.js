@@ -59,8 +59,9 @@ export const GATEHOUSE = {
       ['Block the gap.', 'The only ways in are beside the wagon and over the two ledges.'],
       ['Clarion', 'joins in round 2. First Light takes 2 Nerve from every human within 3 hexes.'],
     ],
-    cast: [['boxer', 3, 6], ['tallow', 1, 7], ['pockets', 5, 7], ['quill', 4, 8]],
-    castAfter: [['boxer', 3, 6], ['tallow', 1, 7], ['nettle', 5, 7], ['clarion', 4, 8]],
+    cast: ['boxer', 'tallow', 'pockets', 'quill'],
+    stand: [[3, 6], [3, 8], [4, 8], [3, 7]], // Clear of the two stone posts.
+    castAfter: ['boxer', 'tallow', 'nettle', 'clarion'],
     before: [
       'Night. Boxer has pushed the wagon into the gap and is leaning on it. Lanterns are gathering on the road, many more than before.',
       ['Quill', 'Fourteen of them, by my count. He has hired from two villages.'],

@@ -130,7 +130,7 @@ function showHero(hero) {
 
 /* ---------- The Thunderplough's levers ---------- */
 
-const dreamButton = () => !state.dreamed && { text: 'Major\'s Dream', small: `${DREAM_COST} Light, once a battle`, off: !canDream(state), onClick: planDream };
+const dreamButton = () => MISSIONS[state.mission].light !== null && !state.dreamed && { text: 'Major\'s Dream', small: `${DREAM_COST} Light, once a battle`, off: !canDream(state), onClick: planDream };
 
 function leverRow() {
   return Object.fromEntries(Object.keys(LEVERS).map((id) => [id, { pulled: state.machine.pulled.includes(id), off: !canPull(state, id), onClick: () => startLever(id) }]));
@@ -433,12 +433,12 @@ async function finish() {
   await stage.wait(words.lines && won ? 2600 : 1300);
   if (game !== now) return;
   story.hush();
-  const end = state;
+  const end = state, so = { over: 'won', goal: state.goal }; // So the light stays as the battle left it.
   const extra = won && CAMPAIGN.missions.find((m) => m.id === mission)?.extraMet?.(result);
   if (won && words.after) {
-    await tell(mission, words.after, { cast: words.castAfter, last: extra && words.glimpse ? 'Tap to go on' : 'Done' });
+    await tell(mission, words.after, { cast: words.castAfter, so, last: extra && words.glimpse ? 'Tap to go on' : 'Done' });
     if (game !== now) return;
-    if (extra && words.glimpse) await tell(mission, [['The skull remembers', words.glimpse]], { cast: words.castAfter, small: 'You met the extra goal', last: 'Done' });
+    if (extra && words.glimpse) await tell(mission, [['The skull remembers', words.glimpse]], { cast: words.castAfter, so, small: 'You met the extra goal', last: 'Done' });
     if (game !== now) return;
     state = end;
   }
@@ -449,19 +449,22 @@ async function finish() {
   hud.screen('end');
 }
 
+/** Where people stand in a scene, in the order its cast is listed, unless the mission's words have a `stand` of their own. */
+const CAST_PLACES = [[3, 6], [2, 7], [4, 7], [3, 8]];
+
 /** Plays a scene in the mission's own place, with whoever is in it looking at the player. */
-function tell(id, scene, { cast = wordsFor(id).cast, ...options } = {}) {
+function tell(id, scene, { cast = wordsFor(id).cast, so = {}, ...options } = {}) {
   busy = true;
   hud.clear();
-  if (!cast && state.mission !== id) { state = createBattle(id); stage.show(state); stage.mark([]); stage.setView('board', true); }
+  if (!cast && state.mission !== id) { state = createBattle(id); stage.show(state); stage.mark([]); measure(); stage.setView('board', true); }
   if (cast) {
-    state = createBattle(id, cast);
+    state = { ...createBattle(id, cast.map((kind, i) => [kind, ...(wordsFor(id).stand ?? CAST_PLACES)[i]])), ...so };
     stage.show(state);
     stage.pose(state);
     stage.mark([]);
-    stage.setView('title', true);
+    stage.setView('scene', true);
   }
-  return story.scene(scene, { ...options, onLine: (name) => { const kind = HEROES.get(name); if (cast?.some(([who]) => who === kind)) stage.speak(kind); } });
+  return story.scene(scene, { ...options, onLine: (name) => { const kind = HEROES.get(name); if (cast?.includes(kind)) stage.speak(kind); } });
 }
 
 /** Starts a mission, or carries on `from` a saved battle. */

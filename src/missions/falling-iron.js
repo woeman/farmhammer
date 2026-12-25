@@ -92,7 +92,7 @@ export const FALLING_IRON = {
       ['Mind the Light.', 'It pays for signatures. You gain some each round, and 1 for each man who runs.'],
       ['Major\'s Dream', 'costs 5 Light, once a battle. Every ally recovers 3 Grit and every human loses 2 Nerve.'],
     ],
-    cast: [['boxer', 3, 6], ['tallow', 1, 7], ['nettle', 5, 7], ['quill', 4, 8]],
+    cast: ['boxer', 'tallow', 'nettle', 'quill'],
     before: [
       'Dusk in the top field. Boxer has dug the grave with one arm, and it is perfectly square. Nobody knows what to say.',
       ['Augusta Gilt', 'He was the oldest of us, and he never once told us what to do. I found it very annoying.'],

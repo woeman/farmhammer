@@ -3,7 +3,7 @@ import { active } from '../battle/units.js';
 
 export const TOOL_YARD_WORDS = {
   place: 'The Tool Yard', turn: 'The Deedholders', enemies: 'The Deedholders are moving.',
-  cast: [['boxer', 3, 6], ['tallow', 1, 7], ['nettle', 5, 7], ['quill', 4, 8]],
+  cast: ['boxer', 'tallow', 'nettle', 'quill'],
   before: [
     'Three nights later. The squad crouches behind the yard wall. Beyond it, lanterns, and the scrape of a man sharpening something that belongs to somebody else.',
     ['Quill', 'Forty-one tools. I have used all of them. I have never been allowed to put one down.'],

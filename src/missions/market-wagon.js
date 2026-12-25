@@ -76,8 +76,8 @@ export const MARKET_WAGON = {
       ['Don\'t let it leave.', 'The wagon rolls 1 hex each round, and it is lost when it reaches the bottom of the lane.'],
       ['Stand together.', 'Each other animal next to your target adds 1 damage, up to 2.'],
     ],
-    cast: [['boxer', 3, 6], ['tallow', 1, 7], ['nettle', 5, 7], ['quill', 4, 8]],
-    castAfter: [['boxer', 3, 6], ['tallow', 1, 7], ['nettle', 5, 7], ['pockets', 4, 8]],
+    cast: ['boxer', 'tallow', 'nettle', 'quill'],
+    castAfter: ['boxer', 'tallow', 'nettle', 'pockets'],
     before: [
       'Behind the hedge, at sunrise. Boxer has run all night, and the others have run to keep up with him.',
       ['Tallow', 'Seven of ours in that wagon. The hens from the end stall. Both calves. Old Bramble.'],

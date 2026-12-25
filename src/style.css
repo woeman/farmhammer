@@ -125,6 +125,7 @@ progress { width: min(260px, 70vw); height: 8px; accent-color: var(--lime); }
 @media (min-aspect-ratio: 6/5) and (max-height: 480px) {
   #panel { top: calc(var(--t) + 48px); width: calc(290px + var(--r)); }
   #buttons button { min-height: 46px; }
+  #buttons:has(button:nth-child(4)) button { flex-basis: 40%; }
   #title, #end { padding-top: 10px; padding-bottom: 14px; }
   .words p { max-width: none; font-size: 17px; }
 }

@@ -1,5 +1,5 @@
 // Shapes that several places are built from. Each adds to a Pile, so a place still draws in a few calls.
-import { BoxGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, PlaneGeometry, TorusGeometry } from '../../../vendor/three.js';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, OctahedronGeometry, PlaneGeometry, TorusGeometry } from '../../../vendor/three.js';
 import { spot } from '../../battle/hex.js';
 
 export const FLOOR = 0.16;
@@ -46,7 +46,14 @@ export function hedge(pile, between, x0, z0, x1, z1, { high = 1.25, thick = 0.62
   const far = Math.hypot(x1 - x0, z1 - z0), steps = Math.max(1, Math.round(far / 0.62));
   for (let i = 0; i <= steps; i++) {
     const t = i / steps, h = high * between(0.8, 1.1);
-    pile.add('mud', new IcosahedronGeometry(1, 1), pickFrom(['#36422a', '#2d3825', '#434a2b'], between), { at: [x0 + (x1 - x0) * t + between(-0.1, 0.1), h * 0.5, z0 + (z1 - z0) * t + between(-0.1, 0.1)], turn: [between(0, 3), between(0, 3), 0], scale: [thick, h * 0.62, thick] });
+    const x = x0 + (x1 - x0) * t + between(-0.1, 0.1), z = z0 + (z1 - z0) * t + between(-0.1, 0.1);
+    pile.add('mud', new IcosahedronGeometry(1, 0), '#2a3520', { at: [x, h * 0.45, z], turn: [between(0, 3), between(0, 3), 0], scale: [thick * 0.8, h * 0.52, thick * 0.8] });
+    // Leaves: small clumps over the top and sides, paler where the sky would reach them.
+    for (let n = 0; n < 13; n++) {
+      const a = between(0, 6.3), up = between(0.05, 1), out = thick * Math.sqrt(1 - up * up * 0.75);
+      const tone = pickFrom(up > 0.6 ? ['#7b9150', '#8b9c56', '#6d8649'] : ['#4c6336', '#57703d', '#435a32'], between);
+      pile.add('hay', new OctahedronGeometry(between(0.17, 0.3), 0), tone, { at: [x + Math.cos(a) * out, h * (0.12 + up * 0.88), z + Math.sin(a) * out], turn: [a, up * 5, n], scale: [1.25, 0.75, 1] });
+    }
     if (between(0, 1) < 0.4) pile.add('wood', new CylinderGeometry(0.02, 0.035, h * 0.8, 4), '#4a3a2a', { at: [x0 + (x1 - x0) * t, h * 0.95, z0 + (z1 - z0) * t], turn: [between(-0.6, 0.6), 0, between(-0.6, 0.6)] });
   }
 }

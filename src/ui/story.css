@@ -27,6 +27,8 @@ body:not([data-screen=battle]) #speech { display: none; }
 /* ---------- The goal, under the top bar ---------- */
 #goal { grid-column: 1 / -1; padding: 0 0 2px; font-size: 16px; color: var(--amber); }
 #goal:empty { display: none; }
+#light[hidden] { display: none; }
+#open-menu { grid-column: 3; }
 #goal .late { color: var(--alarm); }
 
 /* ---------- Choosing a squad ---------- */
@@ -49,5 +51,5 @@ body:not([data-screen=battle]) #speech { display: none; }
 .sign.warn b { background: #dfe6ffe6; color: #1d2440; }
 
 @media (min-aspect-ratio: 6/5) { #speech { left: calc((100vw - 330px) / 2); } }
-@media (min-aspect-ratio: 6/5) and (max-height: 480px) { #story .page { min-height: 0; } #speech { top: calc(var(--t) + 50px); } #pick > div { max-height: 100dvh; overflow: auto; } #pick-list { grid-template-columns: 1fr 1fr; } }
+@media (min-aspect-ratio: 6/5) and (max-height: 480px) { #story .page { min-height: 0; } #speech { top: calc(var(--t) + 72px); } #pick > div { max-height: 100dvh; overflow: auto; } #pick-list { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { #speech { animation: none; } }

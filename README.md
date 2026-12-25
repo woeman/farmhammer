@@ -37,7 +37,15 @@ The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill agains
 - Tallow can use Warm Light on herself. Two barricades can stand at once.
 - The edge of the board counts as something that blocks Nettle's push.
 
-`node tools/autoplay.js` plays the battle many times and prints how often the squad wins.
+`node tools/autoplay.js [battles] [mission] [heroes,with,commas]` plays a mission many times and prints how often the squad wins.
+
+## The missions
+
+Six of campaign 1's eight missions can be played: The Long Barn, Falling Iron, The Tool Yard, Market Wagon, The Gatehouse and The Bell. The first five each have one file in `src/missions/`: the map, who arrives and when, what makes the battle different, and every word of its story. The Tool Yard's file holds only its story, because its map is `src/battle/toolyard.js`.
+
+- **To change the words,** edit `words` in the mission's file. In a scene, a plain string is what we see and a pair is `[who speaks, what they say]`. `lines` are said during the battle, each once, the first time its `on` is true. A line marked `teaches` passes to another hero when its speaker isn't there.
+- **To change the map or the men,** edit the drawing at the top, `start` and `waves`. `src/battle/plan.js` explains the letters.
+- **To add a mission,** write its file, list it in `src/battle/missions.js`, add its scenery to `SCENERY` in `src/render/lit.js`, set `built: true` in `src/campaign/missions.js`, and add the new files to `sw.js`. The rules a mission can bend are listed at the top of `src/battle/missions.js`.
 
 ## Layout
 
@@ -45,10 +53,11 @@ The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill agains
 | --- | --- |
 | `index.html`, `src/main.js` | The app: screens, taps and turn order |
 | `src/campaign/` | The mission list, and what has been won |
+| `src/missions/` | One file for each of the first five missions: map, waves, special rules and story |
 | `src/battle/` | The rules, the map, the units and the human side's choices. No drawing, so it runs in tests |
-| `src/scene/` | The 3D yard, the figures and their movement |
+| `src/scene/` | The 3D places, the figures and their movement |
 | `src/render/` | Materials, light and the finished picture |
-| `src/ui/` | The campaign map, scenes, health tags, order card and sound |
+| `src/ui/` | The campaign map, scenes, squad choice, health tags, order card and sound |
 | `assets/` | Icons, fonts, 3D models, music and sound effects |
 | `vendor/` | three.js, bundled and checked in |
 | `tools/` | Scripts that prepare models, sculpt stand-ins, make the music and sounds, and check balance; not needed to play |
@@ -57,7 +66,7 @@ The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill agains
 
 ## Art
 
-The look is realistic 3D at night. Boxer, the shed, the skull and the war machine (`engine.glb`, not in this battle) were generated with Meshy from our own written designs. Everyone else is a stand-in sculpted by `tools/sculpt-figures.js` until they get a detailed model. The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
+The look is realistic 3D at night. Boxer, the shed, the skull and the war machine (`engine.glb`) were generated with Meshy from our own written designs. Everyone else is a stand-in sculpted by `tools/sculpt-figures.js` until they get a detailed model. The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
 
 ## Music and sound
 
