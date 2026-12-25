@@ -11,6 +11,7 @@ import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { dedup, prune, quantize } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
+import { squeeze } from './squeeze-models.mjs';
 import { Color, CylinderGeometry, Quaternion, SphereGeometry, Vector3 } from '../vendor/three.js';
 
 const IN = 'assets/models/community', OURS = 'assets/models/standins', OUT = 'assets/models/cast';
@@ -330,6 +331,7 @@ async function build(name) {
   await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ pattern: /^(NORMAL|TEXCOORD|COLOR|WEIGHTS)/, quantizeNormal: 8, quantizeTexcoord: 12, quantizeColor: 8, quantizeWeight: 8 }));
   const file = `${OUT}/${name}.glb`;
   await io.write(file, doc);
+  await squeeze(file);
   const count = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((s, p) => s + p.getIndices().getCount() / 3, 0);
   console.log(`${name}: ${count} triangles, ${Math.round((await stat(file)).size / 1024)} KB`);
 }
@@ -362,6 +364,7 @@ async function buildSet(name) {
   }
   await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ pattern: /^(NORMAL|TEXCOORD)/, quantizeNormal: 8, quantizeTexcoord: 12 }));
   await io.write(`assets/models/${name}.glb`, doc);
+  await squeeze(`assets/models/${name}.glb`);
   console.log(`${name}: ${Math.round((await stat(`assets/models/${name}.glb`)).size / 1024)} KB`);
 }
 

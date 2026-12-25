@@ -157,10 +157,25 @@ A throwaway simulation played each battle with every squad the player could pick
 
 Mission 7 now has a real build, in pull request 11, so its row is gone from this table. That build's own test players win it 95% of the time when careful and 73% when average, over 40 battles each. Its numbers are waiting for Will's approval.
 
-What this does and doesn't show:
+### The missions that can be played
+
+Missions 2 to 5 were retuned after they were built, so that each is a little harder than the last. These are wins in 100 simulated battles with the suggested squad, from `node tools/autoplay.js 100 <mission>`. The last column is the average of the four players.
+
+| Mission | Careful | Average | Attacks only | Careless | All four, before | All four, now |
+|---|---|---|---|---|---|---|
+| 1 The Long Barn (can't be lost) | 100% | 100% | 100% | 100% | 100% | 100% |
+| 2 Falling Iron | 99% | 98% | 96% | 95% | 99% | 97% |
+| 3 The Tool Yard | 99% | 90% | 59% | 77% | 75% | 81% |
+| 4 Market Wagon | 95% | 80% | 59% | 74% | 100% | 77% |
+| 5 The Gatehouse | 97% | 92% | 19% | 79% | 90% | 72% |
+| 7 The Bell | 95% | 66% | 40% | 57% | 65% | 65% |
+
+The Gatehouse leans on signatures: a player who uses them wins it more often than Market Wagon, and one who never does usually loses. Real players should settle whether that is right.
+
+What the first simulation does and doesn't show:
 
 - **Every mission here can be won**, and the last one is the hardest, as it should be.
-- **Missions 4, 5 and 6 are probably too easy.** The computer never forgets the goal, and a person does. Settle this by playing, and add a Hired Hand to a wave if they feel flat.
+- **Mission 6 is probably too easy.** The computer never forgets the goal, and a person does. Settle this by playing, and add a Hired Hand to a wave if they feel flat.
 - **The squad matters a lot in mission 8.** With Marrow most squads win nearly every time, because she outranges everyone. The careful player won only 1 battle in 10 with Tallow, Quill, Pockets and Clarion.
 - It leaves out Quill's *Barricade*, the grafts, and the extra goals. Mission 1 was not simulated, because it can't be lost.
 

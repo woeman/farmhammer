@@ -25,8 +25,8 @@ export const FALLING_IRON = {
   terrain,
   start: [['boxer', 3, 8], ['tallow', 2, 8], ['hand', 1, 1], ['hand', 5, 1]],
   waves: [
-    { round: 2, units: [['hand', 4, 0]] },
-    { round: 4, units: [['hand', 2, 0], ['fowler', 4, 0]] },
+    { round: 2, units: [['hand', 2, 0], ['hand', 4, 0]] },
+    { round: 4, units: [['hand', 2, 0], ['hand', 3, 0], ['fowler', 4, 0]] },
   ],
   // A graft is 'coming', then 'down' on its hex, then 'held' by a man until he runs, or 'ours' for good.
   goal: { found: 0, lifted: false, grafts: LANDS.map(({ round, at }) => ({ round, cell: cellAt(...at), is: round === 1 ? 'down' : 'coming', by: null })) },
