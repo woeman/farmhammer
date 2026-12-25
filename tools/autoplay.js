@@ -68,30 +68,37 @@ function pulls(state) {
   return out;
 }
 
-export function playBattle(seed, { care = 0.3, slip = 3, signatures = true, mission = 'tool-yard' } = {}) {
+/** The animals' next orders: a list of actions for one hero or one lever, or the end of the turn. */
+export function decide(state, random, { care = 0.3, slip = 3, signatures = true } = {}) {
+  if (signatures && canDream(state)) return [{ type: 'dream' }];
+  const ready = active(state, 'fold').filter((u) => !u.acted);
+  // A lever is a choice, not a duty: with nobody left to act, only pull one that helps.
+  let best = ready.length ? null : { actions: [{ type: 'end' }], score: worth(state, care) };
+  for (const option of [...pulls(state), ...ready.flatMap((unit) => options(state, unit, signatures))]) {
+    const score = worth(option.state, care) + random() * slip;
+    if (!best || score > best.score) best = { ...option, score };
+  }
+  return best.actions;
+}
+
+export function playBattle(seed, { mission = 'tool-yard', ...player } = {}) {
   const random = seeded(seed);
   let state = createBattle(mission);
-  const tally = { heroesDown: 0, signatures: {}, levers: {} };
+  const tally = { signatures: {}, levers: {} };
   while (!state.over && state.round < 40) {
-    if (state.turn === 'humans') { ({ state } = act(state, nextHumanAction(state, random))); continue; }
-    if (signatures && canDream(state)) { ({ state } = act(state, { type: 'dream' })); tally.dream = state.round; continue; }
-    const ready = active(state, 'fold').filter((u) => !u.acted);
-    const levers = pulls(state);
-    let best = null;
-    for (const option of levers) {
-      const score = worth(option.state, care) + random() * slip;
-      if (score > (best?.score ?? (ready.length ? -Infinity : worth(state, care)))) best = { ...option, score };
+    const actions = state.turn === 'humans' ? [nextHumanAction(state, random)] : decide(state, random, player);
+    for (const a of actions) {
+      if (a.type === 'dream') tally.dream = state.round;
+      if (a.type === 'signature') tally.signatures[a.unit] = (tally.signatures[a.unit] ?? 0) + 1;
+      if (a.type === 'lever') tally.levers[a.lever] = (tally.levers[a.lever] ?? 0) + 1;
+      if (a.type === 'cut') tally.levers.cut = (tally.levers.cut ?? 0) + 1;
+      ({ state } = act(state, a));
     }
-    if (!ready.length && !best) { globalThis.step?.(null, state); ({ state } = act(state, { type: 'end' })); continue; }
-    for (const unit of ready) for (const option of options(state, unit, signatures)) {
-      const score = worth(option.state, care) + random() * slip;
-      if (!best || score > best.score) best = { ...option, score };
-    }
-    for (const a of best.actions) if (a.type === 'lever') tally.levers[a.lever] = (tally.levers[a.lever] ?? 0) + 1; else if (a.type === 'signature') tally.signatures[a.unit] = (tally.signatures[a.unit] ?? 0) + 1;
-    state = best.state; globalThis.step?.(best, state);
   }
-  if (globalThis.trace) globalThis.trace(state);
-  return { ...tally, result: state.over ?? 'stuck', rounds: state.round, why: state.why, left: active(state, 'humans').length, grit: driver(state)?.hp ?? null, heroesDown: state.units.filter((u) => sheet(u).side === 'fold' && u.out && !u.aboard).length };
+  return {
+    ...tally, result: state.over ?? 'stuck', why: state.why, rounds: state.round, grit: driver(state)?.hp ?? null,
+    left: active(state, 'humans').length, heroesDown: state.units.filter((u) => sheet(u).side === 'fold' && u.out && !u.aboard).length,
+  };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

@@ -15,6 +15,8 @@ test('every file saved for offline play exists', () => {
 test('every script, and every model the game loads, is saved for offline play', () => {
   const scripts = readdirSync(new URL('src', root), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => `src/${f}`);
   const models = [...read('src/scene/models.js').match(/NAMES = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => `assets/models/${m[1]}.glb`);
+  models.push(...[...read('src/scene/models.js').match(/EXTRA = \{(.*)\}/)[1].matchAll(/\[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((n) => `assets/models/${n[1]}.glb`)));
+  assert.ok(models.includes('assets/models/engine.glb'));
   for (const file of [...scripts, ...models]) assert.ok(shell.includes(file), file);
 });
 

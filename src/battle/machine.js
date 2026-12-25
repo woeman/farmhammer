@@ -81,8 +81,8 @@ export const batterDamage = (state, unit) => {
   return state.machine.standing ? Math.ceil(full / 2) : full;
 };
 
-/** Whether the bell should ring now that a round is over. */
-export const bellDue = (state) => Boolean(state.bell) && !state.machine && (state.round >= state.bell.round || state.units.some((u) => u.out && !isHuman(u)));
+/** Whether the bell should ring now that a round is over: at its hour, or sooner once a hero is down. */
+export const bellDue = (state) => Boolean(state.bell) && !state.machine && (state.round >= state.bell.round || (state.round >= state.bell.earliest && state.units.some((u) => u.out && !isHuman(u))));
 
 /* ---------- Changing the battle. `tell` is what the rules lend: { say, hurt, heal, end } ---------- */
 
