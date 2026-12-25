@@ -136,10 +136,11 @@ The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
 
 ### The gothic look
 
-Iron, brass and light from inside, for whatever is built, worn or pressed. The title screen and Boxer have it so far.
+Iron, brass and light from inside, for whatever is built, worn or pressed. The title screen and the heroes have it so far.
 
 - `src/scene/forge.js` has the shapes: `lancet` arches, `spire`, `pipe`, `chain`, `banner`, `lightWindow`, `share` (a ploughshare) and `furrowArch`, the Fold's emblem. A `Forge` joins them into one mesh, so a richly made thing costs one draw.
-- `src/scene/regalia.js` is what the heroes wear: Boxer's harness and hammer, about 6,700 triangles together. He takes the harness off to sit or lie down.
+- Heroes go from a plain animal to a machine in stages: Boxer 0 to 5 (`src/scene/regalia.js`), the others 0 to 4 (`src/scene/augments.js`), where 1 to 3 follow the grafts they win. Each part has a stage, a name and a bone, and may have a `joint` it turns about.
+- `src/scene/wardrobe.js` joins whatever is worn into one mesh on the hero's bones, so it costs one draw. Across the field it is a simpler shape, and every rivet shows when the camera is close. `actor.wear(stage)`, `actor.pieces`, `actor.kindle(k)` and `actor.joints` are for scenes and moves.
 - `src/scene/places/title.js` is the cathedral behind the title.
 - `src/ui/gothic.css` has the colours and the plates that buttons are made of.
 - `tools/make-lettering.py` forges the title's lettering from the game's own font.
