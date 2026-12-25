@@ -1,7 +1,7 @@
 // Runs the battle: turns taps into orders, plays back what the rules say, and saves after every order.
 import { nextHumanAction } from './battle/ai.js';
 import { cellAt } from './battle/hex.js';
-import { DREAM_COST, SAVE_VERSION, act, active, approach, canAttack, canDream, createBattle, find, movesFor, sheet, sideOf, signatureCells, threat, unitAt } from './battle/rules.js';
+import { DREAM_COST, SAVE_VERSION, act, active, approach, canAttack, canDream, createBattle, danger, find, movesFor, sheet, sideOf, signatureCells, threat, unitAt } from './battle/rules.js';
 import { loadModels } from './scene/models.js';
 import { createStage } from './scene/stage.js';
 import { makeTextures } from './scene/textures.js';
@@ -61,15 +61,25 @@ function showIdle() {
   const left = active(state, 'fold').filter((u) => !u.acted);
   hud.hint(!left.length ? 'Everyone has acted. End the turn when you are ready.'
     : state.lantern.cell !== null ? 'The lantern is down. Walk someone onto its hex, or the squad earns no Light.'
-      : state.round === 1 && left.length === 4 ? 'Tap a hero to give orders. Hold a finger on anyone to see what they can do.'
+      : state.round === 1 && left.length === 4 ? 'Make every human run. Tap a hero to give orders, or hold a finger on anyone to see what they can do.'
         : 'Tap a hero to give orders.');
   const dream = !state.dreamed && { text: 'Major\'s Dream', small: `${DREAM_COST} Light, once a battle`, off: !canDream(state), onClick: planDream };
   hud.buttons([undoButton(), dream, endTurn()]);
 }
 
+/** Says who could hit a hero where they stand, or nothing when they are safe. */
+function riskText(at, hero) {
+  const { count, down } = danger(at, hero, [hero.cell]).get(hero.cell);
+  const name = sheet(hero).name, humans = `${count} ${count === 1 ? 'human' : 'humans'}`;
+  if (!count) return '';
+  return down ? `${name} could go down here: ${humans} in reach.` : `${humans} could hit ${name} here next turn.`;
+}
+
 function showHero(hero) {
   const moves = movesFor(state, hero), marks = [[hero.cell, 'select']];
+  const risks = danger(state, hero, [hero.cell, ...moves.keys()]);
   for (const cell of moves.keys()) if (cell !== hero.cell) marks.push([cell, 'move']);
+  for (const [cell, { count, down }] of risks) if (count) marks.push([cell, down ? 'peril' : 'risk']);
   let near = 0, reach = 0;
   if (!hero.acted) for (const foe of active(state, 'humans')) {
     if (canAttack(state, hero, foe)) { marks.push([foe.cell, 'target']); near++; } else if (approach(state, hero, foe) !== null) { marks.push([foe.cell, 'reach']); reach++; }
@@ -77,8 +87,9 @@ function showHero(hero) {
   stage.mark(marks);
   const todo = hero.acted ? 'Finished for this round.'
     : near + reach ? `Tap a red human to see the hit.${reach && !near ? ` ${sheet(hero).name} will walk up first.` : ''}`
-      : hero.moved ? 'No one in reach from here.' : 'Tap an amber hex to move.';
-  hud.unit(hero, state.round === 1 || hero.acted ? todo : '');
+      : hero.moved ? 'No one in reach from here.' : 'Tap an amber hex to move. Red triangle: humans could hit you there.';
+  const here = hero.moved || hero.acted ? riskText(state, hero) : '';
+  hud.unit(hero, here || (state.round === 1 || hero.acted ? todo : ''));
   const { signature } = sheet(hero);
   const cells = signatureCells(state, hero);
   hud.buttons([
@@ -94,7 +105,8 @@ function startSignature(hero, cells) {
   const { signature } = sheet(hero);
   sound.play('tap');
   if (!cells.length) {
-    hud.unit(hero, hero.acted ? `${sheet(hero).name} has already acted.` : state.light < signature.cost ? `${signature.name} needs ${signature.cost} Light. ${signature.text}` : `${WHY[signature.id]} ${signature.text}`);
+    const why = hero.acted ? `${sheet(hero).name} has already acted.` : state.light < signature.cost ? `It needs ${signature.cost} Light. You have ${state.light}.` : WHY[signature.id];
+    hud.forecast(`${signature.name}.`, '', why, signature.text);
     return;
   }
   if (signature.pick === 'self') return forecast([{ type: 'signature', unit: hero.id, cell: hero.cell }], hero);
@@ -145,7 +157,7 @@ function forecast(actions, hero) {
     const target = find(state, strike.target), left = find(after, strike.target);
     marks.push([target.cell, 'target']);
     const sums = strike.parts.map(([label, value], i) => `${label} ${i ? (value > 0 ? '+' : '−') : ''}${Math.abs(value)}`).join(', ');
-    hud.forecast(`${name} hits for ${strike.amount}.`, left.out ? `${sheet(target).name} runs!` : `${sheet(target).name} keeps ${left.hp} ${healthWord(target)}.`, sums, spread && `${spread}.`);
+    hud.forecast(`${name} hits for ${strike.amount}.`, left.out ? `${sheet(target).name} runs!` : `${sheet(target).name} keeps ${left.hp} ${healthWord(target)}.`, sums, spread && `${spread}.`, !after.over && riskText(after, find(after, hero.id)));
     hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: last.type === 'signature' ? sheet(hero).signature.name : 'Hit', small: 'or tap the target again', main: true, onClick: confirm }]);
   } else if (last.type === 'dream') {
     hud.forecast('Major\'s Dream.', running.length ? `${running.length} will run.` : '', 'Every ally recovers 3 Grit and every human loses 2 Nerve. Once a battle.');

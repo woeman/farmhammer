@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { cellAt, distance } from '../src/battle/hex.js';
 import { TERRAIN } from '../src/battle/toolyard.js';
-import { act, active, approach, canAttack, canDream, charge, createBattle, damage, find, movesFor, sight, signatureCells, terrainAt } from '../src/battle/rules.js';
+import { act, active, approach, canAttack, canDream, charge, createBattle, damage, danger, find, movesFor, sight, signatureCells, terrainAt } from '../src/battle/rules.js';
 import { nextHumanAction } from '../src/battle/ai.js';
 import { playBattle } from '../tools/autoplay.js';
 
@@ -174,4 +174,14 @@ test('30 whole battles end, and neither side always loses', () => {
   assert.ok(played.every((p) => p.result !== 'stuck'));
   const won = played.filter((p) => p.result === 'won').length;
   assert.ok(won >= 15 && won < 30, `won ${won} of 30`);
+});
+
+test('danger counts the humans who could hit a hero, and says when it is enough to bring them down', () => {
+  const state = createBattle([['nettle', 3, 7], ['hand', 2, 5], ['hand', 3, 5], ['hand', 4, 5], ['gateman', 3, 0]]);
+  const hero = find(state, 'nettle'), far = cellAt(3, 8);
+  const here = danger(state, hero, [hero.cell]).get(hero.cell);
+  assert.deepEqual(here, { count: 3, down: true });
+  assert.equal(danger(state, { ...hero, braced: true }, [hero.cell]).get(hero.cell).down, false);
+  const alone = createBattle([['nettle', 3, 8], ['gateman', 3, 0]]);
+  assert.deepEqual(danger(alone, find(alone, 'nettle'), [far]).get(far), { count: 0, down: false });
 });
