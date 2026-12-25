@@ -35,14 +35,30 @@ Each takes one act from a hero next to it, in any order.
 
 ## Scene 1: before the battle
 
-*A ditch, with a view of the camp. Hasp, the ferret, is already in it. Nobody saw him arrive.*
+An acted scene, in `src/missions/intros-2.js`. All of it is whispered, except by Nettle.
 
-- **Hasp:** Good evening. Miss Gilt thought you might like some company. In case of doors.
-- **Pockets:** I've never needed help with a door in my life.
-- **Hasp:** No, sir. I expect that's why she thought of it.
-- **Tallow:** Four things, then out. Nobody plays the hero.
-- **Nettle:** What if there's a really good opportunity to play the hero?
-- **Tallow:** Nettle.
+*A ditch by the Company's camp. Nobody makes a sound.*
+
+- **Pockets:** *(whispering)* Two locks, four lamps, and a tea urn. Lovely. Just the three of us, then.
+- **Hasp:** *(whispering)* Good evening.
+- **Nettle:** *(shouting)* How does he DO that?
+- **Tallow:** *(whispering)* That was a shout, love.
+- **Nettle:** *(shouting)* That was my whisper!
+- **Hasp:** *(whispering)* Miss Gilt thought you might like some company. In case of doors.
+- **Pockets:** *(whispering)* I have never needed help with a door in my life.
+- **Hasp:** *(whispering)* No, sir. I expect that's why she thought of it.
+- **Pockets:** *(whispering)* What does that mean?
+- **Tallow:** *(whispering)* Eyes front. Powder, boiler, plans, tea. Four things, then out. Nobody plays the hero.
+- **Nettle:** *(whispering)* What if there's a really good opportunity to play the hero?
+- **Tallow:** *(whispering)* Nettle.
+- **Nettle:** *(whispering)* I'm only asking what the size of it would have to be.
+- **Tallow:** *(quietly)* Boxer's lying on his side in that barn. He can't lift his head.
+- **Tallow:** *(quietly)* So we'll do it the small way. Tonight, small is what he needs.
+- **Nettle:** *(whispering)* I can do small.
+- **Hasp:** *(whispering)* Mind the lamps. Walk through one if you must. Never stop in one.
+- **Pockets:** *(whispering)* I was about to say that.
+- **Nettle:** *(whispering)* Can we steal the urn?
+- **Pockets:** *(whispering)* Nettle, my old love, we can do something much worse to it.
 
 ## In the battle
 

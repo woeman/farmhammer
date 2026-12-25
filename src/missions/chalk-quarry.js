@@ -2,6 +2,7 @@
 // Blasters set charges beside the cut stone. Pull the fuses, and keep at least one stack standing.
 import { readPlan } from '../battle/plan.js';
 import { active } from '../battle/units.js';
+import { QUARRY_INTRO } from './intros-2.js';
 
 const terrain = readPlan(`
   # # . . . # #
@@ -55,15 +56,7 @@ export const CHALK_QUARRY = {
       ['The Clerk', 'gives 1 Nerve back to every human within 2 hexes, each enemy turn. Get him first.'],
     ],
     cast: ['boxer', 'tallow', 'quill', 'nettle'],
-    before: [
-      'The quarry floor. The whole farm has been cutting stone in turns, and the stacks are perfectly square. Boxer has been standing guard since Sunday.',
-      ['Quill', 'Have you been up there all night? Again?'],
-      ['Boxer', 'They sleep better if somebody\'s standing up.'],
-      ['Tallow', 'That\'s four nights. I counted.'],
-      ['Boxer', 'Is the stone straight?'],
-      ['Quill', 'To within half a millimetre. Boxer, go to bed.'],
-      ['Blaster', 'MORNING ALL! QUARRY\'S SHUTTING! MIND YOUR HEADS!'],
-    ],
+    before: QUARRY_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Blaster', 'Nobody panic! It\'s only controlled! It\'s nearly always controlled!'] },
       { on: (e) => e.type === 'lay', say: ['Quill', 'That\'s a six-second fuse. Somebody pull it out!'], teaches: true },

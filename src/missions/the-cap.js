@@ -4,6 +4,7 @@ import { distance } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { standing } from '../battle/company.js';
 import { active, find } from '../battle/units.js';
+import { CAP_INTRO } from './intros-2.js';
 
 const terrain = readPlan(`
   . . . . . . .
@@ -74,17 +75,7 @@ export const THE_CAP = {
     ],
     cast: ['boxer', 'quill', 'tallow', 'hasp'],
     castAfter: ['boxer', 'quill', 'tallow', 'gilt', 'marrow', 'nettle'],
-    before: [
-      'The cap creaks overhead. Boxer has the rope round his shoulders and his hooves dug in. He looks almost happy.',
-      ['Quill', 'Ten good pulls, and it\'s on. Is it too heavy?'],
-      ['Boxer', 'No. It\'s nice. I know what it\'s for.'],
-      ['Quill', 'You know what everything\'s for. It\'s the best thing about you.'],
-      ['Tallow', 'Lanterns on the slope! They\'ve come up in the DARK, the weasels!'],
-      ['Hasp', 'Ferrets, madam. Weasels are a different family.'],
-      'He has been standing there for some time. Nobody saw him come.',
-      ['Quill', 'Boxer, let it down, we\'ll have to...'],
-      ['Boxer', 'If I let it down, it\'ll break. You go. I\'ll be here.'],
-    ],
+    before: CAP_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Navvy', 'Evening! Don\'t get up!'] },
       { on: (e) => e.type === 'haul', say: ['Boxer', 'That\'s one.'] },
