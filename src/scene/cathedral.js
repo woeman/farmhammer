@@ -148,5 +148,5 @@ export function ploughShape(near = true) {
     const shape = f.shape(), uv = shape.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.45, uv.getY(i) * 0.45); // It is bigger than anybody, so its plates are too.
     return shape;
-  })() : pared(ploughShape(true), 0.09);
+  })() : pared(ploughShape(true), 0.12);
 }

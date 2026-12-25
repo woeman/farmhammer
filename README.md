@@ -136,13 +136,15 @@ The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
 
 ### The gothic look
 
-Iron, brass and light from inside, for whatever is built, worn or pressed. The title screen and the heroes have it so far.
+Iron, brass and light from inside, for whatever is built, worn or pressed. The farm's burns amber and grew on its heroes. The other side was issued with theirs, and it burns cold blue.
 
 - `src/scene/forge.js` has the shapes: `lancet` arches, `spire`, `pipe`, `chain`, `banner`, `lightWindow`, `share` (a ploughshare) and `furrowArch`, the Fold's emblem. A `Forge` joins them into one mesh, so a richly made thing costs one draw.
 - Heroes go from a plain animal to a machine in stages: Boxer 0 to 5 (`src/scene/regalia.js`), the others 0 to 4 (`src/scene/augments.js`), where 1 to 3 follow the grafts they win. Each part has a stage, a name and a bone, and may have a `joint` it turns about.
 - `src/scene/wardrobe.js` joins whatever is worn into one mesh on the hero's bones, so it costs one draw. Across the field it is a simpler shape, and every rivet shows when the camera is close. `actor.wear(stage)`, `actor.pieces`, `actor.kindle(k)` and `actor.joints` are for scenes and moves.
+- `src/scene/liveries.js` has what each kind of enemy wears, from a few shared pieces fitted by a table of measurements. `src/scene/livery.js` joins it to the body, with one material that draws both, so an enemy still costs one draw. The Squire's men have none until the iron falls (`forms.js`), and the Masters' animals take theirs off when they are freed.
+- `src/scene/cathedral.js` is what the Thunderplough carries. It burns cold while the Masters have it.
 - `src/scene/places/title.js` is the cathedral behind the title.
-- `src/ui/gothic.css` has the colours and the plates that buttons are made of.
+- `src/ui/gothic.css` has the colours, the iron plates that panels and buttons are made of, and the lancet seals on the map. `tools/make-iron.py` makes the sheet of iron behind them.
 - `tools/make-lettering.py` forges the title's lettering from the game's own font.
 
 ### How the iron came
@@ -172,6 +174,7 @@ Every battlefield is drawn this way. The files are in `src/scene/places/`, and t
 - **Models are squeezed** with whole-number positions and meshopt compression. `tools/build-cast.mjs` and `tools/prepare-models.mjs` do it for you. For any other new model, run `node tools/squeeze-models.mjs <file>`; a test fails if one was missed.
 - **The page asks for the title's models before the scripts run.** The list in `index.html` must match `NAMES` in `src/scene/models.js`, and a test checks it. Offline saving starts once the title shows, so it doesn't compete with the first download.
 - **A slow phone gets a smaller picture.** `src/render/pace.js` times moving frames and draws fewer pixels when they fall behind, and starts near there next time.
+- **Whoever is far away is drawn more simply.** `pared` in `src/scene/body.js` thins the iron, the enemies and the Thunderplough when the game starts, and `draw` in `src/scene/stage.js` swaps in the full shapes when the camera comes close.
 - **Limits for a battle:** about 13 men on the board at the start, 160,000 triangles and 90 draws for the picture, 8,000 triangles for a new figure, 1 MB of extra download for a mission, and no new lights.
 
 ## Music and sound

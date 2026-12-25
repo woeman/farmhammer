@@ -35,6 +35,8 @@ const SHELL = [
   'src/scene/forge.js',
   'src/scene/augments.js',
   'src/scene/body.js',
+  'src/scene/livery.js',
+  'src/scene/liveries.js',
   'src/scene/regalia.js',
   'src/scene/wardrobe.js',
   'src/scene/models.js',

@@ -27,9 +27,13 @@ test('The others are plain when the iron comes down, and change after each graft
 });
 
 test('everybody else, the title screen and the Night Rota show the last stage', () => {
-  assert.equal(formIn('hand', 'long-barn'), undefined);
+  assert.equal(formIn('navvy', 'long-barn'), undefined);
   assert.equal(formIn('boxer', null), undefined);
   assert.equal(formIn('boxer', 'night-20261225-1'), undefined);
+});
+
+test('the Squire\'s men have no iron until it has fallen', () => {
+  for (const kind of ['hand', 'foreman', 'gateman', 'fowler']) assert.deepEqual(['long-barn', 'falling-iron', 'tool-yard', 'the-deed'].map((id) => formIn(kind, id)), [0, 0, 1, 1]);
 });
 
 test('every stage starts at a real mission', () => {

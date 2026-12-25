@@ -1,7 +1,8 @@
 // The Thunderplough in 3D: how it walks, ploughs, tolls and chokes, and the chains on its legs.
-import { BoxGeometry, Group, Matrix4, Mesh, MeshStandardMaterial, TorusGeometry, Vector3, mergeGeometries } from '../../vendor/three.js';
+import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Matrix4, Mesh, MeshStandardMaterial, TorusGeometry, Vector3, mergeGeometries } from '../../vendor/three.js';
 import { spot } from '../battle/hex.js';
 import { heading } from '../battle/machine.js';
+import { pared } from './body.js';
 import { ploughShape } from './cathedral.js';
 import { COLD_FIRE, FIRE, relicOf } from './forge.js';
 import { place } from './yard.js';
@@ -45,6 +46,15 @@ export class Plough {
     const into = new Matrix4().copy(this.body.matrixWorld).invert().multiply(holder.matrixWorld);
 const shapes = {};
     this.shape = (near) => shapes[near] ??= ploughShape(near).clone().applyMatrix4(into);
+    // From across the field, both it and what it carries are simpler.
+    const { matrixWorld } = this.body, whole = this.body.geometry, plain = new BufferGeometry(), { index } = whole;
+    for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]]) { // The file squeezes its numbers, and has each point once.
+      const from = whole.attributes[name];
+      plain.setAttribute(name, new Float32BufferAttribute(Float32Array.from({ length: index.count * size }, (_, i) => from.getComponent(index.getX(Math.floor(i / size)), i % size)), size));
+    }
+    const simple = pared(plain, 0.08 / new Vector3().setFromMatrixScale(matrixWorld).x);
+    this.hull = (near) => (near ? whole : simple);
+    this.body.geometry = simple;
     this.iron = new Mesh(this.shape(false), relicOf(kit, this.lit, this.fire));
     this.iron.castShadow = this.iron.receiveShadow = true;
     this.iron.frustumCulled = false;
@@ -57,6 +67,7 @@ const shapes = {};
     if (near === Boolean(this.near)) return;
     this.near = near;
     this.iron.geometry = this.shape(near);
+    this.body.geometry = this.hull(near);
   }
 
   /** The model is one piece, so the legs swing in the vertex shader: opposite corners step together. */
