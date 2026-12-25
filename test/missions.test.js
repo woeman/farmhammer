@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { AUDIO } from '../src/ui/audio-list.js';
 import { COLS, cellAt } from '../src/battle/hex.js';
 import { MISSIONS } from '../src/battle/missions.js';
 import { ROSTER } from '../src/battle/roster.js';
@@ -46,10 +48,34 @@ test('the story only names people who exist, and every ending has words', () => 
     const good = (line) => (typeof line === 'string' ? line.length : Array.isArray(line) ? line.length === 2 && line.every((part) => part.length) : line.choose.length && line.options.length === 2);
     const elsewhere = [words.prologue, words.epilogue].flat().filter((part) => part?.scene);
     for (const { cast } of elsewhere) for (const kind of cast) assert.ok(ROSTER[kind], `${id}: ${kind}`);
-    for (const scene of [words.before, words.after, ...elsewhere.map((part) => part.scene)]) for (const line of told(scene)) assert.ok(good(line), `${id}: ${JSON.stringify(line)}`);
+    for (const scene of [words.before?.beats ? [] : words.before, words.after, ...elsewhere.map((part) => part.scene)]) for (const line of told(scene)) assert.ok(good(line), `${id}: ${JSON.stringify(line)}`);
     assert.equal(words.won.length, 2, id);
     for (const line of words.lines) if (line.teaches) assert.ok(heroNames.has(line.say[0]), `${id}: only a hero's line can pass to another hero`);
   }
+});
+
+test('everything an acted scene asks for exists, and its lines fit in a balloon', () => {
+  const names = (source, list) => new Set([...source.match(new RegExp(`${list} = \\{([\\s\\S]*?)\\n\\};`))[1].matchAll(/^  (\w+): [[{]/gm)].map((m) => m[1]));
+  const source = readFileSync(new URL('../src/scene/acting.js', import.meta.url), 'utf8'), poses = names(source, 'POSES'), deeds = names(source, 'DEEDS');
+  let acted = 0;
+  for (const [id, { words }] of built) {
+    const scene = words?.before;
+    if (!scene?.beats) continue;
+    acted++;
+    const count = {}, here = new Set(scene.cast.map(([kind]) => { count[kind] = (count[kind] ?? 0) + 1; return ROSTER[kind].side === 'fold' ? kind : `${kind}${count[kind]}`; }));
+    assert.deepEqual(new Set(Object.keys(scene.stand)), here, id);
+    for (const b of scene.beats) {
+      const at = `${id}: ${JSON.stringify(b)}`;
+      if (b.say) assert.ok(b.who && b.say.length <= 100, at); else assert.ok(b.wait > 0, at);
+      if (b.how) assert.ok(['shout', 'whisper', 'soft'].includes(b.how), at);
+      for (const who of [b.who, b.to, ...(b.shot?.on ?? []), b.prop?.[1], ...['pose', 'does', 'then', 'looks', 'turns', 'signs', 'walk'].flatMap((part) => Object.keys(b[part] ?? {}))]) if (typeof who === 'string') assert.ok(here.has(who), `${at} ${who}`);
+      for (const name of Object.values(b.pose ?? {})) assert.ok(poses.has(name), `${at} ${name}`);
+      for (const name of [...Object.values(b.does ?? {}), ...Object.values(b.then ?? {})]) assert.ok(deeds.has(name), `${at} ${name}`);
+      if (b.sound) assert.ok(AUDIO.effects[b.sound], at);
+    }
+    assert.ok(!scene.beats.at(-1).cut, `${id}: nobody is left to talk over the last line`);
+  }
+  assert.ok(acted > 0);
 });
 
 test('the Long Barn cannot be lost, and moves on a step at a time', () => {

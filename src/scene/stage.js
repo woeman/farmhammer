@@ -7,6 +7,7 @@ import { footprint, heading } from '../battle/machine.js';
 import { active, find, hasLamp, hooks, sideOf, terrainAt, useBoard } from '../battle/rules.js';
 import { createIron } from '../render/iron.js';
 import { pixelRatio } from '../render/pace.js';
+import { createActing } from './acting.js';
 import { Actor } from './actors.js';
 import { createBlows, weigh } from './blows.js';
 import { createCamerawork } from './camerawork.js';
@@ -89,6 +90,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   let clock = 0, tolled = 0; // Milliseconds, for keeping the arrival in time with its music.
   const engine = { choked: false, strain: 0, cold: false }; // How the machine feels, for its glow.
   const actors = new Map();
+  const acting = createActing({ actors, scene, kit, effects, tween });
   const skull = makeLantern(kit);
   let lamp = null, lantern = skull; // Whichever of the two this battle has.
   const barricades = new Map();
@@ -163,6 +165,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   function show(state) {
     // Anything still moving belongs to what was shown before, so it stops here for good.
     tweens.clear();
+    acting.leave();
     effects.clear();
     cam.clear();
     frames = 0; // So the shadows are drawn afresh at once.
@@ -1013,7 +1016,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   }
 
   /** A camera of a scene's own: a function of the screen's shape and height. See ui/door.js. */
-  let own = null;
+  let own = null, shots = 0;
   const ownView = () => own(box.width / box.height, box.height);
 
   const titleFar = () => TITLE_FAR * Math.max(1, 0.6 / (box.width / box.height));
@@ -1111,7 +1114,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       t.step(at);
       if (at === 1) { tweens.delete(t); t.done(); }
     }
-    for (const actor of actors.values()) if (actor.root.visible) actor.update(time, dt);
+    for (const actor of actors.values()) if (actor.root.visible) actor.update(acting.still(actor.id) ? 0 : time, dt);
+    acting.update(dt);
     lantern.swing.rotation.z = Math.sin(time * 1.2) * 0.07;
     lantern.swing.rotation.x = Math.sin(time * 0.9 + 1) * 0.05;
     lantern.swing.getWorldPosition(look.skull.position);
@@ -1152,16 +1156,19 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     show, pose, play, labels, cam, blows,
     /** Whoever is talking gives a small hop. */
     speak: (id) => actors.get(id)?.bounce(0.14), mark, keep,
-    /** Moves to a camera of the scene's own in `ms`, or at once. */
-    look(spec, ms) {
+    /** Moves to a camera of the scene's own in `ms`, or at once. `steady` keeps one speed, for a slow push in. A later move takes over from this one. */
+    look(spec, ms, steady = false) {
+      const mine = ++shots;
       own = spec;
       view = 'own';
       zoom = 1; pan.x = pan.z = 0;
       const from = { ...now };
       Object.assign(goal, ownView());
       if (!ms || calm.matches) { Object.assign(now, goal); return wait(1); }
-      return tween(ms, (t) => { const k = t * t * (3 - 2 * t); for (const key of Object.keys(goal)) now[key] = from[key] + (goal[key] - from[key]) * k; });
+      return tween(ms, (t) => { if (mine !== shots || view !== 'own') return; const k = steady ? t : t * t * (3 - 2 * t); for (const key of Object.keys(goal)) now[key] = from[key] + (goal[key] - from[key]) * k; });
     },
+    acting, jar,
+    get calm() { return calm.matches; },
     /** Where a point in the scene is on the screen. */
     screen: (x, y, z) => toScreen(new Vector3(x, y, z)),
     get cost() { return look.cost; },

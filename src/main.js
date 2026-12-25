@@ -22,6 +22,7 @@ import { createHud, healthWord } from './ui/hud.js';
 import { pickSquad } from './ui/squad.js';
 import { sound } from './ui/sound.js';
 import { createStory } from './ui/story.js';
+import { createPlay } from './ui/play.js';
 import { WALK, createWalk } from './ui/walk.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -674,6 +675,20 @@ function tell(id, scene, { cast = wordsFor(id).cast, stand = wordsFor(id).stand 
   return story.scene(scene, { ...options, onLine: (name, text) => { const kind = cast?.find((k) => ROSTER[k].name === name); if (kind) stage.speak(kind); onLine(text); } });
 }
 
+/** Plays an acted scene, where people move about and the camera cuts between them. See ui/play.js. */
+let acted = null;
+async function perform(id, scene) {
+  busy = true;
+  hud.clear();
+  state = { ...createBattle(id, scene.cast), scene: true, ...(scene.place && { place: scene.place }) };
+  stage.show(state);
+  stage.mark([]);
+  acted = createPlay({ stage, sound, saved, scene });
+  const done = await acted.play();
+  acted = null;
+  return done;
+}
+
 /** Plays a prologue or an epilogue, in a place of its own. */
 function tellElsewhere(id, { place, cast, stand, lying, scene, flicker, wear }, options) {
   const now = game;
@@ -760,7 +775,8 @@ async function play(id, resume) {
   if (!(await fetchFor(id, now))) return;
   const { prologue } = wordsFor(id);
   if (prologue && !(await tellElsewhere(id, prologue, { last: 'Tap to go on' }))) return;
-  if (before && !(await tell(id, before, { last: squad ? 'Choose who goes' : 'To battle' }))) return;
+  const last = squad ? 'Choose who goes' : 'To battle';
+  if (before && !(await (before.beats ? perform(id, { last, ...before }) : tell(id, before, { last })))) return;
   if (!squad) return begin(null, id);
   const { grafts = [] } = campaign.farm(id) ?? {};
   const heroes = await pickSquad(squad, sound, (hero) => wornBy(hero, grafts));
@@ -774,6 +790,7 @@ function putDown() {
   game++;
   walking?.stop();
   opening?.stop();
+  acted?.stop();
   busy = true;
   story.stop();
   story.hush();
@@ -936,6 +953,7 @@ let last = 0, running = true;
 function tick(ms, step) {
   stage.advance(calm.matches && !stage.moving ? 2 : ms / 1000, step);
   if (document.body.dataset.screen !== 'loading') hud.place(state, stage.above);
+  acted?.place();
   if (document.body.dataset.screen === 'battle') hud.signs(stage.labels());
 }
 function frame(ms, step) {
