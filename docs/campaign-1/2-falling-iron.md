@@ -8,7 +8,7 @@
 |---|---|
 | **Place** | The top field at night: furrows, a low rise, broken hedges. Amber streaks fall far off |
 | **Squad** | 1 Boxer, 2 Tallow, who carries the lantern |
-| **Enemies** | Two Hired Hands. A third comes in round 2, then a Hired Hand and a Fowler in round 4 |
+| **Enemies** | Two Hired Hands. Two more come in round 2, then two and a Fowler in round 4 |
 | **Win** | Pick up all three grafts |
 | **Lose** | A man carries a graft off the top edge, or both heroes are down |
 | **Extra goal** | No man ever picks up a graft |

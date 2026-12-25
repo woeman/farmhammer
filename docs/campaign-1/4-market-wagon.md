@@ -8,7 +8,7 @@
 |---|---|
 | **Place** | A sunken lane at sunrise, between high banks. Mist. A painted sign says MARKET 3 |
 | **Squad** | 1 Boxer, plus 2 picks. Suggested: Tallow and Nettle. **Pockets joins in round 2**, on a free hex beside the wagon |
-| **Enemies** | Two Hired Hands, a Gateman and a Fowler. Two Hired Hands follow in round 3, then a Gateman and a Hired Hand in round 5 |
+| **Enemies** | Four Hired Hands, a Gateman and a Fowler. More come through the gaps in the hedges: two Hired Hands in round 2, and a Hired Hand and a Gateman in round 3. A Gateman and a Hired Hand follow down the lane in round 4 |
 | **Win** | Pull all 8 wheel pins |
 | **Lose** | The wagon leaves by the bottom edge, or every hero is down |
 | **Extra goal** | Stop the wagon before the pony reaches row 6 |
@@ -43,7 +43,7 @@
 | Pockets, straight after | **Pockets** | I'll do your wheels for a favour. I'll write it down. You can owe me. |
 | First pin pulled | **Quill** | There are eight. I built it. I was told to build it. |
 | Four pins out | **Pockets** | She's wobbling. Nobody sneeze. |
-| Round 5, more men | **Gateman** | Who said I do wagons? I don't do wagons! |
+| Round 4, more men | **Gateman** | Who said I do wagons? I don't do wagons! |
 | Pony reaches row 6 | **Tallow** | That's the main road down there! We're running out of lane! |
 | Win | **Pockets** | And that is why you never leave a wagon with a rat. |
 

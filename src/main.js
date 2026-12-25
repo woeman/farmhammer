@@ -787,7 +787,7 @@ function loop(ms) {
   // With nothing going on, half the frames are plenty, and kinder to the battery.
   if (!stage.moving && !fingers.size && step < 30) return;
   last = ms;
-  if (!stage.moving) pace.rest(); else if (pace.frame(step)) stage.quality = pace.quality;
+  if (stage.moving && pace.frame(step)) stage.quality = pace.quality;
   frame(ms, step);
 }
 
