@@ -58,7 +58,7 @@ export const STAKES = {
       ['Mind the Surveyors.', 'Whoever one of them hits is Marked, and takes 1 more from every other human that turn.'],
       ['The light is low.', 'You start with no Light and can only hold 4, so Major\'s Dream is out of reach.'],
     ],
-    cast: ['quill', 'tallow', 'nettle', 'boxer'],
+    cast: ['boxer', 'tallow', 'nettle', 'quill'],
     before: [
       'The long barn, late. Half the lamps are out. Quill\'s graft arm ticks and stops. She taps it, and it starts again.',
       ['Quill', 'That\'s the fourth time tonight. Everyone\'s is doing it. We are running down.'],

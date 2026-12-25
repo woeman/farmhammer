@@ -237,8 +237,8 @@ function well(pile, x, z) {
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) pile.add('wood', new BoxGeometry(1.8, 0.05, 0.36), ['#5a4a3a', '#66543f', '#4d3f31'][i], { at: [x, 3.06 - i * 0.17, z + s * (0.14 + i * 0.27)], turn: [s * 0.62, 0, 0] });
 }
 
-/** Harvest moon, hills and the old windmill, for the low camera angles. */
-export function backdrop(kit, between) {
+/** Harvest moon, hills and the old windmill, for the low camera angles. Leave the windmill out where the story is about building one. */
+export function backdrop(kit, between, { mill: standing = true } = {}) {
   const far = new Pile();
   far.add('moon', new CircleGeometry(8, 48), '#ff9a3e', { at: [-5, 10.5, -62] });
   const hill = (z, base, rise, color, step) => {
@@ -251,9 +251,11 @@ export function backdrop(kit, between) {
   hill(-56, 4.4, 1.8, '#20222f', 4);
   hill(-46, 2.2, 1.2, '#15161f', 3);
   const mill = [13, 0, -44];
-  far.add('far', new CylinderGeometry(1.3, 2.5, 10, 8), '#101118', { at: [mill[0], 6, mill[2]] });
-  far.add('far', new ConeGeometry(1.8, 2.4, 8), '#101118', { at: [mill[0], 12.1, mill[2]] });
-  for (let k = 0; k < 4; k++) {
+  if (standing) {
+    far.add('far', new CylinderGeometry(1.3, 2.5, 10, 8), '#101118', { at: [mill[0], 6, mill[2]] });
+    far.add('far', new ConeGeometry(1.8, 2.4, 8), '#101118', { at: [mill[0], 12.1, mill[2]] });
+  }
+  for (let k = 0; k < 4 && standing; k++) {
     const a = 0.5 + (k * Math.PI) / 2;
     far.add('far', new BoxGeometry(6.6, 0.3, 0.2), '#101118', { at: [mill[0] + Math.cos(a) * 3.3, 10.6 + Math.sin(a) * 3.3, mill[2] + 2.4], turn: [0, 0, a] });
     far.add('far', new BoxGeometry(4.8, 1.3, 0.1), '#101118', { at: [mill[0] + Math.cos(a) * 4.1 - Math.sin(a) * 0.75, 10.6 + Math.sin(a) * 4.1 + Math.cos(a) * 0.75, mill[2] + 2.3], turn: [0, 0, a] });

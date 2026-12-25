@@ -86,7 +86,6 @@ export const TIMBER_ROAD = {
       ['Chainmen', 'hitch whoever they hit, who then has 2 less Stride. The steam tractor can\'t be scared or pushed.'],
     ],
     cast: ['boxer', 'nettle', 'pockets', 'quill'],
-    stand: [[2, 6], [4, 6], [1, 7], [4, 8]], // Clear of the wagon.
     before: [
       'Six long beams on the wagon that once carried animals to market. The word MARKET has been painted over. It now says MILL.',
       ['Thimble', 'I want it known that I hate this wagon.'],
@@ -107,7 +106,7 @@ export const TIMBER_ROAD = {
       { on: (e, s) => e.type === 'over' && e.result === 'won' && s.goal.beams === BEAMS, say: ['Thimble', 'Six! All six! Somebody tell Quill to sit down first!'] },
       { on: (e, s) => e.type === 'over' && e.result === 'won' && s.goal.beams < BEAMS, say: ['Thimble', 'It\'s enough. She said it only had to be enough.'] },
     ],
-    castAfter: ['quill', 'boxer', 'tallow', 'nettle'],
+    castAfter: ['boxer', 'tallow', 'nettle', 'quill'],
     after: [
       'The long barn, at night. The wagon stands inside, dripping. Quill has drawn the mill on the wall in chalk, taller than Boxer. Everyone is there.',
       ['Quill', 'It will make light every hour the wind blows. A pipe to every stall. Nobody has to ask.'],

@@ -1,19 +1,25 @@
 // Materials, lights and sky for the yard.
 import { BackSide, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PointLight, Scene, ShaderMaterial, Vector3 } from '../../vendor/three.js';
 import { buildBarn } from '../scene/places/barn.js';
+import { buildCap } from '../scene/places/cap.js';
 import { buildField } from '../scene/places/field.js';
 import { buildGate } from '../scene/places/gate.js';
+import { buildHill } from '../scene/places/hill.js';
 import { buildLane } from '../scene/places/lane.js';
+import { buildQuarry } from '../scene/places/quarry.js';
+import { buildRoad } from '../scene/places/road.js';
 import { buildPasture } from '../scene/pasture.js';
 import { buildYard } from '../scene/yard.js';
 
 /**
  * What each mission is played on, by its id. A builder returns { root, lights: { shed, lamps }, wayOut },
  * and can add `air` to change any part of AIR below, and `warmer` with `warmth(state)`, from 0 to 1, to let the light change during a battle.
+ * `update(time)` moves anything of its own, such as rain.
  * It is called once, when the board already has the mission's size. If the ground can change in battle,
  * it also returns lay(terrain, added), rise(t) and reset(): see pasture.js.
  */
-const SCENERY = { 'long-barn': buildBarn, 'falling-iron': buildField, 'tool-yard': buildYard, 'market-wagon': buildLane, gatehouse: buildGate, 'the-bell': buildPasture };
+const SCENERY = { 'long-barn': buildBarn, 'falling-iron': buildField, 'tool-yard': buildYard, 'market-wagon': buildLane, gatehouse: buildGate, 'the-bell': buildPasture,
+  'stakes-in-the-hill': buildHill, 'chalk-quarry': buildQuarry, 'timber-road': buildRoad, 'the-cap': buildCap };
 
 /** The night everywhere unless a place says otherwise: colours from the top of the sky down, then each light as [colour, power]. */
 const AIR = { sky: ['#0c1222', '#26283f', '#5a3524'], stars: 1, moon: ['#a9bfff', 3.3], rim: ['#ffad5c', 1.6], fill: ['#7d8fc4', '#4a3420', 1.1], fog: '#1b1d2c' };
@@ -148,6 +154,7 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
     update(time, surge = 0) {
       flames.forEach(({ light, power }, i) => { light.intensity = power * (1 + 0.12 * Math.sin(time * 7 + i * 2) * Math.sin(time * 3.1 + i)) * (light === skull ? 1 + surge * 26 : 1); });
       skull.distance = 8 + surge * 16;
+      here.update?.(time);
       if (Math.abs(wanted - warmth) > 0.002) { warmth += (wanted - warmth) * 0.03; breathe(); }
     },
   };

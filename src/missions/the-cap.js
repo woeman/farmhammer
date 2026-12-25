@@ -73,7 +73,6 @@ export const THE_CAP = {
       ['The farm\'s plan', 'starts here. Shared light gives you 4 at the start. Stored light gives you 2, and a store to open once.'],
     ],
     cast: ['boxer', 'quill', 'tallow', 'nettle'],
-    stand: [[3, 6], [2, 7], [4, 7], [3, 8]],
     castAfter: ['boxer', 'quill', 'marrow', 'nettle'],
     before: [
       'The cap creaks overhead. Boxer has the rope round his shoulders and his hooves dug in. He looks almost happy.',

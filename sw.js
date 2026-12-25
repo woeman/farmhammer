@@ -1,5 +1,5 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-const CACHE = 'farmhammer-v10';
+const CACHE = 'farmhammer-v11';
 const SHELL = [
   './',
   'src/battle/ai.js',
@@ -50,6 +50,17 @@ const SHELL = [
   'src/ui/story.js',
   'src/battle/units.js',
   'src/missions/chatter.js',
+  'src/missions/chalk-quarry.js',
+  'src/missions/stakes-in-the-hill.js',
+  'src/missions/the-cap.js',
+  'src/missions/timber-road.js',
+  'src/scene/places/cap.js',
+  'src/scene/places/hill.js',
+  'src/scene/places/quarry.js',
+  'src/scene/places/road.js',
+  'src/scene/props.js',
+  'src/ui/choice.css',
+  'src/ui/choice.js',
   'src/missions/falling-iron.js',
   'src/missions/gatehouse.js',
   'src/missions/long-barn.js',
@@ -59,6 +70,11 @@ const SHELL = [
   'assets/fonts/grenze-400.woff2',
   'assets/fonts/grenze-600.woff2',
   'assets/fonts/grenze-gotisch.woff2',
+  'assets/map/windmill-held.webp',
+  'assets/map/windmill-mill-1.webp',
+  'assets/map/windmill-mill-2.webp',
+  'assets/map/windmill-mill-3.webp',
+  'assets/map/windmill-won.webp',
   'assets/models/boxer.glb',
   'assets/models/engine.glb',
   'assets/models/shed.glb',

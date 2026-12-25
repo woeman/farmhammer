@@ -1,4 +1,5 @@
 // Builds Coldharrow Farm in miniature and draws it twice: held by the Squire, and won back by the animals.
+// With `land=windmill` it builds the land of campaign 2 instead: see windmill.js.
 // draw.mjs opens this page and saves both pictures.
 import {
   BoxGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DodecahedronGeometry, ExtrudeGeometry, FogExp2, Group,
@@ -10,16 +11,17 @@ import { seeded } from '../../src/battle/random.js';
 import { loadModels } from '../../src/scene/models.js';
 import { makeTextures } from '../../src/scene/textures.js';
 import { Pile, place } from '../../src/scene/yard.js';
+import * as WINDMILL from './windmill.js';
 
 const WIDTH = 1080, HEIGHT = 2460;
-const ask = new URLSearchParams(location.search), won = ask.has('won'), scale = Number(ask.get('scale') ?? 1);
+const ask = new URLSearchParams(location.search), won = ask.has('won'), scale = Number(ask.get('scale') ?? 1), mill = ask.get('land') === 'windmill';
 
 /** Where each mission is, in the order they are played. `lamp` is the height of its warm light. */
-const PLACES = {
+const PLACES = mill ? WINDMILL.PLACES : {
   'long-barn': [-6, 30], 'falling-iron': [9, 18], 'tool-yard': [-8.5, 6], 'market-wagon': [9.5, -6],
   gatehouse: [-6, -18], 'threshing-floor': [8.5, -29], 'the-bell': [-7, -43], 'the-deed': [3, -61],
 };
-const PONDS = [[14, 30, 3.2], [-15, -9, 2.4], [15.5, -53, 2.6]];
+const PONDS = mill ? WINDMILL.PONDS : [[14, 30, 3.2], [-15, -9, 2.4], [15.5, -53, 2.6]];
 const random = seeded(77), between = (a, b) => a + random() * (b - a), pick = (list) => list[Math.floor(random() * list.length)];
 
 const textures = makeTextures();
@@ -58,14 +60,15 @@ const ROAD = (() => {
   return [...out, stops.at(-1)];
 })();
 const toRoad = (x, z) => Math.min(...ROAD.map(([a, b]) => Math.hypot(a - x, b - z)));
-const [LANE_X, LANE_Z] = PLACES['market-wagon'];
+const [LANE_X, LANE_Z] = PLACES['market-wagon'] ?? [0, 0];
 function heightAt(x, z) {
   let y = Math.sin(x * 0.23 + 1) * 0.35 + Math.sin(z * 0.19) * 0.4 + Math.sin(x * 0.61 + z * 0.4) * 0.16;
+  if (z < -68) y -= (z + 68) ** 2 * 0.09;                              // The land drops out of sight at the far end.
+  if (mill) return y + WINDMILL.height(x, z, bump);
   y += bump(x, z, 3, -66, 17) * 5.5;                                   // The farmhouse looks down on everyone.
   y += bump(x, z, 10, 13, 9) * 1.4;
   const lane = Math.abs(x - LANE_X), along = Math.max(0, 1 - Math.abs(z - LANE_Z) / 8);
   y += Math.min(1, along * 2) * (lane < 1.7 ? -0.9 : Math.max(0, 1 - (lane - 1.7) / 4) * 2.1); // Banks on both sides of the sunken lane.
-  if (z < -68) y -= (z + 68) ** 2 * 0.09;                              // Then the land drops out of sight.
   return y;
 }
 
@@ -193,7 +196,7 @@ function banner(put, x, y, z) {
 const lights = [];
 const warm = (x, y, z, power, reach) => lights.push([x, heightAt(x, z) + y, z, power, reach]);
 
-function build() {
+function buildFarm() {
   // 1. The long barn, home.
   let [x, z] = PLACES['long-barn'];
   let put = near(x, z - 2.5, 0.42);
@@ -290,12 +293,19 @@ function build() {
   put('stone', box(4.6, 0.3, 1.9), SLATE[1], [0, 3.1, 4]);
   warm(x, 3, z + 3, 80, 16); warm(x - 6, 3, z + 1, 30, 9); warm(x + 6, 3, z + 1, 30, 9);
 
+}
+
+const HEDGES = mill ? WINDMILL.HEDGES : [[-21, 21, -9, 18.5], [-3, 13, 3, 11.4], [-20, -6, -5, -6.8], [-1, -10, 3, -9], [-20, -33, -8, -31.5], [-2, -34, 3, -35.5], [-19, -53, -8, -54], [9, -46, 20, -44.5]];
+
+function build() {
+  // The mill grows between pictures, so it goes last. Everything before it must fall the same way every time.
+  if (mill) WINDMILL.build({ near, warm, lamp, wall, tree, fir, box, pick, between, won, stage: Number(ask.get('stage') ?? 3) }); else buildFarm();
   // The road, its lamps, and everything that grows beside it.
   ROAD.forEach(([a, b], i) => {
     for (let k = 0; k < 3; k++) near(a + between(-0.8, 0.8), b + between(-0.5, 0.5))('stone', new CylinderGeometry(between(0.22, 0.42), 0.45, 0.14, 6), pick(['#a3977f', '#8f8470', '#b1a48a']), [0, 0.05, 0], [0, random() * 3, 0]);
     if (i % 12 === 6 && i < ROAD.length - 8) { const [c, d] = ROAD[i + 1], n = Math.hypot(c - a, d - b), side = i % 24 === 6 ? 1.5 : -1.5; lamp(a + ((d - b) / n) * side, b - ((c - a) / n) * side, 1.5); }
   });
-  hedge(-21, 21, -9, 18.5); hedge(-3, 13, 3, 11.4); hedge(-20, -6, -5, -6.8); hedge(-1, -10, 3, -9); hedge(-20, -33, -8, -31.5); hedge(-2, -34, 3, -35.5); hedge(-19, -53, -8, -54); hedge(9, -46, 20, -44.5);
+  for (const line of HEDGES) hedge(...line);
   for (let i = 0, made = 0; i < 1600 && made < 120; i++) {
     const a = between(-21, 21), b = between(-72, 42);
     if (toRoad(a, b) < 2.6 || Object.values(PLACES).some(([p, q]) => Math.abs(a - p) < 8.4 && b - q < 9 && b - q > -11)) continue;
@@ -321,7 +331,7 @@ function ground() {
     c.set(FIELDS[(row * 2 + column) % 5]);
     const road = toRoadQuick(x, z);
     if (road < 1.9) c.lerp(PATH, Math.min(1, (1.9 - road) * 1.2));
-    const [bx, bz] = PLACES['the-bell'];
+    const [bx, bz] = PLACES['the-bell'] ?? PLACES['black-smoke'];
     c.lerp(FROST, 0.62 * Math.max(0, 1 - Math.hypot((x - bx) / 13, (z - bz + 2) / 9)) ** 0.6 * (0.8 + 0.2 * Math.sin(x * 3 + z * 2)));
     c.toArray(color.array, i * 3);
   }
@@ -351,11 +361,13 @@ async function draw() {
   ground(); build(); pile.build(kit, scene);
   const { getModel } = await loadModels(() => {});
   const dress = (base) => { const m = base.clone(); m.emissiveIntensity = won ? 5 : 0.6; if (!won) m.emissive?.set('#6d7fb8'); return m; };
-  const [tx, tz] = PLACES['tool-yard'], shed = place(getModel('shed', dress), 7.6, tx, tz - 3.6, 0.1);
-  shed.position.y = heightAt(tx, tz - 3.6); scene.add(shed);
-  // Old Major's skull hangs outside the long barn.
-  const [lx, lz] = PLACES['long-barn'], skull = place(getModel('skull', (b) => { const m = b.clone(); m.emissiveIntensity = won ? 5 : 2.4; return m; }), 2.5, lx + 5.4, lz + 1.6, 0.3);
-  skull.position.y = heightAt(lx + 5.4, lz + 1.6) + 0.1; scene.add(skull);
+  if (!mill) {
+    const [tx, tz] = PLACES['tool-yard'], shed = place(getModel('shed', dress), 7.6, tx, tz - 3.6, 0.1);
+    shed.position.y = heightAt(tx, tz - 3.6); scene.add(shed);
+    // Old Major's skull hangs outside the long barn.
+    const [lx, lz] = PLACES['long-barn'], skull = place(getModel('skull', (b) => { const m = b.clone(); m.emissiveIntensity = won ? 5 : 2.4; return m; }), 2.5, lx + 5.4, lz + 1.6, 0.3);
+    skull.position.y = heightAt(lx + 5.4, lz + 1.6) + 0.1; scene.add(skull);
+  }
 
   // The sky stands up behind the land, square to the camera.
   const sky = new Group(); sky.quaternion.copy(camera.quaternion);

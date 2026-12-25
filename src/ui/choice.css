@@ -1,0 +1,17 @@
+/* The farm's choice. Both cards get the same size, the same light and the same weight. */
+#choice { position: absolute; inset: 0; z-index: 3; display: none; align-items: end; background: linear-gradient(#0b0a1433, #14080ae6 45%); }
+[data-screen=choice] #choice { display: flex; }
+#choice > div { width: 100%; max-width: 620px; max-height: 100dvh; overflow: auto; margin: 0 auto; padding: 18px calc(var(--r) + 14px) calc(var(--b) + 14px) calc(var(--l) + 14px); background: linear-gradient(#3a0f0b, #2a0a08); border-top: 2px solid var(--amber); }
+#choice h2 { font: 600 27px/1.12 "Grenze Gotisch", Georgia, serif; text-wrap: balance; }
+#choice-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 12px; }
+#choice .option { display: flex; flex-direction: column; align-items: stretch; justify-content: start; gap: 7px; padding: 14px 12px; text-align: left; font-size: 18px; line-height: 1.2; background: #4a1510; border: 2px solid #0000; }
+#choice .option b { font: 600 30px/1 "Grenze Gotisch", Georgia, serif; }
+#choice .option .who { font-size: 16px; color: var(--amber); }
+#choice .option small { margin: 0; padding-top: 7px; border-top: 1px solid #f1d9a433; font-size: 16px; line-height: 1.25; }
+#choice .option[aria-pressed=true] { background: #7a2a1b; border-color: var(--amber); }
+#choice-small { font-size: 16px; margin-bottom: 12px; opacity: 0.85; }
+#choice-go { flex: 1.6; }
+#end-graft { margin: 18px auto 0; max-width: 380px; padding: 12px 14px; background: #2a0a08d9; border: 1px solid var(--amber); border-radius: 4px; font-size: 18px; }
+#end-graft b { display: block; color: var(--amber); }
+.tag .badge { display: block; width: max-content; margin: 2px auto 0; padding: 1px 5px 2px; border-radius: 3px; background: #a02a1c; font-size: 13px; line-height: 1.1; text-shadow: none; position: relative; left: 50%; transform: translateX(-50%); }
+.tag .badge:empty { display: none; }

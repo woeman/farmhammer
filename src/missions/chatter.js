@@ -4,7 +4,17 @@ export const RUNNING = {
   gateman: ['Hurdle\'s all yours!', 'I only do gates!', 'Tell the Squire I quit!'],
   fowler: ['Out of salt! Out of patience! Out of here!', 'Keep your shilling!'],
   foreman: ['That\'s it. Fall back. I\'ll post you my notice, Squire.'],
+  surveyor: ['I\'ll put it down as a bog. Nobody checks a bog.', 'The ground here is unsuitable! For ME!'],
+  navvy: ['I\'ve dug nine canals and not one of them bit me!', 'I\'m owed eleven days\' holiday, and they start now!'],
+  chainman: ['Keep the chain! It\'s a nice chain!', 'There\'s no form for this! There isn\'t a FORM!'],
+  blaster: ['It wasn\'t lit! It was never lit! Mostly!'],
+  clerk: ['I shall be writing a letter about this! From a long way off!'],
+  tractor: ['She\'s blown a gasket, and so have I!'],
 };
+/** The Company's own, for whoever says it. Any human can say the rest. */
+export const PANICKING_AS = { navvy: ['If he\'s off, I\'m off. That\'s just solidarity.'], clerk: ['This is now an unscheduled break!'] };
+export const LAYING = ['Fingers in your ears, please!', 'Stand well back! Further! No, further than that!'];
+export const FUSE = { nettle: ['I ate it. Next.'], boxer: ['That\'s out, then.'], pockets: ['I\'ll keep that. You never know.'], marrow: ['No.'] };
 export const PANICKING = ['Where\'s he going? Should we be going?', 'I\'ll just see that he gets home safe!'];
 export const DOWN = {
   boxer: 'Set me down a minute. Only a minute.', tallow: 'Somebody take the lantern. Somebody count.', nettle: 'I\'m not hurt. I\'m lying down angrily.',

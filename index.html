@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="src/ui/campaign.css">
 <link rel="stylesheet" href="src/ui/sound.css">
 <link rel="stylesheet" href="src/ui/story.css">
+<link rel="stylesheet" href="src/ui/choice.css">
 <link rel="stylesheet" href="src/ui/machine.css">
 </head>
 <body data-screen="loading">
@@ -57,18 +58,25 @@
 <section id="map" aria-labelledby="map-name">
   <div id="map-scroll">
     <div id="land">
-      <img src="assets/map/held.webp" alt="" width="1080" height="2460">
+      <img id="map-held" src="assets/map/held.webp" alt="" width="1080" height="2460">
       <img id="map-won" src="assets/map/won.webp" alt="" width="1080" height="2460" hidden>
+      <img id="map-grows" alt="" hidden>
       <ol id="map-seals"></ol>
     </div>
   </div>
   <header id="map-top">
     <button id="map-back" aria-label="Back to the title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
-    <h1 id="map-name"></h1>
+    <h1><button id="map-name" aria-haspopup="dialog"></button></h1>
     <p id="map-count"></p>
   </header>
   <section id="mission" aria-live="polite" hidden></section>
 </section>
+
+<dialog id="campaigns" aria-labelledby="campaigns-title">
+  <h2 id="campaigns-title">Campaigns</h2>
+  <div id="campaign-list"></div>
+  <div class="row"><button id="campaigns-close" class="main">Back to the map</button></div>
+</dialog>
 
 <section id="story" aria-live="polite">
   <button id="story-skip">Skip</button>
@@ -89,11 +97,21 @@
   </div>
 </section>
 
+<section id="choice" aria-labelledby="choice-ask">
+  <div>
+    <h2 id="choice-ask"></h2>
+    <div id="choice-list"></div>
+    <p id="choice-small"></p>
+    <div class="row"><button id="choice-back">Decide later</button><button id="choice-go" class="main"></button></div>
+  </div>
+</section>
+
 <section id="end">
   <div class="words">
     <h2 id="end-title"></h2>
     <p id="end-text"></p>
     <dl id="end-facts"></dl>
+    <p id="end-graft" hidden></p>
   </div>
   <div class="row"><button id="again">Play again</button><button id="to-map">To the farm map</button></div>
 </section>

@@ -1,6 +1,6 @@
 // The flat parts of the screen: tags over heads, the Light, the order card and its buttons.
 import { LEVERS, STRAIN_CHOKE, STRAIN_SAFE, driver } from '../battle/machine.js';
-import { LIGHT_MAX, active, guardOf, hooks, sheet, sideOf, strideOf } from '../battle/rules.js';
+import { active, guardOf, hooks, sheet, sideOf, strideOf } from '../battle/rules.js';
 import { sound } from './sound.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -15,7 +15,7 @@ function el(name, props = {}, ...children) {
   return node;
 }
 
-export const healthWord = (unit) => (sheet(unit).hollow ? 'Straw' : sideOf(unit) === 'fold' ? 'Grit' : 'Nerve');
+export const healthWord = (unit) => (sheet(unit).hollow ? 'Straw' : sheet(unit).machine ? 'Boiler' : sideOf(unit) === 'fold' ? 'Grit' : 'Nerve');
 
 export function createHud() {
   const tags = new Map();
@@ -27,10 +27,10 @@ export function createHud() {
 
   function tagFor(unit) {
     if (!tags.has(unit.id)) {
-      const number = el('span', { className: 'n' }), full = el('i'), loss = el('u'), note = el('span', { className: 'note' });
-      const node = el('div', { className: `tag ${sideOf(unit)}` }, note, number, el('div', { className: 'bar' }, full, loss));
+      const number = el('span', { className: 'n' }), full = el('i'), loss = el('u'), note = el('span', { className: 'note' }), badge = el('span', { className: 'badge' });
+      const node = el('div', { className: `tag ${sideOf(unit)}` }, note, number, el('div', { className: 'bar' }, full, loss), badge);
       layer.append(node);
-      tags.set(unit.id, { node, number, full, loss, note });
+      tags.set(unit.id, { node, number, full, loss, note, badge });
     }
     return tags.get(unit.id);
   }
@@ -39,14 +39,15 @@ export function createHud() {
     screen(name) { document.body.dataset.screen = name; sound.screen(name); },
 
     /** Sets the number and bar on one unit's tag. `after` shows what a hit would leave. */
-    tag(unit, { hp = unit.hp, after = hp, note = '', out = unit.out } = {}) {
-      const { node, number, full, loss, note: label } = tagFor(unit), most = sheet(unit).hp;
+    tag(unit, { hp = unit.hp, after = hp, note = '', out = unit.out, marked = unit.marked, hitched = unit.hitched } = {}) {
+      const { node, number, full, loss, note: label, badge } = tagFor(unit), most = sheet(unit).hp;
       node.hidden = out;
       number.textContent = hp;
       full.style.width = `${(100 * Math.min(hp, after)) / most}%`;
       loss.style.left = `${(100 * Math.min(hp, after)) / most}%`;
       loss.style.width = `${(100 * Math.abs(hp - after)) / most}%`;
       label.textContent = note;
+      badge.textContent = [marked && 'Marked', hitched && 'Chained'].filter(Boolean).join(' ');
       node.classList.toggle('braced', unit.braced);
     },
     hideTag(id) { tags.get(id).node.hidden = true; },
@@ -76,12 +77,13 @@ export function createHud() {
     },
 
     top(state, spend = 0) {
+      const most = Math.max(state.lightMost, state.light);
       $('#round').textContent = `Round ${state.round}`;
       $('#goal').textContent = hooks(state).goalText?.(state) ?? '';
       $('#goal').classList.toggle('late', Boolean(hooks(state).urgent?.(state)));
-      const pips = Array.from({ length: LIGHT_MAX }, (_, i) => el('i', { className: i < state.light - spend ? 'lit' : i < state.light ? 'spent' : '' }));
+      const pips = Array.from({ length: most }, (_, i) => el('i', { className: i < state.light - spend ? 'lit' : i < state.light ? 'spent' : '' }));
       $('#light').replaceChildren(el('span', {}, 'Light'), ...pips);
-      $('#light').setAttribute('aria-label', `${state.light} of ${LIGHT_MAX} Light`);
+      $('#light').setAttribute('aria-label', `${state.light} of ${most} Light`);
     },
 
     async banner(text, wait) {
@@ -171,7 +173,10 @@ export function createHud() {
       }));
     },
 
-    end(state, words = {}) {
+    /** `graft` is one the squad found by winning here for the first time. */
+    end(state, words = {}, graft = null) {
+      $('#end-graft').hidden = !graft;
+      if (graft) $('#end-graft').replaceChildren(el('b', {}, `New graft: ${graft.name}`), ` ${graft.text}`);
       const heroes = active(state, 'fold').length, won = state.over === 'won';
       const [title, text] = won ? words.won ?? ['It is ours', ''] : words.lost?.[state.why] ?? words.lost?.[''] ?? ['Back to the barn', 'The squad is bruised, not beaten. Try again.'];
       $('#end-title').textContent = title;
