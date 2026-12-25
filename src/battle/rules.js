@@ -352,7 +352,7 @@ export function act(before, action) {
   };
   const end = (result, why = null) => { state.over = result; state.why = why; say('over', { result }); };
   /** Everyone still here on the human side goes home, with no Panic and no Light. */
-  const leave = () => { for (const unit of active(state, 'humans')) { unit.out = true; say('run', { unit: unit.id }); } };
+  const leave = () => { for (const unit of active(state, 'humans')) { unit.out = true; say(sheet(unit).wintered ? 'wake' : 'run', { unit: unit.id }); } };
   /** The bell tolls by itself. In the humans' turn that cuts them short, and the squad goes next. */
   const wake = () => {
     toll(state, tell);
