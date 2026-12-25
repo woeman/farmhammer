@@ -52,6 +52,14 @@ export const ROSTER = {
   clerk: { side: 'humans', name: 'Clerk', role: 'Approves the overtime', hp: 6, power: 3, guard: 0, stride: 3, reach: 2, overtime: true, trait: ['Overtime', 'Each enemy turn, other humans within 2 hexes recover 1 Nerve.'] },
   tractor: { side: 'humans', machine: true, name: 'Steam tractor', role: 'Has a boiler, not Nerve', hp: 14, power: 5, guard: 2, stride: 2, reach: 1, trait: ['Machine', 'Panic does nothing to it and it cannot be pushed. Cut the Braces works.'] },
   slate: { side: 'humans', name: 'Director Slate', role: 'Adds up what everything costs', hp: 20, power: 5, guard: 1, stride: 3, reach: 3, unmoved: true, trait: ['Costs, not fear', 'Panic does nothing to her. Each tractor that stops takes 4 off her Nerve.'] },
+  // Campaign 3. Neighbours whose grafts give the orders. They have Hold where humans have Nerve, and at 0 they wake and go home.
+  latchkeeper: { side: 'humans', wintered: true, name: 'Latchkeeper', role: 'Has everybody\'s keys', hp: 5, power: 3, guard: 0, stride: 4, reach: 1, levies: true, trait: ['Levy', 'When he hits a hero, the squad loses 1 Light.'] },
+  ram: { side: 'humans', wintered: true, name: 'Ram', role: 'Leans on whatever he is told to', hp: 8, power: 4, guard: 1, stride: 4, reach: 1, butts: true, trait: ['Butt', 'Pushes the hero he hits back 1 hex.'] },
+  ox: { side: 'humans', wintered: true, name: 'Ox', role: 'Pulling something', hp: 12, power: 5, guard: 2, stride: 2, reach: 1, yoked: true, trait: ['Yoked', 'Cannot be pushed.'] },
+  crier: { side: 'humans', wintered: true, name: 'Crier', role: 'Says what he is told, loudly', hp: 5, power: 3, guard: 0, stride: 4, reach: 3, doubts: true, trait: ['Doubt', 'Whoever he hits neither gives nor gets Shoulder to Shoulder until your next turn ends.'] },
+  treadmarrow: { side: 'humans', wintered: true, name: 'Marrow', role: 'Walking the wheel', hp: 36, power: 4, guard: 2, stride: 0, reach: 0, unmoved: true, yoked: true, trait: ['Round', 'She marks a hex and all six around it, and it lands a turn later. Others waking does nothing to her.'] },
+  // Pigs who took the jobs. Their minds are their own, so they have Nerve, and they run.
+  trustee: { side: 'humans', animal: true, name: 'Trustee', role: 'A pig with a job and a coat', hp: 8, power: 4, guard: 1, stride: 3, reach: 2, orders: true, trait: ['By Order', 'He and enemies next to him ignore Panic and Waking.'] },
   // Figures in Old Major's dream. Nobody is in there, so nobody can panic.
   straw: { side: 'humans', hollow: true, name: 'Straw figure', role: 'Straw, and nothing else', hp: 5, power: 3, guard: 0, stride: 2, reach: 1 },
   tallstraw: { side: 'humans', hollow: true, name: 'Tall straw figure', role: 'In a landlord\'s hat', hp: 8, power: 4, guard: 1, stride: 2, reach: 1, trait: ['Stuffed', 'Guard takes 1 off each hit.'] },

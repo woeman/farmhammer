@@ -171,6 +171,44 @@ const CAST = {
       ...[-0.07, 0, 0.07].map((o) => ({ bone: 'arm', kind: 'iron', color: '#9aa0a8', rod: [[-0.2 + o, 0.54, 0.12], [-0.2 + o * 1.7, 0.3, 0.14], 0.014, 0.022] })),
     ],
   },
+  /* Campaign 3: neighbours whose grafts give the orders, and the pigs who took the jobs that came with coats.
+     Their white lamps are not here. The game adds those, because they turn amber when someone wakes: see scene/actors.js. */
+  ram: {
+    from: 'goat-brawler', tall: 2.4, tris: 7500, hips: 0.85, waist: 1.0, neck: 1.5,
+    arm: { from: [0.34, 1.42], to: [0.5, 0.72], thick: 0.15 },
+    // A goat made into a ram: pale wool.
+    dye([r, g, b]) { const l = (r + g + b) / 3; return [l * 1.3 + 50, l * 1.25 + 46, l * 1.15 + 38].map((v) => Math.min(235, v)); },
+    // The iron on his brow.
+    own: [
+      { bone: 'head', kind: 'iron', color: IRON, box: [0.15, 0.17, 0.05], at: [0, 1.72, 0.2] },
+      { bone: 'body', kind: 'iron', color: IRON, rod: [[0, 1.38, 0.0], [0, 1.44, 0.03], 0.25, 0.22] },
+    ],
+  },
+  ox: {
+    from: 'cow-highland', tall: 2.75, tris: 7500, hips: 0.5, waist: 0.95, neck: 1.44,
+    arm: { from: [-0.3, 1.36], to: [-0.52, 1.1], thick: 0.19 },
+    stiff: ([, y]) => y > 0.4,
+    tool: { is: (p) => (p[2] > 0.18 && p[0] < -0.26 && ((p[1] > 0.86 && p[1] < 1.03) || p[1] < 0.87)) || (p[1] > 1.19 && gap(p, [-0.54, 1.2, 0.29], [-0.58, 1.52, 0.27]) < 0.08), drop: true },
+    dye([r, g, b]) { const l = (r + g + b) / 3; return [mix(l, r, 0.45) * 1.1 + 8, mix(l, g, 0.45) * 1.02 + 6, mix(l, b, 0.45) + 6]; },
+    // His yoke.
+    own: [
+      { bone: 'body', kind: 'wood', color: '#8a6238', rod: [[-0.62, 1.5, -0.05], [0.62, 1.5, -0.05], 0.075, 0.075] },
+      ...[-0.6, -0.3, 0.3, 0.6].map((x) => ({ bone: 'body', kind: 'iron', color: IRON, rod: [[x - 0.03, 1.5, -0.05], [x + 0.03, 1.5, -0.05], 0.095, 0.095] })),
+    ],
+  },
+  crier: {
+    from: 'magpie', tall: 1.9, tris: 6000, hips: 0.75, waist: 0.95, neck: 1.42, floor: 0.55, cut: ([, y]) => y < 0.56,
+    dye([r, g, b]) { const l = (r + g + b) / 3; return l > 90 ? [l * 0.5, l * 0.52, l * 0.58] : [r, g, b]; },
+  },
+  trustee: {
+    from: 'pig-apron', tall: 2.25, tris: 7500, hips: 0.45, waist: 0.75, neck: 1.38,
+    // Without the knife, or the ticket on his ear.
+    cut: ([x, y, z]) => (z > 0.31 && y > 0.5 && y < 0.82 && x > -0.34 && x < 0.05) || (x < -0.27 && y > 1.5 && y < 1.74),
+    arm: { from: [-0.42, 1.2], to: [-0.6, 0.72], thick: 0.15 },
+    // The apron becomes the front of a good grey coat, with one very shiny button.
+    dye([r, g, b]) { return b > r + 6 ? [b * 0.95, b * 0.92, b * 1.02] : r > 150 && b > 120 ? [r * 0.42, g * 0.42, b * 0.47] : [r, g, b]; },
+    own: [{ bone: 'body', kind: 'brass', color: '#e8c060', egg: [0.05, 0.05, 0.03], at: [0, 1.02, 0.31] }],
+  },
   straw: {
     from: 'scarecrow', tall: 2.0, tris: 4000, hips: 0.25, waist: 0.4, neck: 0.78,
     arm: { from: [0.2, 0.71], to: [0.46, 0.68], thick: 0.09 },

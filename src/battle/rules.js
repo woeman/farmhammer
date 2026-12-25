@@ -23,7 +23,8 @@ const COVER = 2;
 const BARRICADES = 2;
 const CURDLED = 2; // Stride lost by whoever Marrow's Curdle catches.
 
-function muster(kind, cell, number, fit = null) {
+function muster(kind, cell, number, worn = null, own = null) {
+  const fit = own ? { ...worn, ...own } : worn;
   const unit = { id: ROSTER[kind].side === 'fold' ? kind : `${kind}${number}`, kind, cell, hp: 0, moved: false, acted: false, out: false, braced: false, ...(fit && { fit }) };
   unit.hp = sheet(unit).hp;
   return unit;
@@ -32,30 +33,30 @@ function muster(kind, cell, number, fit = null) {
 /** What the farm brings to a battle when nobody says: a middling campaign 2. */
 const FARM = { plan: 'share', stone: 2, beams: 4, legs: 2, grafts: [] };
 
-/** How a battle's Light begins: { light, lightMost, store }. A mission's `light` can be a number, { start, most }, or { plan, lamps }. */
+/** How a battle's Light begins: { light, lightMost, store }. A mission's `light` can be a number, { start, most }, or { plan, lamps, share, store, gives }. */
 function startLight(light, farm) {
   if (light === null) return { light: 0, lightMost: LIGHT_MAX, store: null };
   if (typeof light === 'number') return { light, lightMost: LIGHT_MAX, store: null };
-  const { start, most = LIGHT_MAX, plan, lamps } = light;
+  const { start, most = LIGHT_MAX, plan, lamps, share = 4, store = 2, gives = STORE } = light;
   if (!plan) return { light: start, lightMost: most, store: null };
-  return { light: Math.min(most, (farm.plan === 'store' ? 2 : 4) + (lamps ? farm.legs : 0)), lightMost: most, store: farm.plan === 'store' ? 'full' : null };
+  return { light: Math.min(most, (farm.plan === 'store' ? store : share) + (lamps ? farm.legs : 0)), lightMost: most, store: farm.plan === 'store' ? 'full' : null, gives };
 }
 
-/** Tallow carries the lantern if she came. In a mission with no Light, there is no lantern. */
-const keeper = (units, light) => (light === null ? null : (units.find((u) => u.kind === 'tallow') ?? units.find((u) => sideOf(u) === 'fold'))?.id ?? null);
+/** Tallow carries the lantern if she came. In a mission with no Light, or without the skull, there is no lantern. */
+const keeper = (units, light, skull) => (light === null || !skull ? null : (units.find((u) => u.kind === 'tallow') ?? units.find((u) => sideOf(u) === 'fold'))?.id ?? null);
 
 /**
  * Sets up a mission from missions.js. `start` can place other units on its board.
  * `farm` is what earlier missions left: { plan: 'share' | 'store' | null, stone, beams, legs, grafts }.
  */
 export function createBattle(id = 'tool-yard', start = MISSIONS[id].start, farm = null) {
-  const { terrain, waves = [], bell = null, goal = null, light = 2, props = [], worn = {} } = MISSIONS[id];
+  const { terrain, waves = [], bell = null, goal = null, light = 2, skull = true, props = [], worn = {} } = MISSIONS[id];
   farm = { ...FARM, ...farm };
   const suit = (part) => (typeof part === 'function' ? part(farm) : part); // Some parts of a mission depend on what the farm has.
   const fits = fitsFrom(farm.grafts, worn);
   const count = {};
-  const units = start.map(([kind, col, row]) => muster(kind, cellAt(col, row), count[kind] = (count[kind] ?? 0) + 1, fits[kind]));
-  const state = { version: SAVE_VERSION, mission: id, round: 1, turn: 'fold', ...startLight(light, farm), farm, dreamed: false, terrain: [...terrain], barricades: [], props: setOut(suit(props), cellAt), charges: [], waves, bell: suit(bell), machine: null, lantern: { carrier: keeper(units, light), cell: null }, units, goal: structuredClone(goal), over: null, why: null };
+  const units = start.map(([kind, col, row, own]) => muster(kind, cellAt(col, row), count[kind] = (count[kind] ?? 0) + 1, fits[kind], own));
+  const state = { version: SAVE_VERSION, mission: id, round: 1, turn: 'fold', ...startLight(light, farm), farm, dreamed: false, terrain: [...terrain], barricades: [], props: setOut(suit(props), cellAt), charges: [], waves, bell: suit(bell), machine: null, lantern: { carrier: keeper(units, light, skull), cell: null }, units, goal: structuredClone(goal), over: null, why: null };
   useBoard(state);
   return state;
 }
@@ -99,6 +100,9 @@ export function reachable(state, unit, stride = strideOf(state, unit)) {
   return found;
 }
 
+/** Whether this battle has Old Major's lantern in it at all. */
+export const hasSkull = (state) => MISSIONS[state.mission].skull !== false;
+
 export function movesFor(state, unit) {
   if (unit.moved || unit.acted || unit.out) return new Map();
   const found = reachable(state, unit);
@@ -106,11 +110,35 @@ export function movesFor(state, unit) {
   return found;
 }
 
-function pathTo(state, unit, cell) {
+/** The way someone would walk to a hex they can reach. Where floors creak, a hero takes the quietest way that is short enough. */
+export function pathTo(state, unit, cell) {
+  const { creaks } = hooks(state);
+  if (creaks && sideOf(unit) === 'fold') return quietPath(state, unit, cell, creaks);
   const found = reachable(state, unit);
   const path = [];
   for (let at = cell; at !== null; at = found.get(at).from) path.unshift(at);
   return path;
+}
+
+function quietPath(state, unit, cell, creaks) {
+  const found = reachable(state, unit), start = { cell: unit.cell, cost: 0, noise: 0, from: null };
+  const stride = strideOf(state, unit), best = new Map(), open = [start];
+  while (open.length) {
+    open.sort((a, b) => a.noise - b.noise || a.cost - b.cost);
+    const here = open.shift();
+    if (here.cell === cell) {
+      const path = [];
+      for (let at = here; at; at = at.from) path.unshift(at.cell);
+      return path;
+    }
+    if ((best.get(here.cell) ?? Infinity) <= here.cost) continue; // A quieter way was at least as short.
+    best.set(here.cell, here.cost);
+    for (const next of around(here.cell)) {
+      const cost = here.cost + (terrainAt(state, next) === 'rough' && unit.kind !== 'nettle' ? 2 : 1);
+      if (found.has(next) && cost <= stride) open.push({ cell: next, cost, noise: here.noise + (creaks(state, next) ? 1 : 0), from: here });
+    }
+  }
+  throw new Error('no way there');
 }
 
 /** Whether a shot gets through, and whether the target has cover. The shooter takes the better line. `lobs` goes over walls. */
@@ -136,7 +164,8 @@ export function damage(state, unit, target, { bonus = null } = {}) {
   const add = (label, value) => { if (value) parts.push([label, value]); };
   if (unit.kind === 'quill' && !unit.moved) add('Steady', 1);
   if (sideOf(unit) === 'fold') {
-    const beside = active(state, 'fold').filter((ally) => ally.id !== unit.id && distance(ally.cell, target.cell) === 1);
+    // Someone made to doubt neither gives nor gets it.
+    const beside = unit.doubt ? [] : active(state, 'fold').filter((ally) => ally.id !== unit.id && !ally.doubt && distance(ally.cell, target.cell) === 1);
     add('Shoulder to Shoulder', Math.min(2, beside.length));
   }
   if (terrainAt(state, unit.cell) === 'step' && terrainAt(state, target.cell) !== 'step') add('High ground', 1);
@@ -150,9 +179,11 @@ export function damage(state, unit, target, { bonus = null } = {}) {
   return { total: Math.max(1, parts.reduce((sum, [, v]) => sum + v, 0)), parts };
 }
 
-/** Humans who hold their ground when others run. */
+/** Foremen and Trustees keep whoever is beside them in line. */
+const inCharge = (unit) => unit.kind === 'foreman' || Boolean(sheet(unit).orders);
+/** Those who hold their ground when others run or wake. */
 export function steady(state, unit) {
-  return unit.kind === 'foreman' || Boolean(sheet(unit).unmoved) || active(state, 'humans').some((u) => u.kind === 'foreman' && distance(u.cell, unit.cell) === 1);
+  return inCharge(unit) || Boolean(sheet(unit).unmoved) || active(state, 'humans').some((u) => inCharge(u) && distance(u.cell, unit.cell) === 1);
 }
 
 /** Nettle's charge at a target: where she stops and where the target is shoved, or null. */
@@ -165,7 +196,7 @@ export function charge(state, unit, target) {
         let blocked = false;
         while (push.length <= (sheet(unit).shove ?? 2) && !blocked) {
           const next = step(push.at(-1), direction);
-          if (isFree(state, next) && !sheet(target).machine) push.push(next); else blocked = true;
+          if (isFree(state, next) && !sheet(target).machine && !sheet(target).yoked) push.push(next); else blocked = true;
         }
         return { path, push, blocked };
       }
@@ -218,7 +249,7 @@ export function threat(state, unit) {
 /**
  * What could happen to a hero on the humans' next turn, for each of these cells they might stand on:
  * cell -> { count, down, blast }. `count` is how many humans could hit them there, `blast` whether a
- * charge goes off beside it, and `down` says
+ * charge goes off beside it or the mission is about to land something there, and `down` says
  * whether that is enough to bring them down. Cover is left out, so this errs on the safe side.
  */
 export function danger(state, hero, cells) {
@@ -230,8 +261,8 @@ export function danger(state, hero, cells) {
     for (const [cell, sum] of found) if (reach.has(cell)) { sum.count++; if (sheet(human).marks) sum.marks++; sum.hurt += Math.max(1, sheet(human).power - guard); }
   }
   return new Map([...found].map(([cell, { count, hurt, marks }]) => {
-    const blast = inBlast(state, cell), marked = marks || hero.marked ? count - (hero.marked ? 0 : 1) : 0;
-    return [cell, { count, ...(blast && { blast }), down: hurt + marked + (blast ? BLAST : 0) >= hero.hp }];
+    const blast = inBlast(state, cell), due = hooks(state).blast?.(state, cell) ?? 0, marked = marks || hero.marked ? count - (hero.marked ? 0 : 1) : 0;
+    return [cell, { count, ...((blast || due > 0) && { blast: true }), down: hurt + marked + (blast ? BLAST : 0) + due >= hero.hp }];
   }));
 }
 
@@ -296,12 +327,16 @@ export function act(before, action) {
       }
       own.gone?.(state, unit, tell);
       if (sheet(unit).hollow) { say('heap', { unit: unit.id }); continue; }
-      say('run', { unit: unit.id });
+      // An animal whose graft lets go wakes up and walks home. Anyone else runs.
+      const waking = Boolean(sheet(unit).wintered);
+      say(waking ? 'wake' : 'run', { unit: unit.id });
       dropChains(state, [unit.id], say);
-      gainLight(1);
+      const eye = active(state, 'fold').find((u) => sheet(u).lamplighter && !u.lit && distance(u.cell, unit.cell) === 1);
+      if (eye) eye.lit = true;
+      gainLight(eye ? 2 : 1);
       const shaken = active(state, 'humans').filter((u) => u.hp > 0 && !sheet(u).hollow && !sheet(u).machine && distance(u.cell, unit.cell) <= reach);
       const holding = shaken.filter((u) => steady(state, u));
-      if (shaken.length) say('panic', { from: unit.cell, reach, holding: holding.map((u) => u.id) });
+      if (shaken.length) say('panic', { from: unit.cell, reach, holding: holding.map((u) => u.id), ...(waking && { waking }) });
       for (const other of shaken) if (!holding.includes(other)) lose({ unit: other, amount: 1 }, 'panic');
     }
     if (state.over) return;
@@ -327,6 +362,17 @@ export function act(before, action) {
     unit.acted = !fresh;
     state.units.push(unit);
     return unit;
+  }
+
+  /** A ram's blow moves whoever it lands on straight back, if there is room. Nobody moves Boxer. */
+  function butt(ram, hero) {
+    if (hero.kind === 'boxer') return;
+    const direction = DIRECTIONS.find((d) => step(ram.cell, d) === hero.cell), to = direction === undefined ? null : step(hero.cell, direction);
+    if (!isFree(state, to)) return;
+    const path = [hero.cell, to];
+    hero.cell = to;
+    say('push', { unit: hero.id, path, blocked: false });
+    pickUp(hero);
   }
 
   /** Makes room on a hex: whoever or whatever is there goes to the nearest free one. */
@@ -355,10 +401,10 @@ export function act(before, action) {
     state.round++;
     for (const u of state.units) {
       u.braced = u.moved = u.acted = false;
-      delete u.marked; delete u.struck; delete u.slow;
+      delete u.marked; delete u.struck; delete u.slow; delete u.lit;
     }
     say('turn', { side: 'fold', round: state.round });
-    if (state.lantern.carrier) gainLight(1 + (state.lantern.carrier === 'tallow' ? 1 : 0));
+    if (state.lantern.carrier) gainLight(1 + (state.lantern.carrier === 'tallow' ? 1 : 0)); else if (!hasSkull(state) && MISSIONS[state.mission].light !== null) gainLight(1);
     own.newRound?.(state, tell);
   };
 
@@ -378,7 +424,7 @@ export function act(before, action) {
       unit.moved = true;
       say('move', { unit: unit.id, path });
       pickUp(unit);
-      own.moved?.(state, unit, tell);
+      own.moved?.(state, unit, tell, path);
     },
     attack() {
       const unit = ready(), target = find(state, action.target);
@@ -391,6 +437,9 @@ export function act(before, action) {
       target.struck = true;
       if (sheet(unit).marks && !target.marked) { target.marked = true; say('mark', { unit: target.id, by: unit.id }); }
       if (sheet(unit).hitches && !target.hitched) { target.hitched = true; say('hitch', { unit: target.id, by: unit.id }); }
+      if (sheet(unit).doubts && !target.doubt) { target.doubt = true; say('doubt', { unit: target.id, by: unit.id }); }
+      if (sheet(unit).levies && state.light) { state.light--; say('levy', { unit: target.id, by: unit.id }); say('light', { value: state.light }); }
+      if (sheet(unit).butts) butt(unit, target);
     },
     use() {
       const unit = ready(), jobs = jobsFor(state, unit), job = action.job ? jobs.find((j) => j.id === action.job) : jobs[0];
@@ -404,7 +453,7 @@ export function act(before, action) {
     store() {
       must(canOpenStore(state), 'the store is not there to open');
       state.store = 'spent';
-      state.light += STORE;
+      state.light += state.gives ?? STORE;
       say('store', { value: state.light });
       say('light', { value: state.light });
     },
@@ -464,7 +513,7 @@ export function act(before, action) {
         target.cell = push.at(-1);
         say('push', { unit: target.id, path: push, blocked });
         hurt([{ unit: target, amount: total }], 'strike', unit);
-        own.moved?.(state, unit, tell);
+        own.moved?.(state, unit, tell, path);
       }
     },
     wait() {
@@ -486,7 +535,7 @@ export function act(before, action) {
         for (const u of state.units) {
           u.moved = u.acted = false;
           if (u.bare <= state.round) delete u.bare;
-          delete u.hitched;
+          delete u.hitched; delete u.doubt;
         }
         say('turn', { side: 'humans', round: state.round });
         detonate(state, tell, broke, holds);

@@ -1,7 +1,7 @@
 // The grafts the squad finds. Each comes from the first win of one mission and changes one hero's sheet.
 import { ROSTER } from './roster.js';
 
-const { nettle, tallow } = ROSTER;
+const { nettle, tallow, marrow, pockets } = ROSTER;
 /** By mission: { name, hero, slot, text, fit }. `fit` lies over the hero's entry in roster.js. */
 export const GRAFTS = {
   'stakes-in-the-hill': { name: 'Shepherd\'s Glass', hero: 'tallow', slot: 'sense', text: 'Tallow\'s Reach is 3, up from 2.', fit: { reach: 3 } },
@@ -11,6 +11,10 @@ export const GRAFTS = {
   'black-smoke': { name: 'Blinkers', hero: 'boxer', slot: 'sense', text: 'The first hit on Boxer each round does 2 less.', fit: { blinkers: true } },
   'company-camp': { name: 'Burglar\'s Wrist', hero: 'pockets', slot: 'limb', text: 'Pockets has 5 Power, up from 4.', fit: { power: 5 } },
   'ring-it-yourself': { name: 'Long Crook', hero: 'tallow', slot: 'limb', text: 'Warm Light reaches 3 hexes, up from 2.', fit: { warmth: 3, signature: { ...tallow.signature, text: tallow.signature.text.replace('within 2 hexes', 'within 3 hexes') } } },
+  'the-lamp-round': { name: 'Lamplighter\'s Eye', hero: 'nettle', slot: 'sense', text: 'Once each round, an enemy who wakes or runs next to Nettle gives 1 more Light.', fit: { lamplighter: true } },
+  'the-treadwheel': { name: 'Quiet Heart', hero: 'marrow', slot: 'heart', text: 'Curdle costs 2 Light, down from 3.', fit: { signature: { ...marrow.signature, cost: 2 } } },
+  'the-count': { name: 'Honest Weight', hero: 'pockets', slot: 'heart', text: 'Cut the Braces costs 1 Light, down from 2.', fit: { signature: { ...pockets.signature, cost: 1 } } },
+  'the-low-road': { name: 'Long Road Boots', hero: 'quill', slot: 'limb', text: 'Quill\'s Stride is 4, up from 3.', fit: { stride: 4 } },
 };
 
 /** What each hero wears: hero -> fit. `worn` is a mission's own changes, such as Boxer starting tired. */
