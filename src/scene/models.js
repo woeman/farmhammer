@@ -1,4 +1,4 @@
-import { Box3, Group, GLTFLoader, TextureLoader, cloneSkinned } from '../../vendor/three.js';
+import { Box3, Group, GLTFLoader, MeshoptDecoder, TextureLoader, cloneSkinned } from '../../vendor/three.js';
 
 const NAMES = ['boxer', 'shed', 'skull', 'props', 'cast/tallow', 'cast/nettle', 'cast/quill', 'cast/hand', 'cast/gateman', 'cast/foreman'];
 /** Models that only some missions use. They are fetched when one of those begins. */
@@ -14,16 +14,23 @@ const EXTRA = {
   'chalk-quarry': ['cast/navvy', 'cast/blaster', 'cast/clerk', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
   'timber-road': ['cast/navvy', 'cast/chainman', 'cast/surveyor', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'livestock'],
   'the-cap': ['cast/navvy', 'cast/chainman', 'cast/surveyor', 'cast/blaster', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
-  'black-smoke': ['cast/navvy', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'mill', 'engine'],
-  'company-camp': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/clerk', 'cast/pockets', 'cast/clarion', 'cast/tractor'],
-  'ring-it-yourself': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/blaster', 'cast/clerk', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'mill', 'engine'],
-  'the-bill': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/slate', 'cast/pockets', 'cast/clarion', 'mill', 'livestock'],
+  'black-smoke': ['cast/navvy', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'mill', 'engine'],
+  'company-camp': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/clerk', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/tractor'],
+  'ring-it-yourself': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/blaster', 'cast/clerk', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'mill', 'engine'],
+  'the-bill': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/slate', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'mill', 'livestock'],
   'the-deed': ['cast/fowler', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/thrale', 'house'],
 };
 
+/** Every picture a model is painted with. */
+function imagesOf(scene) {
+  const images = new Set();
+  scene.traverse(({ material }) => { for (const value of Object.values(material ?? {})) if (value?.isTexture && value.image) images.add(value.image); });
+  return [...images];
+}
+
 /** Loads every model once. `onProgress` gets a number from 0 to 1. */
 export async function loadModels(onProgress) {
-  const loader = new GLTFLoader();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder); // See tools/squeeze-models.mjs.
   // Load textures as plain images. The default fetches them again, which strict pages block.
   loader.register((parser) => {
     parser.textureLoader = new TextureLoader(parser.options.manager);
@@ -31,7 +38,12 @@ export async function loadModels(onProgress) {
   });
   let done = 0;
   const scenes = {};
-  const fetchModel = async (file) => { scenes[file] ??= (await loader.loadAsync(`assets/models/${file}.glb`)).scene; };
+  const fetchModel = async (file) => {
+    if (scenes[file]) return;
+    const { scene } = await loader.loadAsync(`assets/models/${file}.glb`);
+    await Promise.all(imagesOf(scene).map((image) => image.decode?.().catch(() => {}))); // So the first frame has no pictures left to unpack.
+    scenes[file] = scene;
+  };
   await Promise.all(NAMES.map(async (file) => {
     await fetchModel(file);
     onProgress(++done / NAMES.length);

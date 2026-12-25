@@ -6,6 +6,7 @@ import { MISSIONS, startWith } from './battle/missions.js';
 import { ROSTER } from './battle/roster.js';
 import { BLAST, DREAM_COST, SAVE_VERSION, act, active, approach, approachMachine, canAttack, canDream, canOpenStore, createBattle, danger, find, hooks, jobsFor, movesFor, sheet, sideOf, signatureCells, STORE, terrainAt, threat, unitAt } from './battle/rules.js';
 import { DOWN, FUSE, LAYING, PANICKING, PANICKING_AS, RUNNING, cues } from './missions/chatter.js';
+import { createPace } from './render/pace.js';
 import { loadModels } from './scene/models.js';
 import { createStage } from './scene/stage.js';
 import { makeTextures } from './scene/textures.js';
@@ -766,7 +767,8 @@ function measure() {
 }
 addEventListener('resize', measure);
 
-let last = 0, slow = 20, running = true;
+const pace = createPace(saved);
+let last = 0, running = true;
 /** Moves the game on by `step` milliseconds without drawing the 3D picture. */
 function tick(ms, step) {
   stage.advance(calm.matches && !stage.moving ? 2 : ms / 1000, step);
@@ -785,11 +787,7 @@ function loop(ms) {
   // With nothing going on, half the frames are plenty, and kinder to the battery.
   if (!stage.moving && !fingers.size && step < 30) return;
   last = ms;
-  if (stage.moving) {
-    // Keep it smooth: when a phone falls behind, draw fewer pixels.
-    slow = slow * 0.95 + step * 0.05;
-    if (slow > 30 && stage.quality > 0.5) { stage.quality -= 0.15; slow = 20; }
-  }
+  if (!stage.moving) pace.rest(); else if (pace.frame(step)) stage.quality = pace.quality;
   frame(ms, step);
 }
 
@@ -798,6 +796,7 @@ async function start() {
   const models = await loadModels((done) => { bar.value = done; });
   loadFor = models.loadFor;
   stage = createStage({ canvas, ...models, textures: makeTextures(), calm });
+  stage.quality = pace.quality;
   measure();
   toTitle();
   frame(0, 0);

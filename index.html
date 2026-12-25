@@ -13,6 +13,19 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icons/iron-180.png">
 <link rel="icon" type="image/png" href="assets/icons/iron-192.png">
+<!-- Starts these downloads before the scripts ask for them. The models are NAMES in src/scene/models.js. -->
+<link rel="modulepreload" href="vendor/three.js">
+<link rel="modulepreload" href="src/main.js">
+<link rel="preload" as="fetch" crossorigin href="assets/models/boxer.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/models/shed.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/models/skull.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/models/props.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/models/cast/tallow.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/models/cast/nettle.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/models/cast/quill.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/models/cast/hand.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/models/cast/gateman.glb">
+<link rel="preload" as="fetch" crossorigin href="assets/models/cast/foreman.glb">
 <link rel="stylesheet" href="src/style.css">
 <link rel="stylesheet" href="src/ui/campaign.css">
 <link rel="stylesheet" href="src/ui/sound.css">
@@ -58,8 +71,8 @@
 <section id="map" aria-labelledby="map-name">
   <div id="map-scroll">
     <div id="land">
-      <img id="map-held" src="assets/map/held.webp" alt="" width="1080" height="2460">
-      <img id="map-won" src="assets/map/won.webp" alt="" width="1080" height="2460" hidden>
+      <img id="map-held" src="assets/map/held.webp" fetchpriority="low" alt="" width="1080" height="2460">
+      <img id="map-won" src="assets/map/won.webp" fetchpriority="low" alt="" width="1080" height="2460" hidden>
       <img id="map-grows" alt="" hidden>
       <ol id="map-seals"></ol>
     </div>

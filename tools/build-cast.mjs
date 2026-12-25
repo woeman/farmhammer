@@ -11,6 +11,7 @@ import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { dedup, prune, quantize } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
+import { squeeze } from './squeeze-models.mjs';
 import { BoxGeometry, Color, CylinderGeometry, Quaternion, SphereGeometry, Vector3 } from '../vendor/three.js';
 
 const IN = 'assets/models/community', OURS = 'assets/models/standins', OUT = 'assets/models/cast';
@@ -147,6 +148,27 @@ const CAST = {
     own: [
       { bone: 'body', tool: [0.07, 1.03, 0.33], kind: 'soft', color: '#efe3c2', rod: [[-0.17, -0.06, 0], [0.2, 0.07, 0.02], 0.045, 0.045] },
       { bone: 'body', tool: true, kind: 'soft', color: '#b03024', rod: [[-0.015, -0.005, 0], [0.03, 0.011, 0.002], 0.051, 0.051] },
+    ],
+  },
+  /* People of the farm who don't fight. They stand in scenes and in The Walk. */
+  gilt: {
+    from: 'pig-coat', tall: 2.1, tris: 8000, hips: 0.35, waist: 0.6, neck: 1.3,
+    arm: { from: [-0.42, 1.1], to: [-0.6, 0.62], thick: 0.17 },
+    // Her ledger, held to her chest.
+    own: [
+      { bone: 'body', kind: 'soft', color: '#5a2a24', box: [0.42, 0.5, 0.09], at: [0.14, 0.86, 0.57] },
+      { bone: 'body', kind: 'soft', color: '#ece4cc', box: [0.4, 0.47, 0.07], at: [0.155, 0.86, 0.57] },
+      { bone: 'body', kind: 'brass', color: BRASS, box: [0.05, 0.12, 0.1], at: [0.34, 0.86, 0.57] },
+    ],
+  },
+  hasp: {
+    from: 'otter-waistcoat', tall: 2.0, tris: 8000, hips: 0.7, waist: 0.85, neck: 1.42,
+    arm: { from: [-0.09, 1.25], to: [-0.2, 0.72], thick: 0.11 },
+    // An otter made into a ferret: a paler coat, a dark mask, and a ring of keys.
+    shape(v) { const [, y, z] = v.p; if (y > 1.45) v.c = y > 1.6 && y < 1.74 && z > 0.12 ? [0.42, 0.36, 0.34] : [1.45, 1.35, 1.15]; },
+    own: [
+      ...Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2; return { bone: 'arm', kind: 'brass', color: BRASS, egg: [0.03, 0.03, 0.02], at: [-0.2 + Math.cos(a) * 0.09, 0.62 + Math.sin(a) * 0.09, 0.12] }; }),
+      ...[-0.07, 0, 0.07].map((o) => ({ bone: 'arm', kind: 'iron', color: '#9aa0a8', rod: [[-0.2 + o, 0.54, 0.12], [-0.2 + o * 1.7, 0.3, 0.14], 0.014, 0.022] })),
     ],
   },
   straw: {
@@ -415,6 +437,7 @@ async function build(name) {
   await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ pattern: /^(NORMAL|TEXCOORD|COLOR|WEIGHTS)/, quantizeNormal: 8, quantizeTexcoord: 12, quantizeColor: 8, quantizeWeight: 8 }));
   const file = `${OUT}/${name}.glb`;
   await io.write(file, doc);
+  await squeeze(file);
   const count = doc.getRoot().listMeshes().flatMap((m) => m.listPrimitives()).reduce((s, p) => s + p.getIndices().getCount() / 3, 0);
   console.log(`${name}: ${count} triangles, ${Math.round((await stat(file)).size / 1024)} KB`);
 }
@@ -460,6 +483,7 @@ async function buildSet(name) {
   }
   await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ pattern: /^(NORMAL|TEXCOORD)/, quantizeNormal: 8, quantizeTexcoord: 12 }));
   await io.write(`assets/models/${name}.glb`, doc);
+  await squeeze(`assets/models/${name}.glb`);
   console.log(`${name}: ${Math.round((await stat(`assets/models/${name}.glb`)).size / 1024)} KB`);
 }
 

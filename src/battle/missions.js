@@ -5,7 +5,10 @@
 //   before, after: scenes for src/ui/story.js
 //   lines:   what is said during the battle, by moment: [[speaker, line], ...]. Each is said once.
 //   ending:  { won, lost, why: {} } as [title, text], where `why` holds other endings by state.why
-//   bell:    when and where the Thunderplough wakes, for missions that have it (see machine.js)
+//   bell:    when and where the Thunderplough wakes, for missions that have it (see machine.js), or a function of state.farm:
+//            { round, earliest, at, fire, mayRemain }, and any of: strain, what it starts with; ease, Strain falls by 1 each round;
+//            counts, the only kind that has to be gone when the fire is; rope, the first round the squad may ring it themselves;
+//            rest, Boxer's Grit in the harness for each round he slept
 //   squad:   { fixed, choose, from, suggest, places }, for missions where the player picks who goes
 //   light:   how much Light the squad starts with (2 unless it says), or null for a mission without the lantern.
 //            { start, most } also changes the limit. { plan: true } follows the farm's plan from campaign 2,
@@ -17,7 +20,7 @@
 //   words:   (`prologue` and `epilogue` are scenes somewhere else, told before `before` and after `after`:
 //            { place, cast, stand, lying, scene, flicker }, where `place` is a name in SCENERY in src/render/lit.js)
 //            { place, before, after, lines, ... } the story, from src/missions/
-//   rules:   what makes it more than a plain fight. All optional. `tell` is { say, hurt, heal, end, join, clear, leave }:
+//   rules:   what makes it more than a plain fight. All optional. `tell` is { say, hurt, heal, end, join, clear, leave, wake, arrivals }:
 //     settle(state, tell)        ends the battle when the goal is met; without it, the last human to run ends it
 //     moved(state, unit, tell)   someone ended a move          gone(state, unit, tell)   someone is leaving the board
 //     newRound / squadDone / humansTurn / roundOver (state, tell)   the clock. squadDone is before charges and waves
@@ -27,13 +30,20 @@
 //     inTheWay(state)            cells that something is parked on
 //     rooted(state, unit)        someone who can't walk
 //     propBroke(state, prop, tell)   a stack, a leg or the mill has just broken
+//     propHolds(state, prop, tell)   says yes when something that should have broken did not
+//     withstood(state, unit, tell)   a hero hit this human, who is still here
+//     woken(state, tell)             the bell has tolled
 //     kept(state)                what a win saves for later: { stone, beams, legs }
 //     burden(state, unit)        Stride lost to whatever they carry
-//     lure(state, unit), handsFull(state, unit), prize(state, target), order(state, unit)   how the humans think
+//     lure(state, unit), handsFull(state, unit), prize(state, target)   how the humans think
+//     order(state, unit, { walkMap, reachable })               the next action for this human, or nothing to let them think
+//     goalText(state), hint(state), signs(state)               what the player is told and shown
+//     quiet(state)               nobody will hit back yet      careful(state)   what to say before a turn ends badly
 //     canMeddle(state, unit, cell), meddle(state, unit, tell)   what a human can do here besides hitting
-//     goalText(state), hint(state), marks(state)               what the player is told and shown
 import { BELL } from './bell.js';
 import { START, TERRAIN } from './toolyard.js';
+import { BLACK_SMOKE } from '../missions/black-smoke.js';
+import { COMPANY_CAMP } from '../missions/company-camp.js';
 import { FALLING_IRON } from '../missions/falling-iron.js';
 import { GATEHOUSE } from '../missions/gatehouse.js';
 import { THE_DEED } from '../missions/the-deed.js';
@@ -44,6 +54,8 @@ import { CHALK_QUARRY } from '../missions/chalk-quarry.js';
 import { STAKES } from '../missions/stakes-in-the-hill.js';
 import { THE_CAP } from '../missions/the-cap.js';
 import { TIMBER_ROAD } from '../missions/timber-road.js';
+import { RING_IT_YOURSELF } from '../missions/ring-it-yourself.js';
+import { THE_BILL } from '../missions/the-bill.js';
 import { TOOL_YARD_WORDS } from '../missions/tool-yard.js';
 
 export const MISSIONS = {
@@ -59,6 +71,10 @@ export const MISSIONS = {
   'timber-road': TIMBER_ROAD,
   'the-cap': THE_CAP,
   'the-deed': THE_DEED,
+  'black-smoke': BLACK_SMOKE,
+  'company-camp': COMPANY_CAMP,
+  'ring-it-yourself': RING_IT_YOURSELF,
+  'the-bill': THE_BILL,
 };
 
 /** The opening positions for a mission where the player picked these heroes. */

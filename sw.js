@@ -1,5 +1,5 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-const CACHE = 'farmhammer-v11';
+const CACHE = 'farmhammer-v12';
 const SHELL = [
   './',
   'src/battle/ai.js',
@@ -21,6 +21,7 @@ const SHELL = [
   'src/main.js',
   'src/render/iron.js',
   'src/render/lit.js',
+  'src/render/pace.js',
   'src/render/passes.js',
   'src/scene/actors.js',
   'src/scene/boxer.js',
@@ -51,6 +52,7 @@ const SHELL = [
   'src/ui/story.css',
   'src/ui/story.js',
   'src/battle/units.js',
+  'src/missions/black-smoke.js',
   'src/missions/chatter.js',
   'src/missions/chalk-quarry.js',
   'src/missions/stakes-in-the-hill.js',
@@ -63,12 +65,15 @@ const SHELL = [
   'src/scene/props.js',
   'src/ui/choice.css',
   'src/ui/choice.js',
+  'src/missions/company-camp.js',
   'src/missions/falling-iron.js',
   'src/missions/gatehouse.js',
   'src/missions/long-barn.js',
   'src/missions/market-wagon.js',
   'src/missions/the-deed.js',
   'src/missions/threshing-floor.js',
+  'src/missions/ring-it-yourself.js',
+  'src/missions/the-bill.js',
   'src/missions/tool-yard.js',
   'vendor/three.js',
   'assets/fonts/grenze-400.woff2',
@@ -93,6 +98,8 @@ const SHELL = [
   'assets/models/cast/clarion.glb',
   'assets/models/cast/marrow.glb',
   'assets/models/cast/thrale.glb',
+  'assets/models/cast/gilt.glb',
+  'assets/models/cast/hasp.glb',
   'assets/models/cast/hand.glb',
   'assets/models/cast/gateman.glb',
   'assets/models/cast/fowler.glb',
