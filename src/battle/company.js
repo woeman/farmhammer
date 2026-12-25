@@ -6,11 +6,11 @@ import { active, sheet, unitAt } from './units.js';
 export const BLAST = 3;       // What a charge takes from everyone beside it, whatever their Guard.
 export const OVERTIME_REACH = 2;
 
-/** Things that can be broken. `charge` and `tractor` are what one blast or one blow takes off them. */
+/** Things that can be broken. `charge` and `tractor` are what one blast or one blow takes off them, and `hand` what a man on foot does, if he can. */
 export const PROPS = {
   stone: { name: 'Stone stack', hp: 2, charge: 2, tractor: 1 },
   leg: { name: 'Mill leg', hp: 2, charge: 2, tractor: 1 },
-  mill: { name: 'The mill', hp: 4, charge: 3, tractor: 3 },
+  mill: { name: 'The mill', hp: 4, charge: 3, tractor: 3, hand: 1 },
 };
 
 /** Sets out a mission's things: [[kind, column, row, hp?], ...]. */
@@ -25,26 +25,28 @@ export const inBlast = (state, cell) => state.charges.some((c) => distance(c.cel
 /** The charge a hero at `cell` could put out. */
 export const chargeNear = (state, cell) => state.charges.find((c) => distance(c.cell, cell) <= 1) ?? null;
 
-/** Whether a tractor could hit this thing from `from`. */
-export const canSmash = (unit, prop, from = unit.cell) => Boolean(sheet(unit).machine) && prop.hp > 0 && distance(from, prop.cell) === 1;
+/** Who breaks this: a tractor, a man by hand, or nobody. */
+export const smashCause = (unit, prop) => (sheet(unit).machine ? 'tractor' : PROPS[prop.kind].hand && !sheet(unit).lays ? 'hand' : null);
+/** Whether someone could hit this thing from `from`. */
+export const canSmash = (unit, prop, from = unit.cell) => smashCause(unit, prop) !== null && prop.hp > 0 && distance(from, prop.cell) === 1;
 
 /** Takes strength off something, and says so when it breaks. */
-export function hitProp(state, prop, cause, { say }, broke) {
+export function hitProp(state, prop, cause, { say }, broke, holds) {
   prop.hp = Math.max(0, prop.hp - PROPS[prop.kind][cause]);
   say('crack', { prop: prop.id, hp: prop.hp, cause });
-  if (prop.hp) return;
+  if (prop.hp || holds?.(state, prop)) return;
   say('break', { prop: prop.id, kind: prop.kind, cell: prop.cell, cause });
   broke?.(state, prop);
 }
 
 /** Every charge goes off, one after another. */
-export function detonate(state, tell, broke) {
+export function detonate(state, tell, broke, holds) {
   const { charges } = state;
   state.charges = [];
   for (const { cell } of charges) {
     if (state.over) return;
     tell.say('blast', { cell });
-    for (const prop of standing(state).filter((p) => distance(p.cell, cell) <= 1)) hitProp(state, prop, 'charge', tell, broke);
+    for (const prop of standing(state).filter((p) => distance(p.cell, cell) <= 1)) hitProp(state, prop, 'charge', tell, broke, holds);
     tell.hurt(active(state).filter((u) => distance(u.cell, cell) <= 1).map((unit) => ({ unit, amount: BLAST })), 'blast');
   }
 }

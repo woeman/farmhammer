@@ -2,8 +2,8 @@
 // saved, copied and undone. `act` never changes the state it is given: it returns a new one
 // and the list of things that happened, which the screen plays back.
 import { COLS, DIRECTIONS, around, cellAt, distance, linesBetween, setRows, step, within } from './hex.js';
-import { BLAST, canSmash, chargeCells, chargeNear, detonate, hitProp, inBlast, overtime, propAt, setOut } from './company.js';
-import { batterDamage, bellDue, besideMachine, canBatter, canPull, driveLine, dropChains, endMachineRound, hookChain, isUnderMachine, nearestFree, pull, strain, toll } from './machine.js';
+import { BLAST, canSmash, chargeCells, chargeNear, detonate, hitProp, inBlast, overtime, propAt, setOut, smashCause } from './company.js';
+import { batterDamage, bellDue, besideMachine, canBatter, canPull, canRing, driveLine, dropChains, endMachineRound, hookChain, isUnderMachine, nearestFree, pull, strain, toll } from './machine.js';
 import { MISSIONS } from './missions.js';
 import { ROSTER } from './roster.js';
 import { active, find, sheet, sideOf, unitAt } from './units.js';
@@ -51,10 +51,11 @@ const keeper = (units, light) => (light === null ? null : (units.find((u) => u.k
 export function createBattle(id = 'tool-yard', start = MISSIONS[id].start, farm = null) {
   const { terrain, waves = [], bell = null, goal = null, light = 2, props = [], worn = {} } = MISSIONS[id];
   farm = { ...FARM, ...farm };
+  const suit = (part) => (typeof part === 'function' ? part(farm) : part); // Some parts of a mission depend on what the farm has.
   const fits = fitsFrom(farm.grafts, worn);
   const count = {};
   const units = start.map(([kind, col, row]) => muster(kind, cellAt(col, row), count[kind] = (count[kind] ?? 0) + 1, fits[kind]));
-  const state = { version: SAVE_VERSION, mission: id, round: 1, turn: 'fold', ...startLight(light, farm), farm, dreamed: false, terrain: [...terrain], barricades: [], props: setOut(typeof props === 'function' ? props(farm) : props, cellAt), charges: [], waves, bell, machine: null, lantern: { carrier: keeper(units, light), cell: null }, units, goal: structuredClone(goal), over: null, why: null };
+  const state = { version: SAVE_VERSION, mission: id, round: 1, turn: 'fold', ...startLight(light, farm), farm, dreamed: false, terrain: [...terrain], barricades: [], props: setOut(suit(props), cellAt), charges: [], waves, bell: suit(bell), machine: null, lantern: { carrier: keeper(units, light), cell: null }, units, goal: structuredClone(goal), over: null, why: null };
   useBoard(state);
   return state;
 }
@@ -80,6 +81,7 @@ const isFree = (state, cell) => cell !== null && standable(state, cell) && !unit
 /** Everywhere a unit could walk now: cell -> { cost, from }. Allies let each other through. */
 export function reachable(state, unit, stride = strideOf(state, unit)) {
   const found = new Map([[unit.cell, { cost: 0, from: null }]]);
+  if (hooks(state).rooted?.(state, unit)) return found;
   const open = [unit.cell];
   while (open.length) {
     open.sort((a, b) => found.get(a).cost - found.get(b).cost);
@@ -98,7 +100,7 @@ export function reachable(state, unit, stride = strideOf(state, unit)) {
 }
 
 export function movesFor(state, unit) {
-  if (unit.moved || unit.acted || unit.out || hooks(state).rooted?.(state, unit)) return new Map();
+  if (unit.moved || unit.acted || unit.out) return new Map();
   const found = reachable(state, unit);
   for (const cell of found.keys()) if (unitAt(state, cell)) found.delete(cell);
   return found;
@@ -150,7 +152,7 @@ export function damage(state, unit, target, { bonus = null } = {}) {
 
 /** Humans who hold their ground when others run. */
 export function steady(state, unit) {
-  return unit.kind === 'foreman' || active(state, 'humans').some((u) => u.kind === 'foreman' && distance(u.cell, unit.cell) === 1);
+  return unit.kind === 'foreman' || Boolean(sheet(unit).unmoved) || active(state, 'humans').some((u) => u.kind === 'foreman' && distance(u.cell, unit.cell) === 1);
 }
 
 /** Nettle's charge at a target: where she stops and where the target is shoved, or null. */
@@ -247,6 +249,8 @@ export function danger(state, hero, cells) {
  * and while the Thunderplough is up:
  *   { type: 'lever', lever, direction } { type: 'cut', unit, chain }
  *   { type: 'chain', unit }             { type: 'batter', unit }
+ * and where the squad has the bell rope:
+ *   { type: 'ring' }
  */
 export function act(before, action) {
   useBoard(before);
@@ -301,14 +305,21 @@ export function act(before, action) {
       for (const other of shaken) if (!holding.includes(other)) lose({ unit: other, amount: 1 }, 'panic');
     }
     if (state.over) return;
+    if (by && sideOf(by) === 'fold' && state.turn === 'fold') for (const { unit } of hits) if (sideOf(unit) === 'humans' && !unit.out) own.withstood?.(state, unit, tell);
     if (!own.settle && !active(state, 'humans').length && !state.waves.length) end('won');
     else if (!active(state, 'fold').length) {
-      if (state.bell && !state.machine) { toll(state, tell); newRound(); } else end('lost');
+      if (state.bell && !state.machine) wake(); else end('lost');
     }
   };
   const end = (result, why = null) => { state.over = result; state.why = why; say('over', { result }); };
-  const broke = (s, prop) => own.propBroke?.(s, prop, tell);
-  const tell = { say, hurt, heal, end, join, clear, strikeProp: (prop, cause) => hitProp(state, prop, cause, { say }, broke) };
+  /** The bell tolls by itself. In the humans' turn that cuts them short, and the squad goes next. */
+  const wake = () => {
+    toll(state, tell);
+    own.woken?.(state, tell);
+    if (state.turn === 'humans') newRound();
+  };
+  const broke = (s, prop) => own.propBroke?.(s, prop, tell), holds = (s, prop) => own.propHolds?.(s, prop, tell) ?? false;
+  const tell = { say, hurt, heal, end, join, clear, wake, arrivals: () => arrivals(), strikeProp: (prop, cause) => hitProp(state, prop, cause, { say }, broke, holds) };
   /** Someone new steps onto the board, on this hex or the nearest free one. */
   function join(kind, cell, { ready: fresh = true } = {}) {
     const human = ROSTER[kind].side === 'humans';
@@ -376,7 +387,7 @@ export function act(before, action) {
       unit.acted = true;
       say('strike', { unit: unit.id, target: target.id, amount: total, parts });
       hurt([{ unit: target, amount: total }], 'strike', unit);
-      if (target.out || sideOf(target) !== 'fold') return;
+      if (target.out || sideOf(target) !== 'fold' || state.turn === 'fold') return;
       target.struck = true;
       if (sheet(unit).marks && !target.marked) { target.marked = true; say('mark', { unit: target.id, by: unit.id }); }
       if (sheet(unit).hitches && !target.hitched) { target.hitched = true; say('hitch', { unit: target.id, by: unit.id }); }
@@ -409,7 +420,7 @@ export function act(before, action) {
       must(prop && canSmash(unit, prop), 'nothing to break there');
       unit.acted = true;
       say('smash', { unit: unit.id, prop: prop.id });
-      tell.strikeProp(prop, 'tractor');
+      tell.strikeProp(prop, smashCause(unit, prop));
     },
     signature() {
       const unit = ready(), { signature } = sheet(unit);
@@ -478,8 +489,8 @@ export function act(before, action) {
           delete u.hitched;
         }
         say('turn', { side: 'humans', round: state.round });
-        detonate(state, tell, broke);
-        if (state.over) return;
+        detonate(state, tell, broke, holds);
+        if (state.over || state.turn === 'fold') return; // A blast can wake the machine, and that ends their turn.
         overtime(state, tell);
         arrivals();
         own.humansTurn?.(state, tell);
@@ -488,8 +499,12 @@ export function act(before, action) {
       if (state.machine) endMachineRound(state, tell);
       own.roundOver?.(state, tell);
       if (state.over) return;
-      if (bellDue(state)) toll(state, tell);
-      newRound();
+      if (bellDue(state)) wake(); else newRound();
+    },
+    ring() {
+      must(canRing(state), 'the rope is not to be pulled now');
+      toll(state, tell, true);
+      own.woken?.(state, tell);
     },
     lever() {
       must(canPull(state, action.lever), 'cannot be pulled now');
@@ -513,7 +528,9 @@ export function act(before, action) {
       const unit = ready();
       must(state.machine && sideOf(unit) === 'humans' && canBatter(state, unit), 'cannot reach the machine');
       unit.acted = true;
-      strain(state, batterDamage(state, unit), 'strike', tell, unit.id);
+      const amount = batterDamage(state, unit);
+      state.machine.struck = true;
+      strain(state, amount, 'strike', tell, unit.id);
     },
   };
   function heal(unit, most) {

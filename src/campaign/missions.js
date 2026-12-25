@@ -93,22 +93,25 @@ export const WINDMILL = {
       id: 'black-smoke', name: 'Black Smoke', when: 'First frost', pin: [35, 47],
       about: 'Four lines of smoke on the horizon, coming straight for the mill.',
       squad: 'Boxer and 3 you choose', goal: 'Stop four tractors', extra: 'No round ends with Strain above 5',
-      extraMet: ({ eased }) => eased,
+      extraMet: ({ eased }) => eased, built: true,
     },
     {
       id: 'company-camp', name: 'The Company Camp', when: 'Two nights later', pin: [65, 36],
       about: 'Boxer is asleep, and the Company is a mile away, getting ready. Three small animals go to ruin its week.',
       squad: 'Pockets and 2 you choose, without Boxer', goal: 'Do four quiet jobs, then get out', extra: 'Never raise the alarm',
+      extraMet: ({ goal }) => !goal.alarm, built: true,
     },
     {
       id: 'ring-it-yourself', name: 'Ring It Yourself', when: 'The longest night', pin: [35, 26],
       about: 'The whole Company comes for the mill. This time the bell does not ring by itself.',
-      squad: 'Quill and 3 you choose, without Boxer', goal: 'Hold the mill', extra: 'Do not ring the bell before round 5',
+      squad: 'Quill and 3 you choose, without Boxer', goal: 'Hold the mill', extra: 'Let Boxer sleep until round 5',
+      extraMet: ({ goal }) => goal.woke >= 5, built: true,
     },
     {
       id: 'the-bill', name: 'The Bill', when: 'The morning after', pin: [50, 15],
       about: 'The Company has no army left. It has one director, one tractor, and a bill for damages.',
       squad: 'Quill, Tallow and 2 you choose, without Boxer', goal: 'Make Director Slate leave', extra: 'Stop both tractors before she goes',
+      extraMet: ({ goal }) => goal.stopped === 2, built: true,
     },
   ],
 };

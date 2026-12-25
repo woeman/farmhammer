@@ -4,7 +4,7 @@ import { planAtMachine } from './machine-ai.js';
 import { act, active, blastCells, canAttack, canSmash, damage, find, hooks, inBlast, layCells, reachable, sheet, sight, standing, terrainAt, unitAt } from './rules.js';
 
 // Surveyors mark first. Blasters go before the crowd, so there is room for a charge.
-const ORDER = ['surveyor', 'blaster', 'chainman', 'tractor', 'navvy', 'clerk', 'fowler', 'hand', 'gateman', 'foreman', 'thrale', 'straw', 'tallstraw'];
+const ORDER = ['slate', 'surveyor', 'blaster', 'chainman', 'tractor', 'navvy', 'clerk', 'fowler', 'hand', 'gateman', 'foreman', 'thrale', 'straw', 'tallstraw'];
 
 /** Steps to walk from every cell to the nearest of `goals`, ignoring whoever stands in the way. */
 function walkMap(state, goals) {
@@ -26,12 +26,12 @@ export function nextHumanAction(state, random = null) {
   if (!waiting.length) return { type: 'end' };
   // Finish the one who has walked before starting another.
   const unit = waiting.find((u) => u.moved) ?? waiting[0];
+  const own = hooks(state).order?.(state, unit, { walkMap, reachable });
+  if (own) return own;
   if (state.machine) {
     const { cell, action } = planAtMachine(state, unit, walkMap, random);
     return cell !== unit.cell ? { type: 'move', unit: unit.id, to: cell } : action ?? { type: 'wait', unit: unit.id };
   }
-  const own = hooks(state).order?.(state, unit);
-  if (own) return own;
   const plan = sheet(unit).lays ? chooseCharge(state, unit, random) : choose(state, unit, random);
   if (plan.cell !== unit.cell) return { type: 'move', unit: unit.id, to: plan.cell };
   if (plan.lay !== undefined) return { type: 'lay', unit: unit.id, cell: plan.lay };

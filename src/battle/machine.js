@@ -1,8 +1,9 @@
 // The Thunderplough: the bell that wakes it, its four levers, its Strain, and the chains men
 // hook on its legs. It is never a unit. While Boxer drives it, his Grit is what keeps it going.
 import { DIRECTIONS, around, cellAt, distance, linesBetween, spot, step, within } from './hex.js';
-import { propAt } from './company.js';
+import { propAt, standing } from './company.js';
 import { ROSTER } from './roster.js';
+import { sheet } from './units.js';
 
 export const STRAIN_CHOKE = 8; // Above this, the furnace chokes and the next round is lost.
 export const STRAIN_SAFE = 5;  // A round that ends above this costs Boxer Grit.
@@ -12,9 +13,10 @@ const PULLS = 2;
 const LONGEST = 4;
 const THRESH_REACH = 3;
 const RECOVER = 4;
+const WAKES_WITH = 6; // The least Grit Boxer has when he is woken early.
 
 export const LEVERS = {
-  drive: { name: 'Drive', strain: 2, nerve: 6, aimed: true, text: 'Walks up to 4 hexes in a line. Men in the way are thrown aside and lose 6 Nerve. Leaves a trench that shelters the squad.' },
+  drive: { name: 'Drive', strain: 2, nerve: 6, aimed: true, text: 'Walks up to 4 hexes in a line. Whoever is in the way is thrown aside and loses 6 Nerve. Leaves a trench that shelters the squad.' },
   thresh: { name: 'Thresh', strain: 2, nerve: 5, aimed: true, text: 'Every man within 3 hexes in front loses 5 Nerve.' },
   toll: { name: 'Toll', strain: 3, nerve: 2, grit: 2, text: 'Every man on the map loses 2 Nerve. The heroes on foot recover 2 Grit.' },
   stand: { name: 'Stand', strain: -3, text: 'Hits on the machine do half damage until next round.' },
@@ -23,6 +25,8 @@ export const LEVERS = {
 const isHuman = (unit) => ROSTER[unit.kind].side === 'humans';
 const present = (state) => state.units.filter((u) => !u.out);
 export const driver = (state) => state.units.find((u) => u.aboard);
+/** Whoever still has to be driven off before the fire goes out: everyone, or only the kind the mission counts. */
+export const stillHere = (state) => present(state).filter((u) => isHuman(u) && (!state.bell.counts || u.kind === state.bell.counts));
 
 /* ---------- Asking about it ---------- */
 
@@ -43,7 +47,7 @@ export function driveLine(state, direction) {
   const { machine } = state, line = [machine.cell];
   while (line.length <= LONGEST - machine.chains.length) {
     const next = step(line.at(-1), direction);
-    if (next === null || around(next).length < 6 || around(next).some((c) => state.terrain[c] === 'dark')) break;
+    if (next === null || around(next).length < 6 || footprint(next).some((c) => state.terrain[c] === 'dark' || propAt(state, c)?.kind === 'mill')) break;
     line.push(next);
   }
   return line;
@@ -78,11 +82,18 @@ export function canBatter(state, unit, cell = unit.cell) {
   return linesBetween(cell, state.machine.cell).some((line) => line.every((c) => state.terrain[c] !== 'wall'));
 }
 export const batterDamage = (state, unit) => {
-  const full = Math.max(1, ROSTER[unit.kind].power - ROSTER[driver(state).kind].guard);
-  return state.machine.standing ? Math.ceil(full / 2) : full;
+  const { guard, blinkers } = sheet(driver(state));
+  const full = Math.max(1, sheet(unit).power - guard - (blinkers && !state.machine.struck ? 2 : 0));
+  // A tractor's ram is all weight, so bracing for it helps more.
+  return state.machine.standing ? Math.max(1, (sheet(unit).machine ? Math.floor : Math.ceil)(full / 2)) : full;
 };
 
 /** Whether the bell should ring now that a round is over: at its hour, or sooner once a hero is down. */
+/** Whether the squad can ring for Boxer now: only where there is a rope, and before anyone has moved. */
+export const canRing = (state) => Boolean(state.bell?.rope) && !state.machine && !state.over && state.turn === 'fold' && state.round >= state.bell.rope && present(state).every((u) => isHuman(u) || (!u.moved && !u.acted));
+/** What Boxer would have in the harness if the bell rang now. The longer he sleeps, the more it is. */
+export const restedGrit = (state) => Math.max(WAKES_WITH, state.bell.rest * state.round);
+
 export const bellDue = (state) => Boolean(state.bell) && !state.machine && (state.round >= state.bell.round || (state.round >= state.bell.earliest && state.units.some((u) => u.out && !isHuman(u))));
 
 /* ---------- Changing the battle. `tell` is what the rules lend: { say, hurt, heal, end } ---------- */
@@ -109,27 +120,28 @@ function clearTheWay(state, cells) {
 }
 
 /** The bell tolls: Boxer leaves the board, the others get up, and the machine walks on. */
-export function toll(state, { say }) {
-  const { at, fire } = state.bell, cell = cellAt(...at);
+export function toll(state, { say, join }, rung = false) {
+  const { at, fire, rest, strain: warm = 0 } = state.bell, cell = cellAt(...at);
   // An early bell brings the later waves forward too, so the fire always burns for the same fight.
-  const early = state.bell.round - state.round;
+  const early = state.bell.rope ? 0 : state.bell.round - state.round;
   state.waves = state.waves.map((w) => ({ ...w, round: w.round - early }));
-  say('bell');
-  const boxer = state.units.find((u) => u.kind === 'boxer');
-  boxer.hp = ROSTER.boxer.hp;
+  say('bell', { rung });
+  const boxer = state.units.find((u) => u.kind === 'boxer') ?? join('boxer', cell);
+  boxer.hp = rest ? Math.min(sheet(boxer).hp, restedGrit(state)) : sheet(boxer).hp;
   boxer.out = boxer.aboard = true;
   say('harness', { unit: boxer.id });
 
   const lit = state.terrain.flatMap((kind, c) => (kind === 'dark' ? [c] : []));
   for (const c of lit) state.terrain[c] = 'open';
-  state.machine = { cell, direction: null, strain: 0, pulled: [], chains: [], fire, choked: false, standing: false, strained: false };
+  state.machine = { cell, direction: null, strain: warm, pulled: [], chains: [], fire, choked: false, standing: false, strained: false };
   state.barricades = state.barricades.filter((c) => !isUnderMachine(state, c));
+  state.charges = state.charges.filter((c) => !isUnderMachine(state, c.cell));
   for (const c of footprint(cell)) state.terrain[c] = 'open';
   say('grow', { cells: lit });
 
   const moved = clearTheWay(state, footprint(cell));
   for (const unit of state.units.filter((u) => !isHuman(u) && !u.aboard)) {
-    const most = ROSTER[unit.kind].hp;
+    const most = sheet(unit).hp;
     if (unit.out) {
       unit.out = false;
       unit.hp = RECOVER;
@@ -169,7 +181,11 @@ export function pull(state, { lever, direction }, { say, hurt, heal }) {
     machine.cell = path.at(-1);
     for (const c of path.slice(0, -1)) state.terrain[c] = 'trench';
     const thrown = clearTheWay(state, [...swept, ...footprint(path[0]), ...footprint(machine.cell)]);
-    say('drive', { path, direction, broken, crushed, thrown });
+    // Stacks and charges are trodden flat, and the charges go out.
+    const flat = standing(state).filter((p) => swept.has(p.cell)), trodden = state.charges.filter((c) => swept.has(c.cell)).map((c) => c.cell);
+    for (const prop of flat) prop.hp = 0;
+    state.charges = state.charges.filter((c) => !swept.has(c.cell));
+    say('drive', { path, direction, broken, crushed, thrown, flat: flat.map((p) => p.id), trodden });
     dropChains(state, struck.map((u) => u.id), say);
     hurt(struck.filter(isHuman).map((unit) => ({ unit, amount: nerve })), 'plough');
   } else if (lever === 'thresh') {
@@ -179,7 +195,7 @@ export function pull(state, { lever, direction }, { say, hurt, heal }) {
   } else if (lever === 'toll') {
     say('toll');
     for (const unit of present(state).filter((u) => !isHuman(u))) heal(unit, grit);
-    hurt(men().map((unit) => ({ unit, amount: nerve })), 'toll');
+    hurt(men().filter((u) => !sheet(u).machine).map((unit) => ({ unit, amount: nerve })), 'toll');
   } else {
     machine.standing = true;
     say('stand');
@@ -223,11 +239,12 @@ export function endMachineRound(state, tell) {
     say('choke');
   }
   machine.pulled = [];
-  machine.standing = false;
+  machine.standing = machine.struck = false;
+  // When the farm shares its light, everyone pulls with him.
+  if (state.bell.ease && machine.strain) { machine.strain--; say('ease', { strain: machine.strain }); }
   machine.fire--;
   say('fire', { left: machine.fire });
   if (machine.fire === 0) {
-    const left = present(state).filter(isHuman).length;
-    end(left <= state.bell.mayRemain ? 'won' : 'lost', 'fire');
+    end(stillHere(state).length <= state.bell.mayRemain ? 'won' : 'lost', 'fire');
   }
 }
