@@ -145,6 +145,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     // Anything still moving belongs to what was shown before, so it stops here for good.
     tweens.clear();
     effects.clear();
+    frames = 0; // So the shadows are drawn afresh at once.
     surge = shake = 0;
     useBoard(state);
     setGround(state.terrain);
