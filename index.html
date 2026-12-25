@@ -1,11 +1,12 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<title>Farmhammer art styles</title>
+<meta name="claude:search" content="Four art styles for Farmhammer, a turn-based squad tactics game about farm animals taking over the farm. The same night-time farmyard, horse hero and walking war machine are drawn live in realistic 3D, chunky pixel art, three-ink woodcut and stained glass. Switch camera views, drag to turn all four together, and enlarge one to look closer.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Farmhammer</title>
 <meta name="description" content="Turn-based squad tactics on a farm that has had enough.">
-<meta name="theme-color" content="#0b0a10">
+<meta name="theme-color" content="#5c1712">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Farmhammer">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -15,11 +16,75 @@
 <link rel="stylesheet" href="src/style.css">
 </head>
 <body>
-<main class="title-screen">
-  <img src="assets/icons/iron-512.png" width="256" height="256" alt="A draft horse with a black iron hand and a sledgehammer, in front of a harvest moon">
+<header>
   <h1>Farmhammer</h1>
-  <p>The yard is being prepared.</p>
+  <nav aria-label="Camera">
+    <button data-view="yard" aria-pressed="true">Yard</button>
+    <button data-view="board" aria-pressed="false">Game board</button>
+    <button data-view="boxer" aria-pressed="false">Boxer</button>
+    <button data-view="plough" aria-pressed="false">War machine</button>
+  </nav>
+</header>
+<main id="stage">
+  <canvas id="view" aria-label="The same farmyard battlefield drawn in four art styles. Drag to turn the camera."></canvas>
+    <section class="pane" id="iron" aria-labelledby="iron-name">
+      <div class="window"></div>
+      <div class="plate">
+        <img src="assets/icons/iron-192.png" width="56" height="56" alt="Iron Cathedral phone icon">
+        <div>
+          <h2 id="iron-name">Iron Cathedral</h2>
+          <p class="kind">Realistic 3D</p>
+        </div>
+        <button class="size" data-open="iron"><span class="more">Enlarge</span><span class="less">Show all four</span><span class="sr"> Iron Cathedral</span></button>
+        <p class="note">The most epic up close. It asks the most of a phone, and every new unit needs a detailed model.</p>
+        <button class="icon" data-icon="iron" aria-pressed="false"><span>Use as phone icon</span></button>
+      </div>
+    </section>
+    <section class="pane" id="pixel" aria-labelledby="pixel-name">
+      <div class="window"></div>
+      <div class="plate">
+        <img src="assets/icons/pixel-192.png" width="56" height="56" alt="Pixel Uprising phone icon">
+        <div>
+          <h2 id="pixel-name">Pixel Uprising</h2>
+          <p class="kind">Highly pixelated 3D</p>
+        </div>
+        <button class="size" data-open="pixel"><span class="more">Enlarge</span><span class="less">Show all four</span><span class="sr"> Pixel Uprising</span></button>
+        <p class="note">Chunky, moody and the fewest pixels to draw. Small units turn to mush on the game board, so they would need extra outlines.</p>
+        <button class="icon" data-icon="pixel" aria-pressed="false"><span>Use as phone icon</span></button>
+      </div>
+    </section>
+    <section class="pane" id="ink" aria-labelledby="ink-name">
+      <div class="window"></div>
+      <div class="plate">
+        <img src="assets/icons/ink-192.png" width="56" height="56" alt="Red Woodcut phone icon">
+        <div>
+          <h2 id="ink-name">Red Woodcut</h2>
+          <p class="kind">Three-ink print in 3D</p>
+        </div>
+        <button class="size" data-open="ink"><span class="more">Enlarge</span><span class="less">Show all four</span><span class="sr"> Red Woodcut</span></button>
+        <p class="note">Looks like a rebel poster, and like no other tactics game. With only three inks, teams must be told apart by shape.</p>
+        <button class="icon" data-icon="ink" aria-pressed="false"><span>Use as phone icon</span></button>
+      </div>
+    </section>
+    <section class="pane" id="glass" aria-labelledby="glass-name">
+      <div class="window"></div>
+      <div class="plate">
+        <img src="assets/icons/glass-192.png" width="56" height="56" alt="Stained Glass phone icon">
+        <div>
+          <h2 id="glass-name">Stained Glass</h2>
+          <p class="kind">Cut-glass panes in 3D</p>
+        </div>
+        <button class="size" data-open="glass"><span class="more">Enlarge</span><span class="less">Show all four</span><span class="sr"> Stained Glass</span></button>
+        <p class="note">The boldest colour, so Boxer stands out best on the game board. The cut panes blur faces and fine detail.</p>
+        <button class="icon" data-icon="glass" aria-pressed="false"><span>Use as phone icon</span></button>
+      </div>
+    </section>
+  <div id="loading" role="status">
+    <p>Opening the yard</p>
+    <progress id="progress" max="1" value="0" aria-label="Loading"></progress>
+  </div>
 </main>
+<script type="module" src="src/main.js"></script>
 <script type="module" src="src/install.js"></script>
 </body>
 </html>

@@ -26,10 +26,18 @@ Any static host can deploy `main` as it is, from the root of the repository. All
 | --- | --- |
 | `index.html` | The app |
 | `src/` | Game code and styles |
-| `assets/` | Icons, models and textures |
+| `assets/` | Icons, fonts and 3D models |
+| `vendor/` | three.js, bundled and checked in |
+| `tools/` | Scripts that prepare models and the three.js bundle; not needed to play |
 | `manifest-*.webmanifest` | One install manifest for each icon |
 | `sw.js` | Offline support |
 | `docs/` | The game bible |
+
+## Art styles
+
+The page shows one battlefield in four styles, side by side, until Will picks one. `src/scene/` builds the yard once, and each file in `src/styles/` decides what its surfaces are made of and how the picture is finished.
+
+The 3D models and icons were generated with Meshy from our own written designs. The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
 
 ## House rules
 
