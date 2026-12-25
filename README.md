@@ -20,24 +20,35 @@ Any static host can deploy `main` as it is, from the root of the repository. All
 - **iPhone:** open the site in Safari, tap Share, then Add to Home Screen.
 - **Android:** open the site in Chrome, then choose Install app from the menu.
 
+## The first battle
+
+The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill against six of Squire Thrale's men. The rules follow the bible. These details were settled while building it:
+
+- Bales, the cart, the trough and barricades block movement but not shots. A target has cover when the line to it crosses one of them on the hex next to the target.
+- The raised step gives +1 to anyone hitting someone lower down.
+- Tallow can use Warm Light on herself. Two barricades can stand at once.
+- The edge of the board counts as something that blocks Nettle's push.
+
+`node tools/autoplay.js` plays the battle many times and prints how often the squad wins.
+
 ## Layout
 
 | Path | What it holds |
 | --- | --- |
-| `index.html` | The app |
-| `src/` | Game code and styles |
+| `index.html`, `src/main.js` | The app: screens, taps and turn order |
+| `src/battle/` | The rules, the map, the units and the human side's choices. No drawing, so it runs in tests |
+| `src/scene/` | The 3D yard, the figures and their movement |
+| `src/render/` | Materials, light and the finished picture |
+| `src/ui/` | Health tags, order card and sound |
 | `assets/` | Icons, fonts and 3D models |
 | `vendor/` | three.js, bundled and checked in |
-| `tools/` | Scripts that prepare models and the three.js bundle; not needed to play |
-| `manifest-*.webmanifest` | One install manifest for each icon |
-| `sw.js` | Offline support |
+| `tools/` | Scripts that prepare models, sculpt stand-ins and check balance; not needed to play |
+| `sw.js` | Offline support. New files must be added to its list |
 | `docs/` | The game bible |
 
-## Art styles
+## Art
 
-The page shows one battlefield in four styles, side by side, until Will picks one. `src/scene/` builds the yard once, and each file in `src/styles/` decides what its surfaces are made of and how the picture is finished.
-
-The 3D models and icons were generated with Meshy from our own written designs. The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
+The look is realistic 3D at night. Boxer, the shed, the skull and the war machine (`engine.glb`, not in this battle) were generated with Meshy from our own written designs. Everyone else is a stand-in sculpted by `tools/sculpt-figures.js` until they get a detailed model. The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
 
 ## House rules
 

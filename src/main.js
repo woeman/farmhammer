@@ -260,6 +260,7 @@ async function begin(from) {
   saved.set('battle', state);
   stage.show(state);
   hud.screen('battle');
+  hud.clear();
   measure();
   refresh();
   hud.hint('');

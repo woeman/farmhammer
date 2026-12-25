@@ -1,5 +1,5 @@
 // Sparks, bolts of light, rings and embers. Everything is short-lived and drawn in one or two calls.
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Mesh, MeshBasicMaterial, Points, PointsMaterial, RingGeometry, SphereGeometry } from '../../vendor/three.js';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, DynamicDrawUsage, Group, Mesh, MeshBasicMaterial, Points, PointsMaterial, RingGeometry, SphereGeometry } from '../../vendor/three.js';
 
 const MAX = 260;
 
@@ -19,10 +19,13 @@ export function createEffects(scene, sprite, tween) {
       live.push({ age: 0, ...make(i) });
     }
   };
+  const passing = new Group();
+  scene.add(passing);
   const any = (a, b) => a + Math.random() * (b - a);
 
   return {
     get busy() { return live.length > 0; },
+    clear() { passing.clear(); live.length = 0; },
     update(dt) {
       const s = dt / 1000;
       for (let i = live.length - 1; i >= 0; i--) {
@@ -53,9 +56,9 @@ export function createEffects(scene, sprite, tween) {
       const mesh = new Mesh(new RingGeometry(0.86, 1, 48), new MeshBasicMaterial({ color: new Color(color).multiplyScalar(2), transparent: true, depthWrite: false, blending: AdditiveBlending }));
       mesh.rotation.x = -Math.PI / 2;
       mesh.position.set(x, y, z);
-      scene.add(mesh);
+      passing.add(mesh);
       return tween(ms, (t) => { mesh.scale.setScalar(0.2 + reach * (1 - (1 - t) ** 2)); mesh.material.opacity = 1 - t; })
-        .then(() => { scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); });
+        .then(() => { passing.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); });
     },
     /** Something small flies from one place to another. */
     bolt(from, to, color, ms = 150) {
@@ -63,8 +66,8 @@ export function createEffects(scene, sprite, tween) {
       mesh.scale.z = 4;
       mesh.position.copy(from);
       mesh.lookAt(to);
-      scene.add(mesh);
-      return tween(ms, (t) => mesh.position.lerpVectors(from, to, t)).then(() => { scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); });
+      passing.add(mesh);
+      return tween(ms, (t) => mesh.position.lerpVectors(from, to, t)).then(() => { passing.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose(); });
     },
   };
 }

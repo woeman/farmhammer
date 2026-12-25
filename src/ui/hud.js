@@ -75,6 +75,12 @@ export function createHud() {
       await wait(150);
     },
 
+    /** Takes down a banner and any words left over from an earlier battle. */
+    clear() {
+      $('#banner').classList.remove('on');
+      for (const node of layer.querySelectorAll('.float')) node.remove();
+    },
+
     /* The order card */
     hint(text) { $('#card').replaceChildren(el('p', { className: 'hint' }, text)); },
     unit(unit, extra = '') {

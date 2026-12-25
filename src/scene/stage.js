@@ -67,6 +67,7 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
 
   /* ---------- Actors, lantern and barricades ---------- */
 
+  let shake = 0, surge = 0;
   const actors = new Map();
   const lantern = makeLantern(kit);
   const barricades = new Map();
@@ -114,6 +115,10 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
 
   /** Shows a state at once, with no movement. */
   function show(state) {
+    // Anything still moving belongs to what was shown before, so it stops here for good.
+    tweens.clear();
+    effects.clear();
+    surge = shake = 0;
     for (const [cell] of barricades) dropBarricade(cell);
     for (const unit of state.units) {
       if (!actors.has(unit.id)) {
@@ -151,7 +156,6 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     return [...path, ...WAY_OUT.map(([x, z]) => [x, 0.02, z])];
   }
 
-  let shake = 0, surge = 0;
   const plays = {
     async move({ unit, path, rush }) {
       const actor = actors.get(unit);
@@ -250,7 +254,7 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     camera.aspect = box.width / box.height;
     const ox = box.width / 2 - (safe.left + safe.width / 2), oy = box.height / 2 - (safe.top + safe.height / 2);
     camera.setViewOffset(box.width, box.height, ox, oy, box.width, box.height);
-    const spec = { ...VIEWS.board, ox, oy, tilt: safe.width > safe.height * 1.2 ? 44 : 37 };
+    const spec = { ...VIEWS.board, ox, oy, tilt: safe.width > safe.height * 1.2 ? 44 : 32 };
     const edges = [];
     for (const cell of [0, COLS - 1, COLS * 4, COLS * 4 - 1, COLS * (ROWS - 1), COLS * ROWS - 1]) {
       const { x, z } = spot(cell);

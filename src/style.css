@@ -83,14 +83,14 @@ svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-widt
 
 /* Title and end screens */
 #title, #end { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: space-between; padding: calc(var(--t) + 26px) calc(var(--r) + 20px) calc(var(--b) + 24px) calc(var(--l) + 20px); text-align: center; background: linear-gradient(#0b0a14d9, #0b0a1400 46%, #0b0a1400 72%, #2a0a08e6); }
-h1 { font: 700 clamp(56px, 18vw, 108px)/0.95 "Grenze Gotisch", Georgia, serif; }
+h1 { font: 700 clamp(50px, 16.5vw, 108px)/0.95 "Grenze Gotisch", Georgia, serif; }
 #title h2, #end h2 { font: 600 32px/1.1 "Grenze Gotisch", Georgia, serif; margin-top: 4px; }
 #end h2 { font-size: clamp(44px, 13vw, 76px); }
 .words p { font-size: 20px; max-width: 30ch; margin: 8px auto 0; text-wrap: balance; text-shadow: 0 0 8px #000, 0 1px 3px #000; }
 #title .row, #end .row { width: 100%; max-width: 460px; margin: 0 auto; }
 #end { background: linear-gradient(#0b0a14f0, #0b0a1470 60%, #2a0a08e6); }
 dl { display: flex; justify-content: center; gap: 24px; margin-top: 20px; }
-dl div { display: flex; flex-direction: column-reverse; }
+dl div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 dd { font: 600 44px/1 "Grenze Gotisch", Georgia, serif; color: var(--amber); }
 dt { font-size: 16px; max-width: 11ch; }
 
