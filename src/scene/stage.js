@@ -3,6 +3,7 @@
 import { Color, Group, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, Raycaster, RingGeometry, CircleGeometry, Vector2, Vector3, WebGLRenderer } from '../../vendor/three.js';
 import { COLS, ROWS, around, spot } from '../battle/hex.js';
 import { facing } from '../battle/ai.js';
+import { formIn } from '../battle/forms.js';
 import { footprint, heading } from '../battle/machine.js';
 import { active, find, hasLamp, hooks, sideOf, terrainAt, useBoard } from '../battle/rules.js';
 import { createIron } from '../render/iron.js';
@@ -87,7 +88,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
 
   /* ---------- Actors, lantern and barricades ---------- */
 
-  let shake = 0, surge = 0;
+  let shake = 0, surge = 0, held = false; // Held: shadows wait.
   const surgeOnce = (ms, high) => tween(ms, (t) => { surge = Math.sin(Math.PI * t) * high; }).then(() => { surge = 0; });
   let place = null, plough = null, ground = [];
   let clock = 0, tolled = 0; // Milliseconds, for keeping the arrival in time with its music.
@@ -153,8 +154,11 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     for (const unit of active(state)) actors.get(unit.id).face(facing(state, unit));
   }
 
+  /** Which mission is on, and who is at another stage than they should be by then: { kind: stage }, for scenes. See battle/forms.js. */
+  let playing = null, forms = {}, films = null;
   /** The actor for a unit, made the first time they are needed. */
   function enlist(unit) {
+    unit.form = forms[unit.kind] ?? formIn(unit.kind, playing);
     if (!actors.has(unit.id)) {
       const actor = new Actor(kit, unit, sideOf(unit), tween);
       actor.root.visible = false; // Until it is shown, or walks on.
@@ -169,11 +173,15 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     // Anything still moving belongs to what was shown before, so it stops here for good.
     tweens.clear();
     acting.leave();
+    films.clear();
+    held = false;
     effects.clear();
     feats.clear();
     cam.clear();
     frames = 0; // So the shadows are drawn afresh at once.
     surge = shake = 0;
+    playing = state.place === 'the-title' ? null : state.mission;
+    forms = state.forms ?? {};
     useBoard(state);
     setGround(state.terrain);
     ground = [...state.terrain];
@@ -1155,7 +1163,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     const w = Math.round(box.width * ratio), h = Math.round(box.height * ratio), key = `${w}x${h}`;
     if (key !== size) { size = key; renderer.setPixelRatio(1); renderer.setSize(w, h, false); look.resize(w, h); }
     // Shadows follow every second frame, and every fourth when all anyone does is breathe.
-    if (frames++ % (tweens.size ? 2 : 4) === 0) renderer.shadowMap.needsUpdate = true;
+    if (!held && frames++ % (tweens.size ? 2 : 4) === 0) renderer.shadowMap.needsUpdate = true;
     if (cold) lantern.chill(look.skull, true);
     if (!warmed) { warmed = true; const done = [effects.warm(), feats.warm()]; look.render(camera, time); done.forEach((away) => away()); }
     look.render(camera, time);
@@ -1175,18 +1183,19 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   }
 
   /** Filmed scenes. They can do more than an acted one: change the place under everyone's feet, open the sky, and take Boxer apart. */
-  const film = createFilms({
+  films = createFilms({
     scene, kit, textures, actors, acting, effects, cam, jar, tween, wait, hear, look: lookThrough, calm: () => calm.matches, surge: surgeOnce, lamp: look.furnace, blaze: (k) => { look.blaze = k; },
     get place() { return place; },
     /** Builds a place before it is needed, so that nothing waits for it later. */
     ready: (name) => look.getPlace(name),
     move(state, name) { const next = { ...state, place: name }; place = look.setPlace(next); return place; },
+    still: (on) => { held = on; },
     /** Lets the light drift to where the place now wants it. */
     mood: () => look.setMood({}),
   });
 
   return {
-    show, pose, play, labels, cam, blows, film,
+    show, pose, play, labels, cam, blows, film: films.show,
     /** Whoever is talking gives a small hop. */
     speak: (id) => actors.get(id)?.bounce(0.14), mark, keep,
     look: lookThrough,

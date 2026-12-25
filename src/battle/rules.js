@@ -190,7 +190,7 @@ export function damage(state, unit, target, { bonus = null } = {}) {
   const trench = sideOf(target) === 'fold' && terrainAt(state, target.cell) === 'trench' && distance(unit.cell, target.cell) > 1;
   if (trench) add('Trench', -COVER); else if (!sheet(unit).sharp && sight(state, unit.cell, target.cell, sheet(unit).lobs).cover) add('Cover', -COVER);
   add('Guard', -guard);
-  add('Hinge Wrist', Math.min(guard, sheet(unit).pries ?? 0));
+  add('Kindled Heart', Math.min(guard, sheet(unit).pries ?? 0));
   if (target.braced) add('Lean on Me', -2);
   if (distance(unit.cell, target.cell) > 1) add('Cellar Ear', -(sheet(target).hears ?? 0));
   if (sheet(target).blinkers && !target.struck) add('Blinkers', -2);

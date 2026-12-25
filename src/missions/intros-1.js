@@ -52,9 +52,11 @@ export const LONG_BARN_INTRO = {
   ],
 };
 
+/** The reliquary, once it is open. See scene/films/fall.js. */
+const IRON = [-3.2, 2.6, -2.2];
 /** A funeral where nobody knows what to say, until something interrupts it. */
 export const FALLING_IRON_INTRO = {
-  bare: true, holds: null,
+  place: 'home-night', forms: { boxer: 0 }, bare: true, holds: null,
   cast: cast(...FOUR, 'gilt'),
   stand: { boxer: [-1.5, 3.5, 0.3], tallow: [0, 3.9, 0], nettle: [1.35, 3.8, -0.15], quill: [2.6, 4.3, -0.4], gilt: [-3.1, 4.3, 0.5] },
   beats: [
@@ -75,16 +77,16 @@ export const FALLING_IRON_INTRO = {
     { who: 'nettle', say: 'Is he... is that *him?*', how: 'whisper', to: [-0.8, 0.8, 5.4], shot: { on: ['tallow', 'nettle'], turn: 16, wide: 1.5 } },
     { who: 'tallow', say: 'No. That\'s a lamp somebody left on for us.', how: 'soft', to: [-0.8, 0.8, 5.4], wait: 400 },
     { who: 'nettle', say: 'Well, if you can *hear* us, Major! Send us a sign! A *small* one will–', to: [0.5, 12, 0], cut: true, shot: { on: ['nettle'], turn: 8, tilt: 96, wide: 2 }, pose: { nettle: 'tower' } },
-    { shot: { on: FOUR, wide: 1.8, tilt: 88 }, prop: ['fall', 'boxer'], does: all([...FOUR, 'gilt'], 'fright'), looks: all([...FOUR, 'gilt'], [-3, 0.4, 4]), signs: all(FOUR, '!'), wait: 1700 },
-    { who: 'nettle', say: 'I SAID *SMALL!*', how: 'shout', to: [0.5, 12, 0], shot: { on: ['nettle'], turn: 8, tilt: 94, wide: 2.1 }, does: { nettle: 'stamp' } },
-    { note: 'Black iron, brass, amber glass. It unfolds beside Boxer, and waits the way a good dog waits.', shot: { on: ['boxer'], tilt: 96, wide: 1.9, ms: 6000, from: { wide: 4, turn: 24 } }, looks: all([...FOUR, 'gilt'], [-3, 0.4, 4]), does: { boxer: 'tilt' }, sound: 'chain', music: 0.4, wait: 4600 },
-    { who: 'quill', say: 'It is approximately the length of your arm, Boxer.', to: 'boxer', shot: { on: ['quill'], turn: 14, wide: 1.9 }, looks: { quill: [-3, 0.4, 4] } },
+    { film: 'fall' },
+    { who: 'nettle', say: 'I SAID *SMALL!*', how: 'shout', to: [0.5, 12, 0], shot: { on: ['nettle'], turn: 8, tilt: 94, wide: 2.1 }, does: { nettle: 'stamp' }, music: 0.4 },
+    { who: 'quill', say: 'It is approximately the length of your arm, Boxer.', to: 'boxer', shot: { on: ['quill'], turn: 14, wide: 1.9 }, looks: { quill: IRON } },
     { who: 'quill', say: 'It is *exactly* the length of your arm.', how: 'soft', to: 'boxer', does: { quill: 'gulp' } },
     { who: 'boxer', say: 'Does it want something?', to: 'tallow', shot: { on: ['boxer', 'tallow'], turn: -12, tilt: 90, wide: 1.5 } },
     { who: 'tallow', say: 'I don\'t know. It doesn\'t say.', to: 'boxer' },
     { who: 'boxer', say: 'Well. It came all this way.', does: { boxer: 'nod' }, wait: 300 },
     { who: 'nettle', say: 'You can\'t just put *on* things that fall out of the–', to: 'boxer', cut: true, shot: { on: ['nettle'], turn: 10, wide: 1.8 }, does: { nettle: 'loom' } },
-    { who: 'boxer', say: 'It\'s warm.', to: 'nettle', shot: { on: ['boxer'], tilt: 98, wide: 1.7 }, pose: { boxer: 'tower' }, does: { boxer: 'stamp' }, sound: 'heavy', music: 1, wait: 900 },
+    { who: 'boxer', say: 'It\'s warm.', to: 'nettle', looks: { boxer: IRON }, shot: { on: ['boxer'], tilt: 94, wide: 1.7 }, wait: 500 },
+    { film: 'graft', id: 'boxer', form: 1, aside: { gilt: [-4.3, 4, 1], tallow: [3.3, 2.7, -0.8], nettle: [4.5, 3.3, -0.9], quill: [5.6, 4.2, -1] } },
     { who: 'tallow', say: 'More of it\'s coming down. And there are lights in the lane.', to: 'boxer', shot: { on: ['boxer', 'tallow'], turn: -12, wide: 1.6 }, looks: { tallow: [3, 3, -6] } },
     { who: 'boxer', say: 'How many?', to: 'tallow' },
     { who: 'tallow', say: 'Fewer than us. More than two.', to: 'boxer' },

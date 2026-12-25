@@ -12,7 +12,7 @@
 | **Win** | Pull all 8 wheel pins |
 | **Lose** | The wagon leaves by the bottom edge, or every hero is down |
 | **Extra goal** | Stop the wagon before the pony reaches row 6 |
-| **Reward** | Hinge Wrist, for Boxer |
+| **Reward** | Kindled Heart, for Boxer |
 
 ## Special rules
 

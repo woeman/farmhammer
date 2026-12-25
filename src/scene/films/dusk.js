@@ -36,6 +36,9 @@ export function dusk({ scene, kit, actors, effects, acting, hear, textures, scre
   };
   const on = (from, to) => (t) => { haul(from + (to - from) * t); graze(t); };
   const graze = (t) => flock.forEach((one, i) => { one.rotation.x = Math.max(0, Math.sin(t * 9 + i * 2)) * (one === flock[3] || one === flock[4] || one === flock[5] ? 0.28 : 0.06); });
+  const shown = (ids, on) => ids.forEach((id) => { actors.get(id).root.visible = on; });
+  /** The horse and the plough, which would stand in front of the lane. */
+  const row = (on) => { shown(['boxer'], on); for (const thing of [plough, ...ropes]) thing.visible = on; };
   const clods = () => effects.chips(ROW, 0.25, boxer.root.position.z - 2.6, 5, { x: 1, z: 0 }, { size: 1.2, fast: 0.6, colors: ['#4a3122', '#5f4430', '#3a271b'] });
   boxer.arm.visible = false;
   boxer.ring.visible = false;
@@ -49,23 +52,23 @@ export function dusk({ scene, kit, actors, effects, acting, hear, textures, scre
 
   return {
     shots: [
-      { ms: 7600, say: 'This was a farm.', card: ['Before the iron', ''], view: { at: [-1, 3.4, 0], see: 11, turn: 3, tilt: 93, fov: 30, from: { at: [-1, 5.6, 0], see: 19 }, eased: true },
+      { ms: 7600, say: 'This was a farm.', card: ['Before the iron', ''], view: { at: [-1, 3.4, 0], see: 7, tall: 11, turn: 3, tilt: 93, fov: 34, from: { at: [-1, 5.2, 0], see: 11, tall: 13 }, eased: true },
         start: () => { screen.shade('#000', 1, 0); wait(60).then(() => screen.shade('#000', 0, 1800)); screen.music(0.55); }, step: on(0, 0.42), cues: [[3200, () => screen.card(null)], [900, clods], [2600, clods], [4300, clods], [6100, clods]], end: () => { screen.card(null); haul(0.42); } },
       { ms: 6200, say: 'Boxer pulled the plough. His right arm had stopped working in the spring. He hadn’t liked to mention it.', view: { at: [-1.1, 2.1, 0.2], see: 4.4, turn: -24, tilt: 91, fov: 34, from: { at: [-1.2, 2.2, -2.6], turn: -34 } },
         step: on(0.42, 0.68), cues: [[300, () => hear('step')], [500, clods], [1900, clods], [2300, () => hear('step', { rate: 0.9 })], [3700, clods], [4300, () => hear('step')]], end: () => haul(0.68) },
       { ms: 4800, say: 'Tallow counted everyone in at night. Then she counted them again.', view: { at: [4.4, 1.2, 0.3], see: 3.9, turn: -16, tilt: 86, fov: 36, from: { turn: -4, see: 4.6 } },
-        start: () => { acting.pose('tallow', 'easy'); acting.look('tallow', [5.2, 0.6, 1.2]); }, step: on(0.68, 0.72), cues: [[600, () => acting.deed('tallow', 'nod')], [1700, () => acting.look('tallow', [6.1, 0.6, 0.6])], [1900, () => acting.deed('tallow', 'nod')], [3100, () => acting.look('tallow', [3.8, 0.3, 3.6])], [3300, () => acting.deed('tallow', 'nod')]] },
+        start: () => { shown(['nettle', 'quill'], false); acting.pose('tallow', 'easy'); acting.look('tallow', [5.2, 0.6, 1.2]); }, step: on(0.68, 0.72), cues: [[600, () => acting.deed('tallow', 'nod')], [1700, () => acting.look('tallow', [6.1, 0.6, 0.6])], [1900, () => acting.deed('tallow', 'nod')], [3100, () => acting.look('tallow', [3.8, 0.3, 3.6])], [3300, () => acting.deed('tallow', 'nod')]], end: () => shown(['nettle', 'quill'], true) },
       { ms: 4800, say: 'Quill measured things. Nettle ate them.', view: { at: [3.35, 1.1, 6.4], see: 3.3, turn: 4, tilt: 87, fov: 36, from: { turn: 14, see: 3.9 } },
         start: () => { acting.look('nettle', 'quill'); acting.look('quill', [3.3, 0.2, 7]); acting.pose('quill', 'bent'); acting.deed('nettle', 'chew'); }, step: graze, cues: [[1700, () => { acting.pose('quill', 'easy'); acting.look('quill', 'nettle'); acting.deed('quill', 'recoil'); }], [2300, () => acting.deed('nettle', 'gulp')], [3300, () => acting.deed('nettle', 'shrug')]], end: () => acting.pose('quill', 'easy') },
       { ms: 6000, say: 'It all belonged to Squire Thrale. Once a month his men came up the lane, and after that there were fewer to count.', view: { at: [0, 2.2, -11], see: 5.6, turn: 2, tilt: 90, fov: 26, from: { see: 8.5 } },
-        start: () => { hands.forEach((one) => { one.root.visible = true; }); screen.music(0.25); hear('run', { rate: 0.55 }); }, step: (t) => hands.forEach((one, i) => { one.root.position.z = -13.4 - (i % 2) * 0.8 + t * 2.2; one.step(t * 13 + i, 0.6); }), end: () => hands.forEach((one) => { one.root.visible = false; }) },
+        start: () => { row(false); hands.forEach((one) => { one.root.visible = true; }); screen.music(0.25); hear('run', { rate: 0.55 }); }, step: (t) => hands.forEach((one, i) => { one.root.position.z = -13.4 - (i % 2) * 0.8 + t * 2.2; one.step(t * 13 + i, 0.6); }), end: () => { row(true); hands.forEach((one) => { one.root.visible = false; }); } },
       { ms: 5600, say: 'Nobody had ever looked down on that field and asked how they were.', view: { at: [-1.2, 2.5, 3.4], see: 3.7, turn: 12, tilt: 97, fov: 34, from: { see: 4.6 } },
         start: () => { haul(1); boxer.step(0); acting.pose('boxer', 'slump'); }, cues: [[2600, () => { acting.pose('boxer', 'tower'); acting.look('boxer', [-3, 34, -8]); }]], end: () => { haul(1); boxer.step(0); } },
-      { ms: 6400, say: '', view: { at: [-1.6, 8.6, 0], see: 9, turn: 2, tilt: 104, fov: 40, from: { at: [-1.4, 4, 0], see: 8 }, eased: true },
+      { ms: 6400, say: '', view: { at: [-1.6, 8.6, 0], see: 7, tall: 12, turn: 2, tilt: 104, fov: 40, from: { at: [-1.4, 4, 0], see: 6, tall: 9 }, eased: true },
         start: () => { acting.face('boxer', Math.PI); screen.music(0); },
         step: (t) => { const k = Math.max(0, (t - 0.3) / 0.7); star.material.opacity = Math.min(1, k * 2.4); star.scale.setScalar(1.2 + ease(k) * 3.6 + Math.sin(t * 40) * 0.12 * k); },
         cues: [[2300, () => { screen.say('That night, something did.'); hear('dream'); }], [5000, () => screen.shade('#000', 1, 1300)]] },
     ],
-    done() { set.removeFromParent(); rope.dispose(); ropes.forEach((one) => one.geometry.dispose()); star.material.dispose(); screen.shade('#000', 1, 0); wait(50).then(() => screen.shade('#000', 0, 900)); screen.music(1); },
+    done() { set.removeFromParent(); rope.dispose(); ropes.forEach((one) => one.geometry.dispose()); star.material.dispose(); screen.shade('#000', 1, 0); screen.shade('#000', 0, 1200); screen.music(1); },
   };
 }

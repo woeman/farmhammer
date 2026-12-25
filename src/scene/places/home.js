@@ -17,8 +17,8 @@ const NIGHT = {
 };
 /** The same night with the sky open: everything is lit from behind, by a harvest that isn't ours. */
 const TORN = {
-  sky: ['#0d0a14', '#5a2c18', '#c8662a'], stars: 0, moon: ['#ffd9a0', 2.4], rim: ['#ffa040', 9], fill: ['#a8704a', '#3a1c10', 1.3], fog: '#4a2416', clouds: 1, rift: 0,
-  finish: { haze: 1.25, light: 1.3, contrast: 1.2, color: 1.1, shade: '#080204', glow: 0.8 },
+  sky: ['#08070f', '#2c1614', '#6a3018'], stars: 0.3, moon: ['#8f9cd0', 1.5], rim: ['#ff9a3c', 5.5], fill: ['#5a4a5c', '#1c0f0a', 0.6], fog: '#2a130d', clouds: 1, rift: 0,
+  finish: { haze: 1.15, light: 1.3, contrast: 1.22, color: 1.06, shade: '#04030a', glow: 0.7 },
 };
 
 /** Hills in strips of field, a stand of elms, a windmill, a village church no bigger than it should be. */

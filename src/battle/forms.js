@@ -1,0 +1,20 @@
+// How far each creature has come from the farm animal it was. This is only about looks: no rule asks.
+//
+// Everyone starts plain, with no iron at all, and changes for good at certain missions. A mission always shows them as they were at that point in the
+// story, even when it is played again, so nothing about it needs saving. Anyone who is not listed has no stages. The figures are in scene/wardrobe.js.
+import { CAMPAIGNS } from '../campaign/missions.js';
+import { isNight } from './night.js';
+
+/** What a hero's stages are called, and the first mission that they are seen in. */
+export const STAGES = {
+  boxer: [['First Iron', 'falling-iron'], ['Kindled Heart', 'gatehouse'], ['Broad Back', 'stakes-in-the-hill'], ['The Lit Eye', 'company-camp'], ['The Whole Horse', 'the-amber-wood']],
+};
+
+const ORDER = CAMPAIGNS.flatMap(({ missions }) => missions.map(({ id }) => id));
+
+/** A hero's stage in a mission, from 0. Nothing for somebody without stages, or where everyone is at their last one: on the title screen and the Night Rota. */
+export function formIn(kind, mission) {
+  const now = ORDER.indexOf(mission);
+  if (!STAGES[kind] || now < 0 || isNight(mission)) return undefined;
+  return STAGES[kind].filter(([, from]) => ORDER.indexOf(from) <= now).length;
+}

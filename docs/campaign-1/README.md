@@ -86,11 +86,11 @@ Each first win brings one graft, and the hero wears it in every battle after tha
 |---|---|---|---|
 | 2 | Lambing Lamp | Tallow, heart | *Warm Light* recovers 5 Grit instead of 4 |
 | 3 | Drover's Knee | Nettle, limb | Stride 5 instead of 4 |
-| 4 | Hinge Wrist | Boxer, limb | His hits ignore 1 Guard |
+| 4 | Kindled Heart | Boxer, heart | His hits ignore 1 Guard |
 | 5 | Weathercock Eye | Quill, sense | Reach 5 instead of 4 |
 | 6 | Cellar Ear | Pockets, sense | Shots from more than 1 hex away do 1 less damage |
 | 7 | Bell Throat | Clarion, heart | *First Light* reaches 4 hexes instead of 3 |
-| 8 | Banked Furnace | Boxer, heart | *Lean on Me* costs 1 Light instead of 2 |
+| 8 | Broad Back | Boxer, limb | *Lean on Me* costs 1 Light instead of 2 |
 
 **Glimpses.** Each mission also has one extra goal. Meeting it lights the skull in the barn for one short memory. They are optional, they never give instructions, and together they show the last farm that asked the Fallow for help, and some of what is coming.
 

@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { STAGES, formIn } from '../src/battle/forms.js';
+import { missionOf } from '../src/campaign/missions.js';
+
+test('Boxer starts as a plain horse and only ever gains iron', () => {
+  assert.equal(formIn('boxer', 'long-barn'), 0);
+  assert.equal(formIn('boxer', 'falling-iron'), 1);
+  assert.equal(formIn('boxer', 'market-wagon'), 1);
+  assert.equal(formIn('boxer', 'gatehouse'), 2, 'the mission after The Market Wagon');
+  assert.equal(formIn('boxer', 'stakes-in-the-hill'), 3, 'the mission after The Deed');
+  assert.equal(formIn('boxer', 'black-smoke'), 3);
+  assert.equal(formIn('boxer', 'company-camp'), 4);
+  assert.equal(formIn('boxer', 'the-low-road'), 4);
+  assert.equal(formIn('boxer', 'the-amber-wood'), 5);
+  assert.equal(formIn('boxer', 'the-farmhouse'), 5);
+});
+
+test('everybody else, the title screen and the Night Rota show the last stage', () => {
+  assert.equal(formIn('hand', 'long-barn'), undefined);
+  assert.equal(formIn('boxer', null), undefined);
+  assert.equal(formIn('boxer', 'night-20261225-1'), undefined);
+});
+
+test('every stage starts at a real mission', () => {
+  for (const [kind, stages] of Object.entries(STAGES)) for (const [name, from] of stages) assert.ok(name && missionOf(from), `${kind}: ${from}`);
+});
