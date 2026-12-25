@@ -47,7 +47,7 @@ export const ROSTER = {
   gateman: { side: 'humans', name: 'Gateman', role: 'Hides behind a hurdle', hp: 9, power: 4, guard: 2, stride: 2, reach: 1, trait: ['Hurdle', 'High Guard. Surround him, or push him into something.'] },
   fowler: { side: 'humans', name: 'Fowler', role: 'Fires rock salt', hp: 5, power: 4, guard: 0, stride: 2, reach: 4, trait: ['Long gun', 'Shoots from 4 hexes away.'] },
   foreman: { side: 'humans', name: 'Foreman', role: 'Keeps the others in line', hp: 8, power: 4, guard: 1, stride: 3, reach: 2, trait: ['Stand your ground!', 'He and humans next to him ignore Panic.'] },
-  thrale: { side: 'humans', name: 'Squire Thrale', role: 'Owns it all, on paper', hp: 20, power: 6, guard: 2, stride: 3, reach: 2, trait: ['To me!', 'The first time he drops below 10 Nerve, two Hired Hands come to help.'] },
+  thrale: { side: 'humans', name: 'Squire Thrale', role: 'Owns it all, on paper', hp: 24, power: 6, guard: 2, stride: 3, reach: 2, trait: ['To me!', 'The first time he drops below 10 Nerve, two Hired Hands come to help.'] },
   // The Improvement Company, from campaign 2. A `machine` has a boiler where people have Nerve: nothing frightens it.
   surveyor: { side: 'humans', name: 'Surveyor', role: 'Measures the farm', hp: 5, power: 3, guard: 0, stride: 3, reach: 3, marks: true, trait: ['Marked', 'Whoever he hits takes 1 more from every other human this turn.'] },
   navvy: { side: 'humans', name: 'Navvy', role: 'Digs for the Company', hp: 7, power: 4, guard: 1, stride: 3, reach: 1 },

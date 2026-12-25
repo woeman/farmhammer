@@ -12,8 +12,9 @@ const bare = () => ({ plan: null, stone: null, beams: null, legs: null });
  * farm:  the farm's plan for the mill's light, and the most the player has saved for the mill
  * ahead: campaigns opened before the one in front was finished
  * at:    the campaign the map shows
+ * shown: missions whose graft the player has been told about
  */
-export const fresh = () => ({ version: VERSION, won: {}, farm: bare(), ahead: [], at: CAMPAIGN.id });
+export const fresh = () => ({ version: VERSION, won: {}, farm: bare(), ahead: [], at: CAMPAIGN.id, shown: [] });
 
 /** Turns whatever was saved into progress that is safe to use. */
 export function restore(saved) {
@@ -28,6 +29,7 @@ export function restore(saved) {
     },
     ahead: Array.isArray(saved.ahead) ? saved.ahead.filter(known) : [],
     at: known(saved.at) ? saved.at : CAMPAIGN.id,
+    shown: Array.isArray(saved.shown) ? saved.shown.filter((id) => GRAFTS[id]) : [],
   };
 }
 
@@ -73,12 +75,19 @@ export function startOver(progress, campaign) {
   return { ...progress, won: Object.fromEntries(Object.entries(progress.won).filter(([id]) => !ids.has(id))), farm: ids.has('timber-road') ? bare() : progress.farm, ahead: [...new Set([...progress.ahead, campaign.id])] };
 }
 
-/** What the farm brings to a mission, for createBattle: its plan, what was saved, and the grafts found. Campaign 1 has none of it. */
+/** What the farm brings to a mission, for createBattle: its plan, what was saved, and the grafts found. Campaign 1 comes before the plan, so it only has grafts. */
 export function farmFor(progress, id) {
-  if (campaignOf(id) === CAMPAIGN) return null;
+  const grafts = graftsFound(progress);
+  if (campaignOf(id) === CAMPAIGN) return { grafts };
   const known = Object.fromEntries(Object.entries(progress.farm).filter(([, v]) => v !== null));
-  return { ...known, grafts: Object.keys(GRAFTS).filter((mission) => progress.won[mission]) };
+  return { ...known, grafts };
 }
+
+/** The missions whose graft the squad has, in the order they come. A win from before there were grafts counts too. */
+export const graftsFound = (progress) => Object.keys(GRAFTS).filter((mission) => progress.won[mission]);
+/** Grafts the player has but was never told about, because they won before there were any. */
+export const graftsUntold = (progress) => graftsFound(progress).filter((mission) => !progress.shown.includes(mission));
+export const tellGrafts = (progress, missions) => ({ ...progress, shown: [...new Set([...progress.shown, ...missions])] });
 
 /** The mission to point the player at: the first they can play and haven't won, then the first still to come. */
 export function nextUp(progress, missions = CAMPAIGN.missions) {

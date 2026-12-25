@@ -80,7 +80,7 @@ These add to section 6 of the bible.
 
 ## Rewards
 
-Each first win brings one graft. All of them are proposals.
+Each first win brings one graft, and the hero wears it in every battle after that, in this campaign and the next ones. They are in `src/battle/grafts.js`. The end of the battle says what was found, **Grafts** on the farm map lists them all, and a player who won battles before there were grafts is given theirs the next time the map opens.
 
 | Mission | Graft | Hero, slot | Effect |
 |---|---|---|---|
@@ -171,6 +171,20 @@ Missions 2 to 5 were retuned after they were built, so that each is a little har
 | 6 Under the Threshing Floor | 96% | 78% | 65% | 63% | new | 76% |
 | 7 The Bell | 95% | 66% | 40% | 57% | 65% | 65% |
 | 8 The Deed | 83% | 88% | 43% | 77% | new | 73% |
+
+That table is without grafts. With the ones a player has earned by then, the average of the four moves like this, again in 100 battles each:
+
+| Mission | Without grafts | With grafts |
+|---|---|---|
+| 2 Falling Iron | 97% | 97%, none yet |
+| 3 The Tool Yard | 81% | 81% |
+| 4 Market Wagon | 77% | 71% |
+| 5 The Gatehouse | 72% | 70% |
+| 6 Under the Threshing Floor | 76% | 79% |
+| 7 The Bell | 65% | 67% |
+| 8 The Deed | 73% | 90%, and 83% now that Thrale has 24 Nerve instead of 20 |
+
+Up to mission 7 the difference is within what chance could do. In mission 8, Nerve of 26 or 28 brought the suggested squad closer to 73%, but some of the other squads then lost most of their battles, so 24 is the compromise.
 
 The Gatehouse leans on signatures: a player who uses them wins it more often than Market Wagon, and one who never does usually loses. Real players should settle whether that is right.
 

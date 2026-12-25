@@ -3,8 +3,8 @@ import { ROSTER } from '../battle/roster.js';
 
 const $ = (selector) => document.querySelector(selector);
 
-/** `absent` is [kind, why], for a hero who has to stay behind. Resolves with the heroes picked, fixed ones first, or null if the player went back. */
-export function pickSquad({ fixed, choose, from, suggest, note = '', absent = null }, sound) {
+/** `absent` is [kind, why], for a hero who has to stay behind. `wears(kind)` gives the grafts a hero has. Resolves with the heroes picked, fixed ones first, or null if the player went back. */
+export function pickSquad({ fixed, choose, from, suggest, note = '', absent = null }, sound, wears = () => []) {
   const picked = new Set(suggest);
   const list = $('#pick-list'), go = $('#pick-go');
   document.body.dataset.screen = 'pick';
@@ -12,6 +12,8 @@ export function pickSquad({ fixed, choose, from, suggest, note = '', absent = nu
     const { name, role, signature } = ROSTER[kind], button = document.createElement('button'), small = document.createElement('small');
     small.textContent = always ? 'Always goes on this one' : `${role}. ${signature.name}`;
     button.append(document.createElement('i'), name, small);
+    const grafts = wears(kind);
+    if (grafts.length) button.append(Object.assign(document.createElement('small'), { className: 'wears', textContent: `Wears ${grafts.map((g) => g.name).join(', ')}` }));
     if (always) button.setAttribute('aria-disabled', 'true');
     button.addEventListener('click', () => {
       if (always) return;

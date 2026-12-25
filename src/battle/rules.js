@@ -20,7 +20,8 @@ export const DREAM_COST = 5;
 export const STORE = 4; // What the farm's store gives when it is opened.
 const HITCH = 2;
 const PANIC_REACH = 2;
-export const DAWN_REACH = 3;
+const DAWN_REACH = 3;
+const WARMTH = 4; // Grit that Warm Light gives back.
 const COVER = 2;
 const BARRICADES = 2;
 const CURDLED = 2; // Stride lost by whoever Marrow's Curdle catches.
@@ -72,6 +73,7 @@ export const useBoard = (state) => setRows(state.terrain.length / COLS);
 
 /** What makes a mission different from a plain fight. Every hook is optional: see missions.js. */
 export const hooks = (state) => MISSIONS[state.mission].rules ?? {};
+const dawnReach = (unit) => sheet(unit).carries ?? DAWN_REACH;
 export const guardOf = (unit) => (unit.bare ? 0 : sheet(unit).guard);
 export const strideOf = (state, unit) => Math.max(1, sheet(unit).stride - (unit.hitched ? HITCH : 0) - (unit.slow ? CURDLED : 0) - (hooks(state).burden?.(state, unit) ?? 0));
 
@@ -179,7 +181,9 @@ export function damage(state, unit, target, { bonus = null } = {}) {
   const trench = sideOf(target) === 'fold' && terrainAt(state, target.cell) === 'trench' && distance(unit.cell, target.cell) > 1;
   if (trench) add('Trench', -COVER); else if (!sheet(unit).sharp && sight(state, unit.cell, target.cell, sheet(unit).lobs).cover) add('Cover', -COVER);
   add('Guard', -guard);
+  add('Hinge Wrist', Math.min(guard, sheet(unit).pries ?? 0));
   if (target.braced) add('Lean on Me', -2);
+  if (distance(unit.cell, target.cell) > 1) add('Cellar Ear', -(sheet(target).hears ?? 0));
   if (sheet(target).blinkers && !target.struck) add('Blinkers', -2);
   return { total: Math.max(1, parts.reduce((sum, [, v]) => sum + v, 0)), parts };
 }
@@ -219,7 +223,7 @@ export function signatureCells(state, unit) {
   if (signature.id === 'lean') return [unit.cell];
   if (signature.id === 'warm') return active(state, 'fold').filter((u) => distance(u.cell, unit.cell) <= (sheet(unit).warmth ?? 2) && u.hp < sheet(u).hp).map((u) => u.cell);
   if (signature.id === 'braces') return active(state, 'humans').filter((u) => canAttack(state, unit, u)).map((u) => u.cell);
-  if (signature.id === 'dawn') return active(state, 'humans').some((u) => !sheet(u).machine && distance(u.cell, unit.cell) <= DAWN_REACH) ? [unit.cell] : [];
+  if (signature.id === 'dawn') return active(state, 'humans').some((u) => !sheet(u).machine && distance(u.cell, unit.cell) <= dawnReach(unit)) ? [unit.cell] : [];
   if (signature.id === 'curdle') return within(unit.cell, sheet(unit).reach).filter((cell) => canHit(state, unit, unit.cell, cell) && terrainAt(state, cell) !== 'wall' && terrainAt(state, cell) !== 'dark' && curdled(state, cell).length);
   if (signature.id === 'headlong') return active(state, 'humans').filter((u) => charge(state, unit, u)).map((u) => u.cell);
   return within(unit.cell, 3).filter((cell) => isFree(state, cell) && state.lantern.cell !== cell);
@@ -520,7 +524,7 @@ function change(before, name, doing, action = { type: name }) {
         for (const u of braced) u.braced = true;
         say('brace', { units: braced.map((u) => u.id) });
       } else if (signature.id === 'warm') {
-        heal(unitAt(state, action.cell), 4);
+        heal(unitAt(state, action.cell), sheet(unit).warms ?? WARMTH);
       } else if (signature.id === 'barricade') {
         state.barricades.push(action.cell);
         say('build', { cell: action.cell });
@@ -533,7 +537,7 @@ function change(before, name, doing, action = { type: name }) {
         say('bare', { unit: target.id });
         hurt([{ unit: target, amount: total }], 'strike', unit);
       } else if (signature.id === 'dawn') {
-        const lit = active(state, 'humans').filter((u) => !sheet(u).machine && distance(u.cell, unit.cell) <= DAWN_REACH);
+        const lit = active(state, 'humans').filter((u) => !sheet(u).machine && distance(u.cell, unit.cell) <= dawnReach(unit));
         say('dawn', { unit: unit.id, units: lit.map((u) => u.id) });
         hurt(lit.map((u) => ({ unit: u, amount: 2 })), 'dawn', unit);
       } else if (signature.id === 'curdle') {
