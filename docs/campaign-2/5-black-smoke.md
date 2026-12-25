@@ -39,7 +39,7 @@ The Thunderplough works as in section 7 of the bible and in campaign 1's *The Be
 | **Drive the Furrow** | Takes 6 off a tractor, whatever its Guard, and shoves it aside |
 | **Thresh** | Takes 5 off a tractor |
 | **Toll** | Does nothing to a tractor |
-| **Tractors next to the machine** | They can't hook on chains. They ram it: 3 off Boxer's Grit, or half (rounded down) if he used *Stand* |
+| **Tractors next to the machine** | They can't hook on chains. They ram it: 2 off Boxer's Grit, or 1 if he used *Stand* |
 | **Charges** | It treads them flat |
 
 When the bell tolls, downed heroes stand up with 4 Grit and the others recover 4, as before.

@@ -9,8 +9,8 @@
 | **Place** | Harrow Hill at midnight, 13 rows deep, in snow. The mill stands in the middle, finished, its sails tied down. Below it, everybody's windows |
 | **Squad** | 1 Quill, plus 3 picks. Suggested: Tallow, Nettle and Marrow. Boxer is not available |
 | **Enemies** | Three Navvies, a Chainman, a Surveyor and a Clerk, then waves |
-| **Win** | Every human has run once the last wave has arrived, or 3 or fewer are left when the fire goes out |
-| **Lose** | Once the machine is walking: the mill's Soundness reaches 0, Boxer's Grit reaches 0, every hero on foot is down, or 4 or more humans are left when the fire goes out |
+| **Win** | Every human has run once the last wave has arrived, or 4 or fewer are left when the fire goes out |
+| **Lose** | Once the machine is walking: the mill's Soundness reaches 0, Boxer's Grit reaches 0, every hero on foot is down, or 5 or more humans are left when the fire goes out |
 | **Extra goal** | Don't ring the bell before round 5 |
 | **Reward** | Long Crook, for Tallow |
 
@@ -18,14 +18,14 @@
 
 | Round | Arriving at the top |
 |---|---|
-| 2 | Two Navvies and a Blaster |
+| 2 | Three Navvies and a Blaster |
 | 3 | A steam tractor, a Navvy and a Surveyor |
-| 4 | A second tractor, two Chainmen and two Navvies |
-| 5 | A Clerk, two Navvies and a Blaster |
+| 4 | A second tractor, a Chainman and two Navvies |
+| 5 | A Clerk and two Navvies |
 
 ## The mill
 
-- **Soundness** is 4, plus 1 for every 2 beams saved in mission 3.
+- **Soundness** is 5, plus 1 for every 2 beams saved in mission 3.
 - Any human but a Blaster can attack it from the next hex and takes off 1. A tractor takes off 3, and so does a charge.
 - **Saved stone** fills the dashed hexes, in this order: `[3,5]`, `[2,5]`, `[4,6]`.
 - **Saved legs** give 1 Light each at the start, up to the limit of 6.
@@ -129,5 +129,5 @@ If the player never uses it, Quill opens it in the scene after the battle. **The
 
 - Never tell the player when to ring. Show Boxer asleep in a corner of the screen, with his Grit creeping up each round. That picture does all the work.
 - Waiting is still worth it, and the extra goal says so.
-- In testing, ringing in round 3 won about 7 or 8 battles in 10. Rounds 4 to 6 won more than 9 in 10, but with more heroes down each round. The cost of waiting falls on the squad, which is the point.
+- In testing on the finished build, a careful player who rings in round 3 or in round 5 nearly always wins. One who ignores danger wins about 6 in 10 by ringing early and 7 or 8 in 10 by waiting. The cost of waiting falls on the squad, which is the point.
 - Boxer's "You should have called me" is the saddest line in the campaign. Leave a silence after it.

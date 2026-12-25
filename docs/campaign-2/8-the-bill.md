@@ -8,7 +8,7 @@
 |---|---|
 | **Place** | The top of Harrow Hill in thin sun, with trampled snow. The cracked mill stands behind the squad with one sail loose, knocking in the wind |
 | **Squad** | 1 Quill and 2 Tallow, plus 2 picks. Suggested: Nettle and Marrow. Boxer is not available |
-| **Enemies** | Director Slate, a steam tractor, a Navvy and a Clerk. A second tractor and a Surveyor arrive in round 2 |
+| **Enemies** | Director Slate and a steam tractor. A Navvy and a Clerk arrive in round 2, and a second tractor in round 3 |
 | **Win** | Make Slate leave. Anyone still with her goes too |
 | **Lose** | Every hero is down |
 | **Extra goal** | Both tractors are stopped before Slate leaves |
@@ -18,13 +18,13 @@
 
 | Nerve | Power | Guard | Stride | Reach |
 |---|---|---|---|---|
-| 20 | 5 | 1 | 3 | 3 |
+| 20 | 4 | 1 | 3 | 2 |
 
 She throws nothing and shouts at nobody. She reads out what each hero is costing, and it hurts.
 
 - **Costs, not fear.** Panic does nothing to her, however many men run. But each tractor that stops takes **4 Nerve** off her, whatever her Guard. Show this on her card from the start.
 - **She holds her place** at the top of the hill until she first loses Nerve. Then she comes down to deal with it personally.
-- **Second shift.** The first time she falls below 10 Nerve, she blows a small whistle, and a Navvy and a Chainman come from the two sides.
+- **Second shift.** The first time she falls below 10 Nerve, she blows a small whistle, and a Navvy and a Clerk come from the two sides.
 - The player can hurt her directly, or ruin her sums, or both.
 
 **The mill** can't be damaged here, though the men will waste their time hitting it. Saved stone fills the dashed hexes, in this order: `[2,5]`, `[4,5]`, `[3,5]`. Saved legs give Light as in mission 7.

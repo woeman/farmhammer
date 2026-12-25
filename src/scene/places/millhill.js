@@ -87,7 +87,7 @@ export function buildLongestNight(kit) {
     lights: { shed: new Vector3(at.x, 2.4, at.z + 1.6), lamps: [new Vector3(-6.9, 3.4, 0.4), new Vector3(6.7, 3.4, 7.4)] },
     wayOut: [[0.4, -8.8], [1.4, -13], [-3, -24], [-9, -40]],
     ...ground(kit, root, SNOW),
-    air: { sky: ['#0a1022', '#1f2942', '#3a3a52'], moon: ['#b4c6ff', 2.5], rim: ['#ffb56a', 1.5], fill: ['#7c90c4', '#4c4a5c', 0.95], fog: '#1d2539' },
+    air: { sky: ['#0a1022', '#1f2942', '#3a3a52'], moon: ['#a9bdfa', 2], rim: ['#ffb56a', 1.5], fill: ['#7c90c4', '#4c4a5c', 0.8], fog: '#1d2539' },
     // When the sluice opens, the whole hill is lit from inside the mill.
     warmer: { sky: ['#1a2036', '#4a4450', '#a8744a'], moon: ['#ffdcb0', 2.9], rim: ['#ffb56a', 3.6], fill: ['#a9a4bc', '#8a6a4a', 1.4], fog: '#4c4148' },
     warmth: ({ goal, over }) => (over === 'won' ? 0.55 : goal.sluice ? 1 : 0),
