@@ -1,6 +1,7 @@
 // The Thunderplough: the bell that wakes it, its four levers, its Strain, and the chains men
 // hook on its legs. It is never a unit. While Boxer drives it, his Grit is what keeps it going.
 import { DIRECTIONS, around, cellAt, distance, linesBetween, spot, step, within } from './hex.js';
+import { propAt } from './company.js';
 import { ROSTER } from './roster.js';
 
 export const STRAIN_CHOKE = 8; // Above this, the furnace chokes and the next round is lost.
@@ -90,7 +91,7 @@ export const bellDue = (state) => Boolean(state.bell) && !state.machine && (stat
 export function nearestFree(state, cell, avoid = new Set()) {
   const taken = new Set(present(state).map((u) => u.cell));
   const from = spot(cell);
-  const free = state.terrain.map((_, c) => c).filter((c) => ['open', 'rough', 'step', 'trench'].includes(state.terrain[c]) && !taken.has(c) && !avoid.has(c) && !isUnderMachine(state, c) && !state.barricades.includes(c));
+  const free = state.terrain.map((_, c) => c).filter((c) => ['open', 'rough', 'step', 'trench'].includes(state.terrain[c]) && !taken.has(c) && !avoid.has(c) && !isUnderMachine(state, c) && !state.barricades.includes(c) && !propAt(state, c));
   const far = (c) => distance(c, cell) * 100 + Math.hypot(spot(c).x - from.x, spot(c).z - from.z);
   return free.sort((a, b) => far(a) - far(b))[0];
 }

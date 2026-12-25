@@ -7,15 +7,23 @@
 //   ending:  { won, lost, why: {} } as [title, text], where `why` holds other endings by state.why
 //   bell:    when and where the Thunderplough wakes, for missions that have it (see machine.js)
 //   squad:   { fixed, choose, from, suggest, places }, for missions where the player picks who goes
-//   light:   how much Light the squad starts with (2 unless it says), or null for a mission without the lantern
+//   light:   how much Light the squad starts with (2 unless it says), or null for a mission without the lantern.
+//            { start, most } also changes the limit. { plan: true } follows the farm's plan from campaign 2,
+//            and `lamps: true` adds 1 for each leg saved in The Cap
+//   worn:    { hero: { hp } }, what is different about a hero for this mission, such as Boxer's 12 Grit
+//   props:   things that can be broken, [[kind, column, row, hp?]], or a function of state.farm. See company.js
 //   goal:    the mission's own data, copied into state.goal
 //   words:   { place, before, after, lines, ... } the story, from src/missions/
 //   rules:   what makes it more than a plain fight. All optional. `tell` is { say, hurt, heal, end, join }:
 //     settle(state, tell)        ends the battle when the goal is met; without it, the last human to run ends it
 //     moved(state, unit, tell)   someone ended a move          gone(state, unit, tell)   someone is leaving the board
 //     newRound / humansTurn / roundOver (state, tell)          the clock
-//     job(state, unit)           { name, small } if this hero has a job to do here; work(state, unit, tell) does it
+//     job(state, unit)           { name, small } if this hero has a job to do here, or a list with an `id` each;
+//                                work(state, unit, tell, job) does it
 //     inTheWay(state)            cells that something is parked on
+//     rooted(state, unit)        someone who can't walk
+//     propBroke(state, prop, tell)   a stack, a leg or the mill has just broken
+//     kept(state)                what a win saves for later: { stone, beams, legs }
 //     burden(state, unit)        Stride lost to whatever they carry
 //     lure(state, unit), handsFull(state, unit), prize(state, target), order(state, unit)   how the humans think
 //     goalText(state), hint(state), marks(state)               what the player is told and shown

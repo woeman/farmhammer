@@ -1,9 +1,13 @@
-// Campaign 1 as the map shows it. The ids match docs/campaign-1/maps.json.
+// The campaigns as the map shows them. The ids match maps.json in docs/campaign-1 and docs/campaign-2,
+// and no two missions in the game share one, because the save keeps every win in one list.
+// To add a campaign, write it like these, add it to CAMPAIGNS, and draw its pictures into assets/map/.
 // When a battle becomes playable, set `built: true` here and teach `play` in src/main.js to start it.
 // `pin` is where the seal sits on the map picture, in hundredths: tools/campaign-map/draw.mjs prints these.
 export const CAMPAIGN = {
   id: 'rebellion',
   name: 'The Rebellion',
+  about: 'An old boar has a dream, and the animals take the farm.',
+  land: { held: 'assets/map/held.webp', won: 'assets/map/won.webp' },
   missions: [
     {
       id: 'long-barn', name: 'The Long Barn', when: 'First night, in a dream', pin: [33, 90.4], built: true,
@@ -53,3 +57,63 @@ export const CAMPAIGN = {
     },
   ],
 };
+
+// `keeps` in a card names what the player saved there, for the card to show: [key in progress.farm, how many there are, what they are].
+export const WINDMILL = {
+  id: 'windmill',
+  name: 'The Windmill',
+  about: 'The light is running down. Quill has a plan, and the Company has a permit.',
+  land: { held: 'assets/map/windmill-held.webp', won: 'assets/map/windmill-won.webp' },
+  missions: [
+    {
+      id: 'stakes-in-the-hill', name: 'Stakes in the Hill', when: 'Three weeks on, before dawn', pin: [50, 92],
+      about: 'The grafts are running down. On the hill behind the barn, very polite people are measuring things.',
+      squad: 'Quill and 3 you choose', goal: 'Pull 6 stakes before sunrise', extra: 'Pull all 6 by the end of round 4',
+      extraMet: ({ rounds }) => rounds <= 4,
+    },
+    {
+      id: 'chalk-quarry', name: 'The Chalk Quarry', when: 'Four days later', pin: [70, 80],
+      about: 'A mill needs stone. The Company has leased the quarry, and would sooner close it with a bang than share it.',
+      squad: 'Boxer and 3 you choose', goal: 'Keep the stone safe for 6 rounds', extra: 'Save all 3 stacks',
+      keeps: ['stone', 3, 'stacks of stone'], extraMet: ({ goal }) => goal.left === 3,
+    },
+    {
+      id: 'timber-road', name: 'The Timber Road', when: 'The next week, in rain', pin: [30, 70],
+      about: 'The sails need long beams. They are at the far end of a road the Company has parked a machine on.',
+      squad: '4 you choose', goal: 'Bring the wagon home', extra: 'Bring all 6 beams home',
+      keeps: ['beams', 6, 'beams'], extraMet: ({ goal }) => goal.beams === 6,
+    },
+    {
+      id: 'the-cap', name: 'The Cap', when: 'A windy night', pin: [60, 58],
+      about: 'The last great piece of the mill hangs on one rope, and Boxer is holding it. That is when the Company comes.',
+      squad: 'Boxer, Quill and 2 you choose', goal: 'Haul the cap up 10 times', extra: 'All 3 legs still stand',
+      keeps: ['legs', 3, 'legs standing'], extraMet: ({ goal }) => goal.legs === 3,
+    },
+    {
+      id: 'black-smoke', name: 'Black Smoke', when: 'First frost', pin: [35, 47],
+      about: 'Four lines of smoke on the horizon, coming straight for the mill.',
+      squad: 'Boxer and 3 you choose', goal: 'Stop four tractors', extra: 'No round ends with Strain above 5',
+      extraMet: ({ eased }) => eased,
+    },
+    {
+      id: 'company-camp', name: 'The Company Camp', when: 'Two nights later', pin: [65, 36],
+      about: 'Boxer is asleep, and the Company is a mile away, getting ready. Three small animals go to ruin its week.',
+      squad: 'Pockets and 2 you choose, without Boxer', goal: 'Do four quiet jobs, then get out', extra: 'Never raise the alarm',
+    },
+    {
+      id: 'ring-it-yourself', name: 'Ring It Yourself', when: 'The longest night', pin: [35, 26],
+      about: 'The whole Company comes for the mill. This time the bell does not ring by itself.',
+      squad: 'Quill and 3 you choose, without Boxer', goal: 'Hold the mill', extra: 'Do not ring the bell before round 5',
+    },
+    {
+      id: 'the-bill', name: 'The Bill', when: 'The morning after', pin: [50, 15],
+      about: 'The Company has no army left. It has one director, one tractor, and a bill for damages.',
+      squad: 'Quill, Tallow and 2 you choose, without Boxer', goal: 'Make Director Slate leave', extra: 'Stop both tractors before she goes',
+    },
+  ],
+};
+
+/** Every campaign, in the order they are played. */
+export const CAMPAIGNS = [CAMPAIGN, WINDMILL];
+export const campaignOf = (id) => CAMPAIGNS.find((c) => c.missions.some((m) => m.id === id));
+export const missionOf = (id) => campaignOf(id)?.missions.find((m) => m.id === id);
