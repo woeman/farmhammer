@@ -1,5 +1,5 @@
 // The people and animals on the board: how they stand, walk, swing, flinch, run and fall.
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, RingGeometry, ShapeGeometry, Shape, TorusGeometry } from '../../vendor/three.js';
+import { BoxGeometry, Color, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, RingGeometry, ShapeGeometry, Shape, TorusGeometry } from '../../vendor/three.js';
 import { spot } from '../battle/hex.js';
 import { floorAt, place } from './yard.js';
 import { poseBoxer } from './boxer.js';
@@ -67,6 +67,31 @@ function makeLock() {
   return { root, open(k) { hoop.rotation.z = k * 0.9; hoop.position.y = 0.08 + k * 0.05; light.emissive.set(COLD).lerp(light.color.clone().set(WARM), k); } };
 }
 
+const MOST = 40;
+/** Draws the marks under everyone's feet: one mesh for each side's ready ones, and one for those who have had their turn. */
+export function createRings(scene) {
+  const looks = [];
+  for (const [side, color] of [['fold', '#ffb347'], ['humans', '#ff5a3c']]) {
+    for (const ready of [true, false]) {
+      const paint = new MeshBasicMaterial({ color: new Color(color).multiplyScalar(ready ? 1.3 : 0.3), opacity: ready ? 0.95 : 0.6, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
+      const mesh = Object.assign(new InstancedMesh(base(side), paint, MOST), { renderOrder: 2, frustumCulled: false, count: 0 });
+      scene.add(mesh);
+      looks.push({ fold: side === 'fold', ready, mesh });
+    }
+  }
+  return (actors) => {
+    for (const { mesh } of looks) mesh.count = 0;
+    for (const actor of actors) {
+      if (!actor.root.visible || !actor.ring.visible) continue;
+      const { mesh } = looks.find((l) => l.fold === (actor.side === 'fold') && l.ready === actor.ready);
+      if (mesh.count === MOST) continue;
+      actor.ring.updateWorldMatrix(true, false);
+      mesh.setMatrixAt(mesh.count++, actor.ring.matrixWorld);
+    }
+    for (const { mesh } of looks) { mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = true; }
+  };
+}
+
 export class Actor {
   constructor(kit, unit, side, tween) {
     this.id = unit.id;
@@ -102,10 +127,9 @@ export class Actor {
       if (LOCK[unit.kind]) this.wearLock(holder, LOCK[unit.kind]);
     }
     this.rest = { position: this.arm.position.clone(), rotation: this.arm.rotation.clone(), parent: this.arm.parent };
-    this.ring = new Mesh(base(side), new MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+    this.ring = new Object3D(); // Only says where the mark on the ground is. `createRings` draws them.
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.position.y = 0.035;
-    this.ring.renderOrder = 2;
     this.root.add(this.ring);
     this.turn = this.wanted = side === 'fold' ? Math.PI * 0.72 : Math.PI * 0.1;
     this.glow(true);
@@ -149,8 +173,7 @@ export class Actor {
   }
 
   glow(ready) {
-    this.ring.material.color.set(this.side === 'fold' ? '#ffb347' : '#ff5a3c').multiplyScalar(ready ? 1.3 : 0.3);
-    this.ring.material.opacity = ready ? 0.95 : 0.6;
+    this.ready = ready;
   }
 
   /** Whoever is in the treadwheel faces the way it turns. */

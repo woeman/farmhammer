@@ -4,21 +4,18 @@ import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { THE_LAMP_ROUND } from '../../missions/lamp-round.js';
 import { Pile, backdrop } from '../yard.js';
-import { FLOOR, board, land, pickFrom, stones, wall } from './pieces.js';
-import { snowfall } from './winter.js';
+import { chain, front, main, sentinel, spire, strew } from './gothic.js';
+import { FLOOR, pickFrom, stones, wall } from './pieces.js';
+import { setUp } from './setting.js';
 
-const SETTS = ['#7d7f8a', '#73757f', '#878994', '#6b6e79'], SNOWY = '#a9b7cd', PLANK = ['#6a4c30', '#5f4329', '#745536'];
+const SNOWY = '#68748a', PLANK = ['#6a4c30', '#5f4329', '#745536'];
 
 export function buildLowerYard(kit) {
   const root = new Group(), pile = new Pile(), random = seeded(203), between = (a, b) => a + random() * (b - a);
-  const { terrain } = THE_LAMP_ROUND;
-  land(pile, '#5c6678');
-  board(pile, between, terrain, { tones: SETTS, rough: '#4d4d55' });
+  const { terrain } = THE_LAMP_ROUND, exitsAt = [0, 1, 3, 5, 6].map((col) => spot(col).x);
   terrain.forEach((kind, cell) => {
     const { x, z } = spot(cell);
-    // Old snow, trodden into the gaps.
-    if (kind === 'open') for (let i = 0; i < 2; i++) { const a = between(0, 6.3); pile.add('mud', new CylinderGeometry(between(0.2, 0.34), between(0.3, 0.42), 0.04, 9), '#8f9db4', { at: [x + Math.cos(a) * 0.6, FLOOR + 0.01, z + Math.sin(a) * 0.6], scale: [1.3, 1, 0.8], turn: [0, a, 0] }); }
-    if (kind === 'rough') { pile.add('water', new CylinderGeometry(0.7, 0.7, 0.03, 12), '#5a6f8c', { at: [x, 0.1, z], scale: [1, 1, 0.75] }); stones(pile, between, x, z, { count: 5, size: [0.08, 0.16], color: '#8f929d' }); }
+    if (kind === 'rough') stones(pile, between, x, z, { count: 5, size: [0.08, 0.16], color: '#8f929d' });
     if (kind === 'trough') { pile.put('trough', x, FLOOR, z, between(-0.1, 0.1)); pile.add('soft', new BoxGeometry(1.1, 0.06, 0.36), SNOWY, { at: [x, FLOOR + 0.84, z] }); }
     if (kind === 'cart') { pile.put('cart', x, FLOOR, z, Math.PI / 2 + between(-0.12, 0.12), 0.72); pile.add('soft', new CylinderGeometry(0.42, 0.75, 0.2, 9), SNOWY, { at: [x, FLOOR + 1.66, z] }); }
     if (kind === 'bale') { pile.put('hay', x, FLOOR, z, between(-0.3, 0.3)); pile.add('soft', new CylinderGeometry(0.42, 0.62, 0.16, 9), SNOWY, { at: [x, FLOOR + 1.06, z], scale: [1, 1, 0.75] }); }
@@ -33,21 +30,29 @@ export function buildLowerYard(kit) {
   pile.put('crates', 6.4, 0, 7.4, 0.5, 0.75); pile.put('barn', -15, -0.1, -20, 0.5);
   // A shovel, left standing where somebody stopped.
   pile.add('wood', new CylinderGeometry(0.035, 0.035, 1.5, 5), '#a08058', { at: [-6.5, 0.8, 3.4], turn: [0.1, 0, 0.12] });
-  pile.build(kit, root);
-  const snow = snowfall(random, { count: 200, strength: 0.7 });
-  root.add(...backdrop(kit, between, { mill: false }), snow.flakes);
+  // The stables were the crypt once. The church they belonged to still stands over the roof, dark, with somebody's cold light in it.
+  front(pile, 0.4, -12.6, { wide: 8, high: 11, light: 'cold' });
+  for (const s of [-1, 1]) { sentinel(pile, s * 7.4, -5.8, { turn: -s * 0.7, k: 0.85 }); chain(pile, [s * 7.2, 4.6, -7.2], [s * 1.4, 5.4, -9], { sag: 1.3, link: 0.34 }); spire(pile, s * 8.7, 5.6, 7.4, { wide: 1.3, light: 'cold' }); main(pile, s * 8.7, -5, s * 8.7, 4.4, { light: 'cold' }); }
+  strew(pile, [['well', -4.3, 2.3, 0.3], ['stook', 4.6, 1.9, 0.5], ['stook', 5.5, 2.9, 1.4], ['crates', 2.2, 2.9, 0.7], ['lantern', -2.2, 3, 2.3, 0.85], ['trough', 0.2, 2.2, 1.5]]);
+  setUp(kit, root, pile, between, {
+    floor: { terrain, land: { is: 'snow', colors: ['#1f2636', '#3c475c'] }, tile: { is: 'slabs', colors: ['#333848', '#5a5f6e'] }, other: { is: 'snow', colors: ['#444f66', '#6d7a92'] }, cover: (cell, kind) => (kind === 'rough' ? 'land' : 'tile'), joint: 0.95, frames: 0.6, seal: 0.35, wet: 0.85, water: 0.15, glitter: 0.8, outside: 0.7,
+      windows: exitsAt.map((x) => [x, -7.6, 0.55, 3.4]), windowColors: ['#ffb04a', '#ffb04a'],
+      places: { other: [[-5.6, 5.4, 1.4, 1, 0.8], [5.8, -2.6, 1, 1.4, 0.8], [-2.8, -0.8, 0.8, 0.5, 0.6], [3.4, 6.2, 1.2, 0.6, 0.7]], water: terrain.flatMap((kind, cell) => (kind === 'rough' ? [[spot(cell).x, spot(cell).z, 0.9, 0.7, 1]] : [])), dark: [[0, -8.6, 9, 1.6, 0.5], [-7.9, 0, 1.2, 9, 0.55], [7.9, 0, 1.2, 9, 0.55]] } },
+    mist: 0.8, drift: [{ is: 'snow', count: 260, speed: 0.6 }], cold: [[0.4, 6, -12.4, 6]],
+  });
+  root.add(...backdrop(kit, between, { mill: false }));
   const x = spot(3).x;
   return {
     root,
     lights: { shed: new Vector3(x, 2.4, -6.6), lamps: [new Vector3(spot(cellAt(1, 3)).x, 1.6, spot(cellAt(1, 3)).z), new Vector3(spot(cellAt(5, 3)).x, 1.6, spot(cellAt(5, 3)).z)] },
     // Everyone goes home by a stable door.
     exits: [0, 1, 3, 5, 6].map((col) => ({ cell: cellAt(col, 0), points: [[spot(col).x, -7.2], [spot(col).x, -8.6], [spot(col).x, -10.4]] })),
+    wild: { herd: ['pig', 'pig', 'hen', 'hen', 'rooster', 'sheep'], birds: { kind: 'rooks', count: 12 } },
     wayOut: [[x, -7.2], [x, -10.4]],
-    air: { sky: ['#0a1022', '#1c2540', '#343a58'], stars: 1, moon: ['#b4c8ff', 3], rim: ['#9db8ff', 1.5], fill: ['#7f95cc', '#54546a', 1.15], fog: '#1a2238' },
+    air: { sky: ['#03060f', '#0f1c38', '#28365c'], clouds: 1, rift: 0.4, stars: 1, moon: ['#93b6ff', 3], rim: ['#8fb4ff', 1.9], fill: ['#4a66a4', '#2e3040', 0.95], fog: '#0c152a', finish: { haze: 1.5, light: 1.35, contrast: 1.2, color: 1, shade: '#02040a', glow: 0.8 } },
     // As they wake, the yard warms up.
     warmer: { sky: ['#121426', '#2e2a40', '#6a4a3a'], rim: ['#ffb56a', 2.3], fill: ['#9a94b4', '#7a6048', 1.25], fog: '#2a2634' },
     warmth: ({ units, over }) => { const cold = units.filter((u) => ['latchkeeper', 'ram', 'crier'].includes(u.kind)); return over === 'won' ? 1 : cold.length ? (cold.filter((u) => u.out).length / 10) * 0.8 : 0; },
-    tick: snow.fall,
   };
 }
 
@@ -67,6 +72,6 @@ function stalls(pile, between) {
   }
   // The roof, with a foot of snow on it.
   pile.add('stone', new BoxGeometry(17.2, 0.24, 3.4), '#3b3f4d', { at: [0, 3.95, -8.8], turn: [0.42, 0, 0] });
-  pile.add('soft', new BoxGeometry(17.3, 0.3, 3), '#8d9bb4', { at: [0, 4.24, -8.95], turn: [0.42, 0, 0] });
+  pile.add('soft', new BoxGeometry(17.3, 0.3, 3), '#4a5468', { at: [0, 4.24, -8.95], turn: [0.42, 0, 0] });
   for (let x = -7.6; x < 8; x += between(0.5, 1.1)) pile.add('soft', new ConeGeometry(0.05, between(0.25, 0.6), 5), '#b9c8dc', { at: [x, 3.0, -7.18], turn: [Math.PI, 0, 0] });
 }

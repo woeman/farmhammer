@@ -125,3 +125,45 @@ export function halos({ places, color, strength = 0.35 }) {
     uniform vec3 color; uniform float strength; varying vec2 at;
     void main() { float k = max(0.0, 1.0 - length(at)); gl_FragColor = vec4(color * strength * (k * k * 0.7 + pow(k, 6.0)), 1.0); }`);
 }
+
+/**
+ * Small things adrift over the board: dust in the sun, seeds, petals, falling leaves or snow. Each falls `speed` units a second, or rises if that is less than 0.
+ * `glow` makes them give light rather than catch it. `flat` ones flutter, as petals and leaves do. `wind` is [x, z], in units a second.
+ */
+export function drift({ clock, between, colors, count = 160, size = 0.03, speed = 0.12, wind = [0.15, 0.05], sway = 0.35, wide = 20, deep = 26, high = 7, middle = 0, glow = false, flat = false, strength = 0.8 }) {
+  const seeds = Array.from({ length: count }, () => [between(-0.5, 0.5), between(-0.5, 0.5), between(0, 1), between(0.6, 1.4)]);
+  const shape = swarm(seeds), tones = seeds.flatMap(() => colors[Math.floor(between(0, colors.length))].toArray());
+  shape.setAttribute('tone', new InstancedBufferAttribute(new Float32Array(tones), 3));
+  return air(shape, { clock, strength: { value: strength } }, `
+    attribute vec4 seed; attribute vec3 tone; uniform float clock; varying vec2 at; varying vec3 hue; varying float fade;
+    void main() {
+      float t = clock + seed.z * 50.0, y = fract(seed.z - clock * ${(speed / high).toFixed(4)} * seed.w);
+      vec3 p = vec3((fract(seed.x + clock * ${(wind[0] / wide).toFixed(4)} * seed.w) - 0.5) * ${wide.toFixed(1)}, y * ${high.toFixed(1)} + 0.1, (fract(seed.y + clock * ${(wind[1] / deep).toFixed(4)} * seed.w) - 0.5) * ${deep.toFixed(1)} + ${middle.toFixed(1)});
+      p.x += sin(t * 0.9 * seed.w + seed.y * 30.0) * ${sway.toFixed(2)}; p.z += cos(t * 0.7 * seed.w + seed.x * 30.0) * ${sway.toFixed(2)};
+      at = vec2(position.x, position.y * 2.0 - 1.0); hue = tone;
+      fade = smoothstep(0.0, 0.08, y) * smoothstep(1.0, 0.85, y) * ${glow ? '(0.45 + 0.55 * sin(t * 2.3 * seed.w))' : '1.0'};
+      vec2 turn = at * ${size.toFixed(3)} * seed.w;
+      ${flat ? 'float spin = t * 2.1 * seed.w; turn = mat2(cos(spin), sin(spin), -sin(spin), cos(spin)) * vec2(turn.x * 1.5, turn.y * cos(t * 3.0 + seed.x * 9.0)); hue *= 0.7 + 0.5 * abs(cos(t * 3.0 + seed.x * 9.0));' : ''}
+      vec4 v = viewMatrix * vec4(p, 1.0); v.xy += turn;
+      gl_Position = projectionMatrix * v;
+    }`, `
+    uniform float strength; varying vec2 at; varying vec3 hue; varying float fade;
+    void main() { float k = ${flat ? 'step(length(at * vec2(1.0, 1.0 + at.x * 0.5)), 0.95)' : 'smoothstep(1.0, 0.25, length(at))'}; gl_FragColor = vec4(hue, k * fade * strength); }`, glow ? {} : { blending: 1 });
+}
+
+/** Long beams of sun, or moon, across the whole place. Each is [x, z where it lands, width]. They all come from `from`, a direction, and `color` can change. */
+export function rays({ clock, places, from = [-0.55, 0.62, -0.55], long = 16, color, texture, strength = 0.12 }) {
+  const seeds = places.map(([x, z, wide], i) => [x, z, wide, i * 0.37]);
+  return air(swarm(seeds), { clock, color: { value: color }, noise: { value: texture }, strength: { value: strength }, from: { value: new Vector3(...from).normalize() } }, `
+    attribute vec4 seed; uniform vec3 from; varying vec2 at; varying float own;
+    void main() {
+      vec3 foot = vec3(seed.x, 0.1, seed.y), p = foot + from * position.y * ${long.toFixed(1)}, across = normalize(cross(from, cameraPosition - p));
+      at = position.xy; own = seed.w;
+      gl_Position = projectionMatrix * viewMatrix * vec4(p + across * position.x * seed.z * (1.0 - position.y * 0.35), 1.0);
+    }`, `
+    uniform vec3 color; uniform sampler2D noise; uniform float clock, strength; varying vec2 at; varying float own;
+    void main() {
+      float bands = texture2D(noise, vec2(at.x * 0.13 + own + clock * 0.004, own * 3.0)).b, dust = 0.6 + texture2D(noise, vec2(at.x * 0.2 + own, at.y * 0.5 - clock * 0.01)).b * 0.8;
+      gl_FragColor = vec4(color * strength * dust * smoothstep(0.3, 0.68, bands) * 1.6 * smoothstep(1.0, 0.35, abs(at.x)) * smoothstep(0.0, 0.12, at.y) * smoothstep(1.0, 0.45, at.y), 1.0);
+    }`);
+}

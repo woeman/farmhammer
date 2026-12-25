@@ -1,49 +1,60 @@
 // The farmhouse at night, downstairs: small dark rooms, thick carpets, thin floorboards, and cold light under one door.
-import { BoxGeometry, CylinderGeometry, Group, PlaneGeometry, SphereGeometry, TorusGeometry, Vector3 } from '../../../vendor/three.js';
-import { cellAt, colRow, spot } from '../../battle/hex.js';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, SphereGeometry, TorusGeometry, Vector3 } from '../../../vendor/three.js';
+import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { THE_COUNT } from '../../missions/count.js';
 import { Pile } from '../yard.js';
-import { FLOOR, board, pickFrom } from './pieces.js';
+import { chain, rib, sentinel } from './gothic.js';
+import { pickFrom } from './pieces.js';
+import { setUp } from './setting.js';
 
-const BOARDS = ['#6f4f35', '#664830', '#78573b'], RED = ['#6e2a2c', '#65262a', '#763034'], PANEL = '#4a3024', PAPER = ['#4d5a50', '#48554c'];
+const PANEL = '#4a3024', PAPER = ['#4d5a50', '#48554c'];
 
 export function buildFarmhouse(kit) {
   const root = new Group(), pile = new Pile(), random = seeded(233), between = (a, b) => a + random() * (b - a);
-  const { terrain } = THE_COUNT;
-  pile.add('mud', new PlaneGeometry(80, 80), '#0d0c12', { turn: [-Math.PI / 2, 0, 0], at: [0, -0.2, -8] });
-  pile.add('wood', new BoxGeometry(16.4, 0.16, 16.6), '#3b2a1e', { at: [0, -0.06, 0] });
-  board(pile, between, terrain, {
-    tones: BOARDS, surface: 'wood',
-    lie(cell, kind, x, z) {
-      const [col, row] = colRow(cell);
-      // One long carpet up the hall, and the scullery's stone flags at the bottom.
-      const surface = row > 6 ? 'stone' : 'wood', tone = row > 6 ? pickFrom(['#7a7672', '#6e6b68', '#85817b'], between) : pickFrom(BOARDS, between);
-      pile.add(surface, new CylinderGeometry(0.93, 0.98, 0.18, 6), tone, { at: [x, 0.07, z] });
-      if (row <= 6 && kind !== 'wall') {
-        for (const o of [-0.45, 0, 0.45]) pile.add('wood', new BoxGeometry(1.35 - Math.abs(o) * 0.8, 0.012, 0.025), '#3c281a', { at: [x, FLOOR + 0.005, z + o] });
-        if (col === 0 || col === 6) pile.add('soft', new CylinderGeometry(0.72, 0.72, 0.03, 6), pickFrom(RED, between), { at: [x, FLOOR + 0.012, z] });
-      }
-      return true;
-    },
-  });
+  const { terrain } = THE_COUNT, x = spot(3).x, door = spot(cellAt(3, 0));
   terrain.forEach((kind, cell) => { if (kind === 'wall') partition(pile, between, spot(cell), cell); });
   outside(pile, between);
   furniture(pile, between);
-  pile.build(kit, root);
+  // The Thrales built their hall like a chapel to themselves: ribs up the walls, tall windows, and a beast at each side of the door.
+  for (const s of [-1, 1]) { for (const z of [-4.4, 0.2, 4.8]) rib(pile, s * 8, z, s, { high: 6.4, light: 'cold' }); lancet(pile, x + s * 7, -7.2, 4.4); sentinel(pile, x + s * 1.95, -6.9, { k: 0.55, light: 'cold' }); chain(pile, [s * 7, 4.4, -6.8], [x + s * 1.6, 5, -7], { sag: 0.9, link: 0.3 }); }
+  chandelier(pile, x, 5.4, -5.6);
+  const halls = (cell, kind, col, row) => (row > 6 ? 'land' : col === 0 || col === 6 || col === 3 ? 'other' : 'tile');
+  setUp(kit, root, pile, between, {
+    floor: { terrain, land: { is: 'slabs', colors: ['#25252c', '#45434a'] }, tile: { is: 'planks', colors: ['#33241c', '#5a4030'] }, other: { is: 'carpet', colors: ['#3a0c10', '#681a1e'] }, cover: halls, joint: 0.75, frames: 0.35, wet: 0.35, outside: 0.95,
+      windows: [[-4.6, -4.6, 0.75, 9], [x, -7, 1, 3.6], [5, -3.4, 0.75, 9], [1.6, 1.6, 0.7, 7]], windowColors: ['#9dbcff', '#dfe8ff'],
+      places: { dark: [[-7.2, 0, 1, 8, 0.6], [7.2, 0, 1, 8, 0.6], [0, -7, 8, 0.8, 0.5]] } },
+    mist: 0.35, drift: [{ is: 'dust', count: 150, colors: ['#cfdcff', '#9db8ff'] }], cold: [[x, 0.4, -7, 2.6], [-6.5, 1.36, 2.4, 1.6]], halos: [[6.5, 1.28, 6.3, 1.2]], rays: { places: [[-3.6, -1.6, 1], [2.4, -0.4, 1], [5, 2, 0.9]], from: [-0.3, 0.6, -0.74], color: '#8fb0ff', strength: 0.13 },
+  });
   root.add(kit.sky(new SphereGeometry(85, 32, 20)));
-  const x = spot(3).x, door = spot(cellAt(3, 0));
   return {
     root,
     lights: { shed: new Vector3(door.x, 1.5, -7), lamps: [new Vector3(-6, 2.6, 2.2), new Vector3(5.6, 2.4, 6.4)], colors: ['#b9cfff', '#b9cfff', '#ffb35c'] },
     // Those who wake go out the back, and those who run go out by the front.
     exits: [{ cell: cellAt(3, 8), points: [[spot(cellAt(3, 8)).x, 7.6], [spot(cellAt(3, 8)).x, 10], [spot(cellAt(3, 8)).x + 2, 18]] }, { cell: cellAt(0, 0), points: [[-6.8, -6.2], [-9, -6.4], [-14, -9]] }, { cell: cellAt(6, 0), points: [[6.6, -6.2], [9, -6.4], [14, -9]] }],
+    wild: { herd: ['hen', 'hen', 'dog'], keep: [[-5.4, 7.6, 5.4, 9.6]] },
     wayOut: [[x, 7.6], [x, 18]],
-    air: { sky: ['#070a14', '#0d1120', '#161a2a'], stars: 0.4, moon: ['#a9bfff', 2.5], rim: ['#9db8ff', 1.1], fill: ['#8894c0', '#5c4436', 1.2], fog: '#0f1220' },
+    air: { sky: ['#03050c', '#0a1020', '#141a30'], stars: 0.4, clouds: 1, moon: ['#93b2ff', 2.7], rim: ['#9db8ff', 1.7], fill: ['#5468a4', '#38261e', 0.95], fog: '#080b16', finish: { haze: 1.2, light: 1.4, contrast: 1.2, color: 1.04, shade: '#03040a', glow: 0.8 } },
     // Every lamp in the house, once it wakes.
     warmer: { moon: ['#e4ecff', 3.8], rim: ['#dfe8ff', 2.4], fill: ['#c8d4f4', '#74605a', 1.6], fog: '#262c40' },
     warmth: ({ goal }) => (goal.awake ? 1 : 0),
   };
+}
+
+/** A tall pointed window with the night in it. */
+export function lancet(pile, x, z, high, light = 'cold') {
+  pile.add('rock', new BoxGeometry(1.5, high, 0.3), '#5f5d60', { at: [x, high / 2 + 0.4, z] });
+  pile.add('rock', new ConeGeometry(1.06, 1.5, 4).rotateY(Math.PI / 4), '#5f5d60', { at: [x, high + 1.1, z], scale: [1, 1, 0.25] });
+  pile.add(light, new BoxGeometry(1, high - 1.2, 0.08), '#ffffff', { at: [x, high / 2 + 0.6, z + 0.16] });
+  pile.add(light, new ConeGeometry(0.707, 0.95, 4).rotateY(Math.PI / 4), '#ffffff', { at: [x, high + 0.47, z + 0.16], scale: [1, 1, 0.1] });
+  pile.add('iron', new BoxGeometry(0.07, high - 0.4, 0.08), '#15161b', { at: [x, high / 2 + 0.8, z + 0.22] });
+  for (let y = 1.5; y < high + 0.4; y += 0.75) pile.add('iron', new BoxGeometry(1, 0.06, 0.08), '#15161b', { at: [x, y, z + 0.22] });
+}
+
+/** An iron ring of candles, hung on chains, high enough to be out of the way. */
+export function chandelier(pile, x, y, z, { light = 'cold', r = 1.1 } = {}) {
+  pile.add('iron', new TorusGeometry(r, 0.06, 5, 18).rotateX(Math.PI / 2), '#26282e', { at: [x, y, z] });
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, at = [x + Math.cos(a) * r, y, z + Math.sin(a) * r]; pile.add('soft', new CylinderGeometry(0.05, 0.06, 0.32, 6), '#e9dcc0', { at: [at[0], y + 0.2, at[2]] }); pile.add(light, new ConeGeometry(0.06, 0.2, 5), light === 'glow' ? '#ffb04a' : '#ffffff', { at: [at[0], y + 0.46, at[2]] }); if (i % 2) pile.add('iron', new CylinderGeometry(0.02, 0.02, 1.7, 4), '#26282e', { at: [(x + at[0]) / 2, y + 0.75, (z + at[2]) / 2], turn: [Math.sin(a) * -0.6, 0, Math.cos(a) * 0.6] }); }
 }
 
 /** An inside wall, cut away at the height of a chair rail so that nobody is hidden. */

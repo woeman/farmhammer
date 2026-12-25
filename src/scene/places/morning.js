@@ -1,13 +1,15 @@
 // The end of the story. First the farmyard at sunrise, with the whole farm in it and a white door that comes off its pins.
 // Then the doorstep, looking out over a field with no edges, which is where it all began.
-import { BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, PlaneGeometry, Quaternion, Vector3 } from '../../../vendor/three.js';
+import { BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, InstancedMesh, Matrix4, MeshBasicMaterial, Quaternion, Vector3 } from '../../../vendor/three.js';
 import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { CROWD } from '../../missions/the-door.js';
 import { Pile, backdrop } from '../yard.js';
+import { banner, front, rib, sentinel, spire } from './gothic.js';
 import { FLOOR, pickFrom, tufts, wall, wheel } from './pieces.js';
+import { setUp } from './setting.js';
 
-const SETTS = ['#8a8272', '#7e776b', '#948a78', '#857b69'], BRICK = ['#8e4a38', '#844334', '#97513d', '#7b3f32'], HOUSE_Z = -8;
+const BRICK = ['#8e4a38', '#844334', '#97513d', '#7b3f32'], HOUSE_Z = -8;
 /** Where the hinge pins are, up the left side of the door. */
 const PINS = [2.95, 2.2, 1.35, 0.6];
 
@@ -29,8 +31,6 @@ function herd(kit, name, at) {
 
 export function buildMorning(kit) {
   const root = new Group(), pile = new Pile(), random = seeded(71), between = (a, b) => a + random() * (b - a), doorX = spot(3).x;
-  pile.add('mud', new PlaneGeometry(110, 110, 20, 20), '#5a5a3c', { turn: [-Math.PI / 2, 0, 0], at: [0, -0.05, -10] });
-  for (let row = 0; row < 9; row++) for (let col = 0; col < 7; col++) { const { x, z } = spot(cellAt(col, row)); pile.add('stone', new CylinderGeometry(0.93, 0.98, 0.18, 6), pickFrom(SETTS, between), { at: [x, 0.07 + between(-0.02, 0.02), z], turn: [between(-0.012, 0.012), 0, between(-0.012, 0.012)] }); }
   house(pile, between, doorX);
   for (const s of [-1, 1]) {
     wall(pile, between, s * 7.6, -7.6, s * 7.6, 3.4, 1.15, { tones: ['#8a8478', '#7d776c', '#948d7e'], posts: false });
@@ -42,7 +42,12 @@ export function buildMorning(kit) {
   pile.add('stone', new BoxGeometry(0.62, 1.7, 0.62), '#a39b8a', { at: [post[0], 0.85, post[1]] });
   pile.add('stone', new BoxGeometry(0.76, 0.14, 0.76), '#b8b09c', { at: [post[0], 1.77, post[1]] });
   pile.add('wood', new CylinderGeometry(0.3, 0.24, 0.42, 12), '#8a6a42', { at: [doorX + 1.7, FLOOR + 0.42, HOUSE_Z + 1.35] }); // An empty bucket, on the step.
-  pile.build(kit, root);
+  // The Thrales' towers, with the sun on them for once.
+  for (const s of [-1, 1]) { spire(pile, doorX + s * 7.5, HOUSE_Z - 0.4, 12, { wide: 1.8 }); banner(pile, between, doorX + s * 6.1, HOUSE_Z + 1, 6.4, { long: 3.4 }); sentinel(pile, s * 7.4, -4.6, { turn: -s * 0.8, k: 0.9 }); rib(pile, s * 9, 1, s, { high: 7 }); rib(pile, s * 9, 6, s, { high: 7.8 }); }
+  setUp(kit, root, pile, between, {
+    floor: { terrain: Array(63).fill('open'), land: { is: 'grass', colors: ['#3c4024', '#6c6034'] }, tile: { is: 'slabs', colors: ['#554c48', '#857868'] }, other: { is: 'gravel', colors: ['#6c5c48', '#948060'] }, joint: 0.9, frames: 0.4, seal: 0.8, wet: 0.45, water: 0.1, dapple: 0.3, places: { other: [[doorX, 11, 2.4, 5, 1]], dark: [[doorX, HOUSE_Z + 0.6, 7, 0.9, 0.5]] } },
+    mist: 0.5, drift: ['petals', 'gold'], rays: { places: [[-4, -2.4, 1.7], [-0.6, 2, 1.9], [3.6, -3, 1.6], [5.4, 3, 1.4]], from: [0.45, 0.6, -0.6], color: '#ffa850', strength: 0.14 }, halos: [[doorX, 2, HOUSE_Z - 0.6, 4]],
+  });
   root.add(...backdrop(kit, between, { day: true }));
 
   // The door, the light behind it, and what it turns out to have been guarding.
@@ -102,8 +107,9 @@ export function buildMorning(kit) {
     },
     reset() { PINS.forEach((_, i) => place.pull(i, 0)); place.open(0); place.run(0); curtains.visible = true; lamps.count = last.count = 0; },
     lights: { shed: new Vector3(doorX + 1.5, 3.6, HOUSE_Z + 4.5), lamps: [new Vector3(-5, 3, 2), new Vector3(post[0], 2.6, post[1])] },
+    wild: { birds: { kind: 'doves', count: 16 } },
     wayOut: [[doorX, 9], [doorX, 18]],
-    air: { sky: ['#6f9ccc', '#ffd9a8', '#fff0c0'], stars: 0, moon: ['#ffe6bc', 4.2], rim: ['#ffd08a', 3], fill: ['#d2dcf0', '#9a7c54', 1.7], fog: '#d8b996' },
+    air: { sky: ['#28406c', '#e08a54', '#ffd48a'], clouds: 1, stars: 0, moon: ['#ffc888', 4.4], rim: ['#ffb45c', 3.6], fill: ['#8494bc', '#5c4028', 1.3], fog: '#8a5c40', finish: { haze: 1.2, light: 1.25, contrast: 1.18, color: 1.05, shade: '#0c0608', glow: 0.8 } },
     tick(dt, time) { if (bouncing) calves.forEach((calf, i) => { calf.position.y = calf.userData.to[1] + Math.abs(Math.sin(time * 5 + i * 1.3)) * 0.4; }); },
   };
   return place;
@@ -137,7 +143,6 @@ function house(pile, between, doorX) {
 /** Looking out from the doorstep. The furrows run on across the next field, and the next, and there is no wall and no hedge. */
 export function buildField(kit) {
   const root = new Group(), pile = new Pile(), random = seeded(172), between = (a, b) => a + random() * (b - a), x0 = spot(3).x;
-  pile.add('mud', new PlaneGeometry(200, 160, 30, 30), '#7a7444', { turn: [-Math.PI / 2, 0, 0], at: [0, 0, -30] });
   // Furrows, not very straight, with what is left of the light in them.
   for (let k = -9; k <= 9; k++) for (let i = 0; i < 26; i++) {
     const z = 3 - i * 2.2, x = x0 + k * (1.5 + i * 0.05) + Math.sin(i * 0.5 + k) * 0.22;
@@ -151,7 +156,13 @@ export function buildField(kit) {
   for (const s of [-1, 1]) pile.add('wood', new CylinderGeometry(0.1, 0.12, 1.5, 7), '#8a7254', { at: [x0 + s * 3.2, 0.75, -7] });
   for (const y of [0.4, 0.8, 1.2]) pile.add('wood', new BoxGeometry(0.07, 0.11, 2.6), '#e9e4d6', { at: [x0 + 3.2, y, -8.4] });
   wheel(pile, x0 - 5.8, 0.5, -5.4, { r: 0.6, turn: [0.3, 0.5, 0] });
-  pile.build(kit, root);
+  // The old great door, a long way out in the field, standing open with the sun coming through it.
+  front(pile, x0 + 0.5, -25, { wide: 10, high: 15, door: true });
+  for (const s of [-1, 1]) for (const [z, high] of [[-10, 7], [-15, 8], [-20, 9]]) rib(pile, x0 + s * (9 - z * 0.08), z, s, { high });
+  setUp(kit, root, pile, between, {
+    floor: { terrain: Array(63).fill('open'), land: { is: 'grass', colors: ['#4a4a24', '#887a3c'] }, tile: { is: 'grass', colors: ['#4a4a24', '#887a3c'] }, joint: 0, wet: 0.3, dapple: 0.3 },
+    mist: 0.7, drift: ['seeds', 'gold'], rays: { places: [[-5, -4, 2], [0, -6, 2.4], [5, -3, 2]], from: [0.1, 0.5, -0.85], color: '#ffa850', strength: 0.13 }, halos: [[x0 + 0.5, 6, -26, 12]],
+  });
   root.add(...backdrop(kit, between, { day: true, mill: false }));
   const moon = new Pile();
   moon.add('moon', new CircleGeometry(6.5, 48), '#e6cfa6', { at: [x0 - 4, 13.5, -60] });
@@ -167,8 +178,9 @@ export function buildField(kit) {
   return {
     root, flower,
     lights: { shed: new Vector3(x0, 3, 9), lamps: [new Vector3(x0 - 6, 2, -2), new Vector3(x0 + 6, 2, -2)] },
+    wild: { birds: { kind: 'doves', count: 14 } },
     wayOut: [[0, -8], [0, -20]],
     reset() { flower.visible = false; },
-    air: { sky: ['#7fa6cc', '#f2cfa8', '#ffe2a8'], stars: 0, moon: ['#ffe2b4', 3.4], rim: ['#ffd08a', 3.2], fill: ['#ccd6ee', '#a08050', 1.5], fog: '#dcbc94' },
+    air: { sky: ['#2c4878', '#e89058', '#ffd48a'], clouds: 1, stars: 0, moon: ['#ffc888', 3.8], rim: ['#ffb45c', 4], fill: ['#8494bc', '#6a4c2c', 1.25], fog: '#94643f', finish: { haze: 1.2, light: 1.25, contrast: 1.18, color: 1.05, shade: '#0c0608', glow: 0.8 } },
   };
 }

@@ -1,5 +1,5 @@
 // The walled tool yard on a wet night, laid out from the battle map: the old chapel lit up behind it, fires on the walls, rain on the stones.
-import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, SphereGeometry, TorusGeometry, Vector3 } from '../../../vendor/three.js';
+import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, Vector3 } from '../../../vendor/three.js';
 import { spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { TERRAIN } from '../../battle/toolyard.js';
@@ -7,6 +7,8 @@ import { wetGround } from '../ground.js';
 import { Plants } from '../plants.js';
 import { embers, flames, halos, mist, rain, shafts } from '../weather.js';
 import { CART_TURN, FLOOR, Pile, backdrop, floorAt, place } from '../yard.js';
+import { banner, chain, main, rib, sentinel, spire, stack } from './gothic.js';
+import { basket } from './pieces.js';
 
 /** Where people run to: the gap in the wall beside the shed, then the dark road. */
 const WAY_OUT = [[1.5, -8.4], [1.1, -13], [-3, -24], [-9, -40]];
@@ -24,6 +26,12 @@ export function buildYard(kit) {
   const fires = FIRES.map(([x, z, high]) => new Vector3(x, high + 0.45, z));
 
   walls(pile, plants, between);
+  // What the chapel was built to keep in: furnace stacks, the mains that feed them, and two old beasts that watch the yard.
+  for (const s of [-1, 1]) { stack(pile, s * 10.8, -7.6, 9, { r: 0.9 }); rib(pile, s * 9.8, 0.6, s, { high: 7.6 }); rib(pile, s * 9.8, 5.4, s, { high: 7 }); }
+  sentinel(pile, -7.3, -8, { turn: 0.45, k: 1.05 }); sentinel(pile, 3.2, -9.6, { turn: -0.1, k: 1.15 });
+  spire(pile, 5, -13.4, 11.5, { wide: 1.8 }); spire(pile, -9, -13, 12.5, { wide: 1.8 });
+  main(pile, 1.9, -12.4, 9.5, -12.4, { r: 0.5, y: 0.8 }); chain(pile, [-7, 6.4, -9.8], [3.2, 6.6, -9.8], { sag: 1.7, link: 0.36 });
+  banner(pile, between, -5.2, -9.2, 5.6, { long: 3 }); banner(pile, between, -2.6, -9.2, 5.6, { long: 3 });
   props(pile, between);
   greenery(plants, between);
   pile.build(kit, root);
@@ -52,6 +60,7 @@ export function buildYard(kit) {
 
   return {
     root,
+    wild: { herd: ['hen', 'hen', 'rooster', 'pig', 'dog', 'goose'], birds: { kind: 'rooks', count: 12 } },
     wayOut: WAY_OUT,
     lights: { shed: new Vector3(-2.6, 4.6, -8), lamps: [fires[0], fires[1]] },
     air: {
@@ -146,18 +155,6 @@ function props(pile, between) {
     const side = between(0, 1) < 0.5 ? -1 : 1;
     pile.add('rock', new IcosahedronGeometry(between(0.06, 0.24), 0), STONE[i % 4], { at: [side * between(6.9, 8), 0.06, between(-8.5, 9)], turn: [between(0, 3), between(0, 3), 0], scale: [1.2, 0.7, 1] });
   }
-}
-
-/** A fire in an iron basket on a post. The flames themselves come from weather.js. */
-function basket(pile, x, z, high) {
-  const iron = (shape, at, turn) => pile.add('iron', shape, '#2f3136', { at: [x + at[0], at[1], z + at[2]], turn });
-  iron(new CylinderGeometry(0.32, 0.42, 0.18, 8), [0, 0.09, 0]);
-  iron(new CylinderGeometry(0.06, 0.09, high, 8), [0, high / 2, 0]);
-  for (const y of [0.9, 1.8]) iron(new TorusGeometry(0.1, 0.035, 5, 10), [0, y, 0], [Math.PI / 2, 0, 0]);
-  iron(new CylinderGeometry(0.3, 0.12, 0.14, 8), [0, high + 0.05, 0]);
-  for (const [y, r] of [[high + 0.18, 0.31], [high + 0.5, 0.4]]) iron(new TorusGeometry(r, 0.028, 5, 14), [0, y, 0], [Math.PI / 2, 0, 0]);
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; iron(new ConeGeometry(0.035, 0.72, 4), [Math.cos(a) * 0.37, high + 0.42, Math.sin(a) * 0.37], [Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22]); }
-  for (let i = 0; i < 7; i++) pile.add('glow', new IcosahedronGeometry(0.11, 0), '#ffb04a', { at: [x + Math.cos(i * 0.9) * 0.16, high + 0.18, z + Math.sin(i * 0.9) * 0.16], turn: [i, i, 0] });
 }
 
 function greenery(plants, between) {

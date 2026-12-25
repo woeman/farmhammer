@@ -1,6 +1,6 @@
 // Everything the player sees in 3D: the yard, the actors, the marked hexes and the camera.
 // It plays back what the rules say happened, and decides nothing itself.
-import { Color, Group, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, Raycaster, RingGeometry, CircleGeometry, Vector2, Vector3, WebGLRenderer } from '../../vendor/three.js';
+import { Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, Raycaster, RingGeometry, CircleGeometry, Vector2, Vector3, WebGLRenderer } from '../../vendor/three.js';
 import { COLS, ROWS, around, spot } from '../battle/hex.js';
 import { facing } from '../battle/ai.js';
 import { footprint, heading } from '../battle/machine.js';
@@ -8,7 +8,7 @@ import { active, find, hasLamp, hooks, sideOf, terrainAt, useBoard } from '../ba
 import { createIron } from '../render/iron.js';
 import { pixelRatio } from '../render/pace.js';
 import { createActing } from './acting.js';
-import { Actor } from './actors.js';
+import { Actor, createRings } from './actors.js';
 import { createBlows, weigh } from './blows.js';
 import { createCamerawork } from './camerawork.js';
 import { createEffects } from './effects.js';
@@ -41,13 +41,13 @@ const MARKS = {
   wave: { color: '#9fb4ff', ring: [0.5, 0.62], fill: 0.1 },
 };
 
-export function createStage({ canvas, getModel, getFigure, getPiece, textures, calm, hear = () => {} }) {
+export function createStage({ canvas, getModel, getFigure, getPiece, has, textures, calm, hear = () => {} }) {
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.setClearColor('#0b0a14');
-  const look = createIron({ renderer, getModel, getFigure, getPiece, textures });
+  const look = createIron({ renderer, getModel, getFigure, getPiece, has, textures });
   const { scene, kit } = look;
   const camera = new PerspectiveCamera(20, 1, 1, 170);
 
@@ -58,6 +58,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   const tween = (ms, step) => new Promise((done) => tweens.add({ age: 0, ms, step, done }));
   const wait = (ms) => tween(ms, () => {});
   const effects = createEffects(scene, textures.puff, tween), signs = createSigns(scene, kit), props = createProps(scene, kit);
+  // Whatever makes sparks also makes the birds and the animals jump.
+  for (const loud of ['sparks', 'flash']) { const make = effects[loud]; effects[loud] = (x, y, z, ...rest) => { place?.life?.startle(x, z); return make(x, y, z, ...rest); }; }
   const cam = createCamerawork({ calm }), blows = createBlows({ effects, cam, hear });
   const puff = (x, z, count) => effects.smoke(x, 0.28, z, count, 0.7, { size: 0.9 });
   const syncSigns = (state) => signs.sync((!state.bare && hooks(state).signs?.(state)) || [], (id) => actors.get(id).lean);
@@ -71,15 +73,17 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     return [kind, { ring: new RingGeometry(...ring, sides, 1, Math.PI / 2).rotateX(-Math.PI / 2), ringPaint: paint(0.95, 1.15), fill: fill ? new CircleGeometry(0.86, 6, Math.PI / 2).rotateX(-Math.PI / 2) : null, fillPaint: paint(fill, 1) }];
   }));
 
+  const unmark = () => { for (const mesh of marks.children) mesh.dispose(); marks.clear(); };
   /** Shows these marks and no others: [[cell, kind], ...]. */
   function mark(list) {
-    marks.clear();
-    for (const [cell, kind] of list) {
-      const { x, z } = spot(cell), { ring, ringPaint, fill, fillPaint } = looks[kind];
-      for (const mesh of [new Mesh(ring, ringPaint), fill && new Mesh(fill, fillPaint)]) {
-        if (!mesh) continue;
-        mesh.position.set(x, floorAt(cell) + 0.03, z);
-        mesh.renderOrder = 1;
+    unmark();
+    // All the hexes with one kind of mark are drawn together.
+    for (const kind of new Set(list.map(([, kind]) => kind))) {
+      const cells = list.filter((l) => l[1] === kind).map(([cell]) => cell), { ring, ringPaint, fill, fillPaint } = looks[kind];
+      for (const [shape, paint] of [[ring, ringPaint], [fill, fillPaint]]) {
+        if (!shape) continue;
+        const mesh = Object.assign(new InstancedMesh(shape, paint, cells.length), { renderOrder: 1, frustumCulled: false });
+        cells.forEach((cell, i) => { const { x, z } = spot(cell); mesh.setMatrixAt(i, new Matrix4().makeTranslation(x, floorAt(cell) + 0.03, z)); });
         marks.add(mesh);
       }
     }
@@ -92,7 +96,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   let place = null, plough = null, ground = [];
   let clock = 0, tolled = 0; // Milliseconds, for keeping the arrival in time with its music.
   const engine = { choked: false, strain: 0, cold: false }; // How the machine feels, for its glow.
-  const actors = new Map();
+  const actors = new Map(), drawRings = createRings(scene);
   const acting = createActing({ actors, scene, kit, effects, tween });
   const gestures = createGestures({ actors, tween, calm });
   const skull = makeLantern(kit);
@@ -755,7 +759,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
 
   Object.assign(plays, {
     async bell(event, state) {
-      marks.clear();
+      unmark();
       tolled = clock;
       wait(3300).then(() => { const p = spot(COLS * (ROWS - 2) + 3); effects.ring(p.x, 0.35, p.z, 19, 1500, '#cfe0ff'); });
       everyone(state, undefined, (actor) => actor.bounce(0.3));
@@ -1129,6 +1133,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     }
     for (const actor of actors.values()) if (actor.root.visible) actor.update(acting.still(actor.id) ? 0 : time, dt);
     acting.update(dt);
+    drawRings(actors.values());
     lantern.swing.rotation.z = Math.sin(time * 1.2) * 0.07;
     lantern.swing.rotation.x = Math.sin(time * 0.9 + 1) * 0.05;
     lantern.swing.getWorldPosition(look.skull.position);
@@ -1141,6 +1146,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     if (chase !== null) { pan.z += (chase - pan.z) * (1 - Math.exp(-dt / 160)); if (Math.abs(chase - pan.z) < 0.02) chase = null; }
     look.update(time, surge);
     place?.tick?.(dt, time);
+    place?.life?.update(dt, [...actors.values()].filter((actor) => actor.root.visible).map((actor) => actor.root.position), view === 'board');
     for (const { ringPaint } of [looks.target, looks.power]) ringPaint.opacity = 0.75 + 0.25 * Math.sin(time * 5);
 
     if (view === 'walk') now.z = goal.z += (strollAt() - goal.z) * (1 - Math.exp(-dt / 700));

@@ -1,9 +1,11 @@
 // The threshing barn: a church of timber with a treadwheel along one side, and a hole in the floor with something under it.
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, PlaneGeometry, TorusGeometry, Vector3 } from '../../../vendor/three.js';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, TorusGeometry, Vector3 } from '../../../vendor/three.js';
 import { spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { DIGS, PIT, THRESHING_FLOOR, WHEEL, shown } from '../../missions/threshing-floor.js';
-import { FLOOR, bale, board, pickFrom, stones, tufts, wall } from './pieces.js';
+import { rib, strew } from './gothic.js';
+import { FLOOR, bale, pickFrom, stones, tomb, tufts, wall } from './pieces.js';
+import { setUp } from './setting.js';
 import { Pile, backdrop, place } from '../yard.js';
 
 const DEEP = 5;
@@ -12,20 +14,21 @@ const PLANKS = ['#8a6a42', '#7d5f3a', '#94744a', '#735735'];
 export function buildThreshingFloor(kit) {
   const root = new Group(), pile = new Pile(), random = seeded(66), between = (a, b) => a + random() * (b - a);
   const { terrain } = THRESHING_FLOOR, pit = spot(PIT);
-  ground(pile, pit);
-  board(pile, between, terrain, {
-    tones: PLANKS, surface: 'wood',
-    lie: (cell, kind) => kind === 'pit',
-  });
   terrain.forEach((kind, cell) => {
     const { x, z } = spot(cell), high = cell > 31 ? 0.6 : 1.5; // Low at the bottom, where the player looks in.
     if (kind === 'bale') bale(pile, x, FLOOR, z, between(-0.3, 0.3));
-    else if (kind === 'wall') { pile.add('stone', new BoxGeometry(1.7, high, 1.35), pickFrom(['#6a655d', '#5b5853', '#756d61'], between), { at: [x, high / 2, z] }); pile.add('wood', new BoxGeometry(1.76, 0.2, 1.42), '#5f4526', { at: [x, high + 0.08, z] }); }
-    else if (kind === 'open') tufts(pile, between, x, z, { count: 5, spread: 0.85, color: pickFrom(['#b9924a', '#a27f3e', '#cba75c'], between), tall: 0.16 });
+    else if (kind === 'wall') { tomb(pile, x, z, { high: Math.max(0.5, high - 0.2), lamp: false }); }
+    else if (kind === 'open') tufts(pile, between, x, z, { count: 3, spread: 0.85, color: pickFrom(['#b9924a', '#a27f3e', '#cba75c'], between), tall: 0.16 });
   });
   shaft(pile, pit, between);
   walls(pile, between);
-  pile.build(kit, root);
+  const x = spot(3).x;
+  strew(pile, [['stook', -4.7, 2.2, 0.4], ['stook', 4.9, 2.4, -0.5, 1.1], ['crates', -2.8, 3.1, 0.7], ['lantern', 3.2, 3.1, 0.6, 0.8]]);
+  setUp(kit, root, pile, between, {
+    floor: { terrain, land: { is: 'earth', colors: ['#241b15', '#3a2d22'] }, tile: { is: 'planks', colors: ['#4a3222', '#74523a'] }, other: { is: 'straw', colors: ['#6a4c22', '#96753a'] }, cover: (cell, kind, col, row) => ((cell * 5) % 7 === 2 && kind === 'open' && row ? 'other' : 'tile'), hole: [pit.x, pit.z], joint: 0.85, frames: 0.6, seal: 0.7, wet: 0.1,
+      windows: [[x, -7.9, 1.7, 12], [x - 3.4, -7.9, 0.45, 6], [x + 3.4, -7.9, 0.45, 6]], windowColors: ['#ffa552', '#ffa552'], places: { other: [[-6.8, 5, 2, 4, 1], [6.8, 5, 2, 4, 1]], dark: [[-8, 0, 1.6, 9, 0.6], [8, 0, 1.6, 9, 0.6]] } },
+    drift: [{ is: 'dust', count: 220 }, 'gold'], mist: 0.3, rays: { places: [[-3.4, -1.6, 1.3], [-0.6, 1.2, 1.7], [2.4, -2.6, 1.3], [4.6, 2.4, 1.3]], from: [-0.18, 0.6, -0.72], color: '#ffa04e', strength: 0.15 }, halos: [[x, 7.3, -8.2, 3.4], [-6.9, 3, -3.8, 1.6], [6.9, 3, 3.6, 1.6]],
+  });
   root.add(...backdrop(kit, between, { day: true }));
 
   const wheel = treadwheel(kit, root), relic = buried(kit, root, pit), machine = whole(kit, root, pit);
@@ -34,8 +37,9 @@ export function buildThreshingFloor(kit) {
     root,
     lights: { shed: new Vector3(pit.x, 0.7, pit.z + 0.2), lamps: [new Vector3(-6.3, 3.2, -3.8), new Vector3(6.6, 3.2, 3.6)] },
     exits: [{ cell: 3, points: [[pit.x, -8.6], [pit.x, -13], [-3, -24], [-9, -40]] }, { cell: 59, points: [[pit.x, 8.6], [pit.x, 13], [pit.x, 22]] }],
+    wild: { herd: ['hen', 'hen', 'hen', 'rooster', 'goose', 'pig'], birds: { kind: 'bats', count: 10, over: [0, 6, -3, 5] } },
     wayOut: [[pit.x, -8.6], [pit.x, -13], [-3, -24], [-9, -40]],
-    air: { sky: ['#53688f', '#c79a72', '#f0c48a'], stars: 0, moon: ['#ffe0b0', 3.4], rim: ['#ffc27a', 2.6], fill: ['#b3a99c', '#6a4c2c', 1.35], fog: '#8a6c50' },
+    air: { sky: ['#1c1828', '#8a4a30', '#ffb060'], clouds: 1, stars: 0, moon: ['#ffb878', 2.6], rim: ['#ff9a48', 4.2], fill: ['#6e6a88', '#5a3a22', 1.05], fog: '#4a2c1e', finish: { haze: 1.2, light: 1.35, contrast: 1.2, color: 1.04, shade: '#0c0506', glow: 0.75 } },
     turnWheel(t) { wheel.rotation.z = -t * 1.05; },
     dress(state) {
       const done = Boolean(state.scene) && state.goal.dug >= DIGS;
@@ -51,13 +55,6 @@ export function buildThreshingFloor(kit) {
       relic.root.position.y = -2.1 + (now / DIGS) * 1.9;
     },
   };
-}
-
-/** Earth all round, with a square left out for the hole. */
-function ground(pile, pit) {
-  const r = 0.86, flat = (x0, x1, z0, z1) => pile.add('mud', new PlaneGeometry(x1 - x0, z1 - z0, 8, 8), '#3a2f26', { turn: [-Math.PI / 2, 0, 0], at: [(x0 + x1) / 2, -0.02, (z0 + z1) / 2] });
-  flat(-45, pit.x - r, -59, 31); flat(pit.x + r, 45, -59, 31);
-  flat(pit.x - r, pit.x + r, -59, pit.z - r); flat(pit.x - r, pit.x + r, pit.z + r, 31);
 }
 
 /** The hole: six earth walls going down into the dark, with the floor's broken ends round the top. */
@@ -94,9 +91,12 @@ function walls(pile, between) {
       pile.add('wood', new BoxGeometry(0.3, 1.7, 0.3), '#5f4526', { at: [s * 7.25, 3.7, z], turn: [0, 0, s * 0.8] });
     }
     bale(pile, s * 7, 0, 7.6, s * 0.3);
+    for (const z of [-3.6, 0, 3.6]) rib(pile, s * 8.7, z, s, { high: 6.6 });
   }
   pile.add('wood', new BoxGeometry(5.4, 0.5, 0.5), '#4d3820', { at: [x, 5.3, -8.2] });
   for (let i = -3; i <= 3; i++) if (Math.abs(i) > 1) pile.add('wood', new BoxGeometry(0.6, 3.6, 0.16), '#5f4526', { at: [x + i * 0.62, 7.2, -8.3] });
+  // Mains and pipes up the end wall, like the back of an organ.
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const px = x + s * (3 + i * 0.52), high = 7.4 - i * 0.75; pile.add('iron', new CylinderGeometry(0.17, 0.17, high, 7), '#2e2f36', { at: [px, high / 2 + 0.4, -7.85] }); pile.add('iron', new ConeGeometry(0.24, 0.5, 7), '#26282e', { at: [px, high + 0.65, -7.85] }); pile.add('glow', new BoxGeometry(0.08, 0.5, 0.05), '#ffb04a', { at: [px, high * 0.62, -7.67] }); }
   pile.add('glow', new CylinderGeometry(1, 1, 0.06, 20), '#ffb04a', { at: [x, 7.3, -8.3], turn: [Math.PI / 2, 0, 0] });
   pile.add('iron', new TorusGeometry(1.05, 0.12, 6, 24), '#33353a', { at: [x, 7.3, -8.2] });
   for (let k = 0; k < 3; k++) pile.add('iron', new BoxGeometry(2, 0.09, 0.08), '#33353a', { at: [x, 7.3, -8.2], turn: [0, 0, (k * Math.PI) / 3] });
