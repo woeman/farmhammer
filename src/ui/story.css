@@ -17,7 +17,7 @@
 #story-count { text-align: right; font-size: 16px; font-weight: 600; opacity: 0.85; }
 
 /* ---------- Speech in battle ---------- */
-#speech { position: absolute; z-index: 2; left: 50%; top: calc(var(--t) + 62px); width: min(94vw, 480px); min-height: 48px; transform: translateX(-50%); padding: 8px 14px 9px; text-align: left; font: 400 18px/1.22 Grenze, Georgia, serif; background: #f4ead6f2; color: var(--deep); border-radius: 4px; animation: say 0.2s ease-out; }
+#speech { position: absolute; z-index: 2; left: 50%; top: calc(var(--t) + 84px); width: min(94vw, 480px); min-height: 48px; transform: translateX(-50%); padding: 8px 14px 9px; text-align: left; font: 400 18px/1.22 Grenze, Georgia, serif; background: #f4ead6f2; color: var(--deep); border-radius: 4px; animation: say 0.2s ease-out; }
 #speech b { color: #8f2417; }
 #speech.humans { background: #dfe6fff2; }
 #speech.humans b { color: #2c3f7c; }

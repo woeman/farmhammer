@@ -24,8 +24,8 @@ export function statusOf(progress, id, missions = CAMPAIGN.missions) {
 }
 
 /** Progress after a win. It keeps the best of each result, since a mission can be played again. */
-export function recordWin(progress, id, { rounds, standing }, missions = CAMPAIGN.missions) {
-  const before = progress.won[id], extra = Boolean(missions.find((m) => m.id === id).extraMet?.({ rounds, standing }));
+export function recordWin(progress, id, battle, missions = CAMPAIGN.missions) {
+  const { rounds, standing } = battle, before = progress.won[id], extra = Boolean(missions.find((m) => m.id === id).extraMet?.(battle));
   const result = before
     ? { rounds: Math.min(before.rounds ?? rounds, rounds), standing: Math.max(before.standing ?? 0, standing), extra: before.extra || extra }
     : { rounds, standing, extra };

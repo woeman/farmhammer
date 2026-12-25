@@ -50,7 +50,7 @@ export const MARKET_WAGON = {
     },
     job(state, unit) {
       if (!parked(state).some((cell) => distance(cell, unit.cell) === 1)) return null;
-      if (active(state, 'humans').some((h) => distance(h.cell, unit.cell) === 1)) return { off: true, name: 'Pull a pin', small: 'not with a man beside you' };
+      if (active(state, 'humans').some((h) => distance(h.cell, unit.cell) === 1)) return { off: true, name: 'Pull a pin', small: 'A man is too close' };
       return { name: unit.kind === 'pockets' ? 'Pull 2 pins' : 'Pull a pin', small: `${state.goal.pins} left` };
     },
     work(state, unit, { say }) {
@@ -71,12 +71,13 @@ export const MARKET_WAGON = {
   words: {
     place: 'The sunken lane', turn: 'The wagon rolls', enemies: 'The Deedholders are moving.',
     help: [
-      ['Pull all 8 pins.', 'A hero beside the wagon or the pony can pull one instead of hitting. Pockets pulls two.'],
+      ['Pull all 8 pins.', 'A hero beside the wagon or the pony can pull one instead of hitting, if no man stands next to them. Pockets pulls two.'],
       ['Stand in the road.', 'The pony won\'t walk over anyone, so the wagon stops while a hero is on the outlined hex.'],
       ['Don\'t let it leave.', 'The wagon rolls 1 hex each round, and it is lost when it reaches the bottom of the lane.'],
       ['Stand together.', 'Each other animal next to your target adds 1 damage, up to 2.'],
     ],
     cast: [['boxer', 3, 6], ['tallow', 1, 7], ['nettle', 5, 7], ['quill', 4, 8]],
+    castAfter: [['boxer', 3, 6], ['tallow', 1, 7], ['nettle', 5, 7], ['pockets', 4, 8]],
     before: [
       'Behind the hedge, at sunrise. Boxer has run all night, and the others have run to keep up with him.',
       ['Tallow', 'Seven of ours in that wagon. The hens from the end stall. Both calves. Old Bramble.'],

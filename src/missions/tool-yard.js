@@ -36,4 +36,12 @@ export const TOOL_YARD_WORDS = {
     ['Tallow', 'We\'re seven short. While we were in here, somebody was in the barn.'],
   ],
   glimpse: 'A shed wall with tools hung by size, and a chalk outline round each. The largest outline has no tool in it. It is as tall as the wall, and it has four legs.',
+  help: [
+    ['Make them run.', 'At 0 Nerve a human bolts, and every human within 2 hexes loses 1 Nerve. A Foreman stops that for himself and whoever is next to him.'],
+    ['Stand together.', 'Each other animal next to your target adds 1 damage, up to 2.'],
+    ['Use the yard.', 'Bales, the cart and the trough take 2 off shots from beyond them. The raised step adds 1 to hits downhill. Broken ground is slow.'],
+    ['Mind the Light.', 'It pays for signatures. You gain some each round, and 1 for each human who runs. If the lantern\'s keeper falls, walk someone onto that hex to pick it up.'],
+  ],
+  won: ['The yard is ours', 'The last lantern bobs away down the lane. Nobody is hurt, and nobody is coming back for the keys.'],
+  lost: { '': ['Back to the barn', 'The squad is bruised, not beaten. The tools will still be there tomorrow night.'] },
 };
