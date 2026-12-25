@@ -32,6 +32,7 @@ const SHELL = [
   'src/scene/camerawork.js',
   'src/scene/effects.js',
   'src/scene/forge.js',
+  'src/scene/augments.js',
   'src/scene/body.js',
   'src/scene/regalia.js',
   'src/scene/wardrobe.js',

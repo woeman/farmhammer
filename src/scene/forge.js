@@ -7,7 +7,7 @@ import {
 
 /** What things are made of: [colour, roughness, metalness, light it gives off, how much it stirs in the wind]. */
 const METALS = {
-  iron: ['#565c69', 0.36, 0.9, 0, 0], worn: ['#b4bac8', 0.25, 0.95, 0, 0], brass: ['#b0803a', 0.32, 0.95, 0, 0], soot: ['#15161b', 0.8, 0.4, 0, 0],
+  iron: ['#565c69', 0.42, 0.9, 0, 0], worn: ['#b4bac8', 0.25, 0.95, 0, 0], brass: ['#b0803a', 0.32, 0.95, 0, 0], soot: ['#15161b', 0.8, 0.4, 0, 0],
   wood: ['#6b4a2a', 0.85, 0, 0, 0], stone: ['#6d6a68', 0.9, 0, 0, 0], leather: ['#3a2418', 0.75, 0, 0, 0], bone: ['#d9cba8', 0.7, 0, 0, 0],
   cloth: ['#6e1712', 0.95, 0, 0, 1], gilt: ['#c08a3c', 0.5, 0.5, 0.05, 1], // Gilt is the emblem on cloth, so it moves with it.
   light: ['#1a0d04', 1, 0, 1, 0], ember: ['#1a0d04', 1, 0, 0.4, 0],
@@ -102,6 +102,7 @@ export function relicOf(kit, lit = { value: 1 }) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vLooks.x + (0.62 - groove) * 0.45 * step(0.6, vLooks.y);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vLooks.y;')
       .replace('#include <normal_fragment_maps>', 'normal = perturbNormalArb(-vViewPosition, normal, dHdxy_fwd() * step(0.6, vLooks.y), faceDirection);')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(1.1));') // Bright, but never brighter than the fires.
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(1.0, 0.44, 0.075) * vLooks.z * lit * (4.6 + 0.7 * sin(clock * 5.3) * sin(clock * 2.1));');
   };
   material.customProgramCacheKey = () => 'relic';
@@ -138,6 +139,16 @@ export function share(wide, long) {
 
 /** Cuts a shape out of a plate, centred on z = 0. */
 export const slab = (shape, deep, bevel = 0.01, curve = 5) => new ExtrudeGeometry(shape, { depth: deep, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: curve }).translate(0, 0, -deep / 2);
+
+/** A turned shape: `line` is [how far out, how high] from the bottom up. */
+export const turned = (line, sides = 10) => new LatheGeometry(line.map(([r, y]) => new Vector2(r, y)), sides);
+/** A plate bent back at its sides, like something beaten over a round thing. */
+export function bent(shape, deep, bend, bevel = 0.008) {
+  const g = slab(shape, deep, bevel, 6), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - p.getX(i) ** 2 * bend);
+  g.computeVertexNormals();
+  return g;
+}
 
 /** A box with its front and back edges taken off, so the light has something to catch. */
 export function block(wide, high, deep, bevel = 0.015) {
