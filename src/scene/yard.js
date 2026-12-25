@@ -8,14 +8,15 @@ import { COLS, ROWS, spot } from '../battle/hex.js';
 import { seeded } from '../battle/random.js';
 import { TERRAIN } from '../battle/toolyard.js';
 
-const FLOOR = 0.16;
+export const FLOOR = 0.16;
+const HEIGHTS = { step: 0.42, rough: -0.07, trench: -0.1 };
+let underfoot = TERRAIN;
+/** Tells `floorAt` about the ground of the battle on screen. */
+export const setGround = (terrain) => { underfoot = terrain; };
 /** How high someone's feet are on a hex. */
-export const floorAt = (cell) => FLOOR + (standing[cell] === 'step' ? 0.42 : standing[cell] === 'rough' ? -0.07 : 0);
-let standing = TERRAIN;
-/** Tells `floorAt` which battle's ground people are on. */
-export const setGround = (terrain) => { standing = terrain; };
+export const floorAt = (cell) => FLOOR + (HEIGHTS[underfoot[cell]] ?? 0);
 /** Where people run to: the gap in the wall beside the shed, then the dark road. */
-export const WAY_OUT = [[1.5, -8.4], [1.1, -13], [-3, -24], [-9, -40]];
+const WAY_OUT = [[1.5, -8.4], [1.1, -13], [-3, -24], [-9, -40]];
 
 /** Collects small shapes and joins the ones that share a surface, so the yard draws quickly. */
 export class Pile {
@@ -68,6 +69,7 @@ export function buildYard(kit) {
 
   return {
     root,
+    wayOut: WAY_OUT,
     lights: {
       shed: new Vector3(4.2, 5, -7.4),
       lamps: LAMPS.map(([x, z]) => new Vector3(x, 3.4, z)),

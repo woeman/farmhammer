@@ -33,7 +33,15 @@ export function buildBarn(kit) {
   pile.add('brass', new TorusGeometry(1.4, 0.07, 6, 18, Math.PI), '#b98a3e', { at: [spot(3).x, 4.1, -7.75] });
   pile.build(kit, root);
   root.add(...backdrop(kit, between));
-  return { root, lights: { shed: new Vector3(spot(3).x, 3, -7), lamps: [new Vector3(-6.2, 3, 3), new Vector3(6.2, 3, -2)] } };
+  return {
+    root,
+    lights: { shed: new Vector3(spot(3).x, 3, -7), lamps: [new Vector3(-6.2, 3, 3), new Vector3(6.2, 3, -2)] },
+    wayOut: [[1.5, -8.4], [1.1, -13], [-3, -24], [-9, -40]],
+    air: { sky: ['#1a1726', '#4a3a48', '#c0753a'], moon: ['#d8cfc4', 2.3], rim: ['#ffb56a', 2], fill: ['#a3a0a8', '#5a4530', 1.1], fog: '#3a2f34' },
+    // The dream grows warmer with every light he reaches.
+    warmer: { moon: ['#ffd9a0', 3.6], rim: ['#ffb56a', 4.2], fill: ['#a3a0a8', '#8a6030', 1.5] },
+    warmth: ({ goal }) => goal.step / 4,
+  };
 }
 
 /** A broken pillar with a ring of iron, no taller than Boxer. */

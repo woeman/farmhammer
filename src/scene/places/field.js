@@ -44,5 +44,10 @@ export function buildField(kit) {
   pile.add('stone', new IcosahedronGeometry(0.7, 0), '#6a655d', { at: [8.6, 0.2, 1.5] });
   pile.build(kit, root);
   root.add(...backdrop(kit, between));
-  return { root, lights: { shed: new Vector3(5.4, 1.6, 7.6), lamps: [new Vector3(-6.9, 3.4, -7.6), new Vector3(7, 3.4, 5.6)] } };
+  return {
+    root,
+    lights: { shed: new Vector3(5.4, 1.6, 7.6), lamps: [new Vector3(-6.9, 3.4, -7.6), new Vector3(7, 3.4, 5.6)] },
+    wayOut: [[1.5, -8.4], [1.1, -13], [-3, -24], [-9, -40]],
+    air: { moon: ['#a9bfff', 3.6], fill: ['#7d8fc4', '#4a3420', 1.25] },
+  };
 }

@@ -1,14 +1,15 @@
 // Runs the battle: turns taps into orders, plays back what the rules say, and saves after every order.
 import { nextHumanAction } from './battle/ai.js';
-import { cellAt } from './battle/hex.js';
+import { DIRECTIONS, cellAt, distance, spot } from './battle/hex.js';
+import { LEVERS, STRAIN_CHOKE, STRAIN_COST, STRAIN_SAFE, canPull, driveLine, driveSweep, pullsLeft, threshCells } from './battle/machine.js';
 import { MISSIONS, startWith } from './battle/missions.js';
-import { DREAM_COST, SAVE_VERSION, act, active, approach, canAttack, canDream, createBattle, find, hooks, jobFor, movesFor, sheet, sideOf, signatureCells, threat, unitAt } from './battle/rules.js';
-import { CAMPAIGN } from './campaign/missions.js';
-import { DOWN, PANICKING, RUNNING, cues } from './missions/chatter.js';
 import { ROSTER } from './battle/roster.js';
+import { DREAM_COST, SAVE_VERSION, act, active, approach, approachMachine, canAttack, canDream, createBattle, find, hooks, jobFor, movesFor, sheet, sideOf, signatureCells, terrainAt, threat, unitAt } from './battle/rules.js';
+import { DOWN, PANICKING, RUNNING, cues } from './missions/chatter.js';
 import { loadModels } from './scene/models.js';
 import { createStage } from './scene/stage.js';
 import { makeTextures } from './scene/textures.js';
+import { CAMPAIGN } from './campaign/missions.js';
 import { createCampaign } from './ui/campaign.js';
 import { createHud, healthWord } from './ui/hud.js';
 import { pickSquad } from './ui/squad.js';
@@ -24,6 +25,7 @@ const saved = {
 };
 const hud = createHud();
 const story = createStory({ sound });
+let loadFor = null;
 let stage = null;
 
 let state = createBattle();
@@ -38,7 +40,11 @@ let game = 0;          // Goes up with each new battle, so an old one stops play
 // Where everyone stands behind the title.
 const LINE_UP = [['boxer', 3, 6], ['tallow', 1, 7], ['nettle', 5, 7], ['quill', 4, 8], ['hand', 1, 0], ['foreman', 3, 0], ['gateman', 4, 1], ['hand', 6, 2]];
 
-const wordsFor = (id) => MISSIONS[id].words ?? {};
+/** A mission's story: its own `words`, or the same parts written on the mission itself. */
+function wordsFor(id) {
+  const { words, before, after, ending } = MISSIONS[id];
+  return words ?? { before, after, won: ending.won, lost: { '': ending.lost, ...ending.why } };
+}
 const HEROES = new Map(Object.entries(ROSTER).filter(([, r]) => r.side === 'fold').map(([kind, r]) => [r.name, kind]));
 let said = new Set();  // Which of the mission's lines have been spoken.
 let chatter = new Set(); // Which everyday lines have been used in this battle.
@@ -65,6 +71,8 @@ function listen(event) {
 function refresh() {
   for (const unit of state.units) hud.tag(unit);
   hud.top(state);
+  hud.engine(state);
+  hud.levers();
   stage.ready(state);
   const hero = chosen && find(state, chosen);
   if (busy) { stage.mark([]); hud.buttons([]); return; }
@@ -75,8 +83,9 @@ function refresh() {
 }
 
 const endTurn = () => {
-  const left = active(state, 'fold').filter((u) => !u.acted).length;
-  return { text: sure ? 'End anyway?' : 'End turn', small: left ? `${left} can still act` : '', main: !left || sure, onClick: () => {
+  const left = active(state, 'fold').filter((u) => !u.acted).length + pullsLeft(state);
+  const levers = pullsLeft(state);
+  return { text: sure ? 'End anyway?' : 'End turn', small: levers ? `${levers} ${levers === 1 ? 'lever' : 'levers'} left` : left ? `${left} can still act` : '', main: !left || sure, onClick: () => {
     if (left && !sure) { sure = true; refresh(); return; }
     order([{ type: 'end' }]);
   } };
@@ -84,15 +93,16 @@ const endTurn = () => {
 const undoButton = () => undo.length > 0 && { text: 'Undo', narrow: true, onClick: () => { state = undo.pop(); sound.play('tap'); clear(); stage.show(state); refresh(); } };
 
 function showIdle() {
-  stage.mark(active(state, 'fold').filter((u) => !u.acted).map((u) => [u.cell, 'path']));
+  const coming = state.waves.filter((w) => w.round <= state.round + 1).flatMap((w) => w.units.map(([, col, row]) => cellAt(col, row)));
+  stage.mark([...active(state, 'fold').filter((u) => !u.acted).map((u) => [u.cell, 'path']), ...coming.map((cell) => [cell, 'wave'])]);
+  if (state.machine) return showMachine();
   const left = active(state, 'fold').filter((u) => !u.acted);
   hud.hint(hooks(state).hint?.(state) && left.length ? hooks(state).hint(state)
     : !left.length ? 'Everyone has acted. End the turn when you are ready.'
     : state.lantern.cell !== null ? 'The lantern is down. Walk someone onto its hex, or the squad earns no Light.'
       : state.round === 1 && left.length === 4 ? 'Tap a hero to give orders. Hold a finger on anyone to see what they can do.'
-        : 'Tap a hero to give orders.');
-  const dream = MISSIONS[state.mission].light !== null && !state.dreamed && { text: 'Major\'s Dream', small: `${DREAM_COST} Light, once a battle`, off: !canDream(state), onClick: planDream };
-  hud.buttons([undoButton(), dream, endTurn()]);
+        : state.bell ? 'Hold until something changes. Blue rings show where more men will come.' : 'Tap a hero to give orders.');
+  hud.buttons([undoButton(), dreamButton(), endTurn()]);
 }
 
 function showHero(hero) {
@@ -114,8 +124,82 @@ function showHero(hero) {
     undoButton(),
     job && { text: job.name, small: job.small, off: job.off, main: !job.off, onClick: () => { if (!job.off) order([{ type: 'use', unit: hero.id }]); } },
     MISSIONS[state.mission].light !== null && { text: signature.name, small: `${signature.cost} Light`, off: !cells.length, onClick: () => startSignature(hero, cells) },
-    endTurn(),
+    approachMachine(state, hero) === null ? endTurn() : { text: 'Cut a chain', small: `${state.machine.chains.length} on the legs`, main: true, onClick: () => planCut(hero) },
   ]);
+}
+
+/* ---------- The Thunderplough's levers ---------- */
+
+const dreamButton = () => !state.dreamed && { text: 'Major\'s Dream', small: `${DREAM_COST} Light, once a battle`, off: !canDream(state), onClick: planDream };
+
+function leverRow() {
+  return Object.fromEntries(Object.keys(LEVERS).map((id) => [id, { pulled: state.machine.pulled.includes(id), off: !canPull(state, id), onClick: () => startLever(id) }]));
+}
+
+function showMachine() {
+  const { choked, chains, fire } = state.machine, pulls = pullsLeft(state), men = active(state, 'humans').length;
+  hud.levers(leverRow());
+  hud.hint(choked ? 'The furnace is choked. No levers this round, so guard the legs.'
+    : chains.length && pulls ? `${chains.length === 1 ? 'A chain is' : `${chains.length} chains are`} on the legs. Tap a hero to cut one.`
+      : fire === 1 ? `Last round of fire. ${men > state.bell.mayRemain ? `${men - state.bell.mayRemain} more must run.` : 'Hold on.'}`
+        : pulls ? `Pull ${pulls === 1 ? 'one more lever' : 'two levers'}, and give the heroes their orders.` : 'Give the heroes their orders.');
+  hud.buttons([undoButton(), dreamButton(), endTurn()]);
+}
+
+/** The ways a lever could point now, with how much Nerve each would cost the men. */
+function ways(lever) {
+  return DIRECTIONS.filter((d) => lever !== 'drive' || driveLine(state, d).length > 1).map((direction) => {
+    const action = { type: 'lever', lever, direction }, { events } = act(state, action);
+    const worth = events.reduce((sum, e) => sum + (e.type === 'run' ? 4 : e.type === 'hurt' ? e.amount : 0), 0);
+    return { action, worth };
+  });
+}
+
+function startLever(lever) {
+  sound.play('tap');
+  const { machine } = state;
+  if (!canPull(state, lever)) {
+    plan = null;
+    return hud.forecast(`${LEVERS[lever].name}.`, '', machine.choked ? 'The furnace is choked until next round.' : machine.pulled.includes(lever) ? 'Already pulled this round. Each lever works once a round.'
+      : machine.pulled.length > 1 ? 'Two levers is all he can pull in a round.' : 'No room to walk, or too many chains on the legs.');
+  }
+  if (!LEVERS[lever].aimed) return forecast([{ type: 'lever', lever, direction: null }], null);
+  // Start with the best way. A tap on another side of the machine turns it.
+  forecast([ways(lever).sort((a, b) => b.worth - a.worth)[0].action], null);
+}
+
+/** Turns a planned lever towards a tapped hex. Tapping the same way twice pulls it. */
+function turnLever(cell) {
+  const action = plan.actions[0];
+  if (cell === null || cell === state.machine.cell || !LEVERS[action.lever].aimed) return back();
+  const from = spot(state.machine.cell), to = spot(cell);
+  const direction = (Math.round(Math.atan2(to.z - from.z, to.x - from.x) / (Math.PI / 3)) + 6) % 6;
+  if (direction === action.direction) return confirm();
+  if (action.lever === 'drive' && driveLine(state, direction).length < 2) { sound.play('tap'); return; }
+  sound.play('tap');
+  forecast([{ ...action, direction }], null);
+}
+
+/** What the card says about a planned lever. Returns the marks to show. */
+function leverForecast({ lever, direction }, events, after) {
+  const { name, text, aimed } = LEVERS[lever], next = after.machine.strain;
+  const ran = events.filter((e) => e.type === 'run').length, shaken = new Set(events.filter((e) => e.type === 'hurt').map((e) => e.unit)).size - ran;
+  const result = lever === 'stand' ? `Strain falls to ${next}.` : ran ? `${ran} ${ran === 1 ? 'man runs' : 'men run'}!` : shaken ? `Shakes ${shaken}.` : 'Reaches no one.';
+  const cost = next > STRAIN_CHOKE ? 'If the round ends like this, the furnace chokes and next round has no levers.' : next > STRAIN_SAFE ? `If the round ends like this, it takes ${STRAIN_COST} Grit from Boxer.` : '';
+  hud.forecast(`${name}.`, result, cost || (aimed ? 'Tap another side of the machine to turn it.' : text));
+  if (lever === 'thresh') return threshCells(state, direction).map((c) => [c, 'threat']);
+  if (lever === 'drive') return [...driveSweep(state, direction).map((c) => [c, 'threat']), ...driveLine(state, direction).slice(1).map((c) => [c, 'path'])];
+  return [];
+}
+
+function planCut(hero) {
+  const beside = approachMachine(state, hero);
+  sound.play('tap');
+  const near = [...state.machine.chains].sort((a, b) => distance(find(state, a).cell, beside) - distance(find(state, b).cell, beside))[0];
+  const actions = [{ type: 'cut', unit: hero.id, chain: near }];
+  if (beside !== hero.cell) actions.unshift({ type: 'move', unit: hero.id, to: beside });
+  if (plan?.key === JSON.stringify(actions.at(-1))) return confirm();
+  forecast(actions, hero);
 }
 
 const WHY = {
@@ -166,6 +250,15 @@ function forecast(actions, hero) {
 
   const marks = [];
   const name = hero && sheet(hero).name, last = actions.at(-1);
+  hud.levers();
+  if (last.type === 'lever') {
+    marks.push(...leverForecast(last, events, after));
+    hud.engine(state, after);
+    if (running.length) hud.top(state, 0);
+    hud.levers(leverRow());
+    hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: `Pull ${LEVERS[last.lever].name}`, small: LEVERS[last.lever].aimed ? 'or tap that way again' : '', main: true, onClick: confirm }]);
+    return stage.mark([...marks, ...state.units.filter((u) => !u.out && events.some((e) => e.type === 'hurt' && e.unit === u.id && e.cause !== 'panic')).map((u) => [u.cell, 'target'])]);
+  }
   if (move) marks.push(...move.path.map((c) => [c, 'path'])); else if (hero) marks.push([hero.cell, 'select']);
   if (push) marks.push(...push.path.slice(1).map((c) => [c, 'reach']));
   const more = running.length - (strike && running.includes(strike.target) ? 1 : 0);
@@ -178,6 +271,10 @@ function forecast(actions, hero) {
     const sums = strike.parts.map(([label, value], i) => `${label} ${i ? (value > 0 ? '+' : '−') : ''}${Math.abs(value)}`).join(', ');
     hud.forecast(`${name} hits for ${strike.amount}.`, left.out ? (sheet(target).hollow ? 'It falls in a heap!' : `${sheet(target).name} runs!`) : `${sheet(target).name} keeps ${left.hp} ${healthWord(target)}.`, sums, spread && `${spread}.`, last.type === 'signature' && sheet(hero).signature.id === 'braces' && !left.out && 'Then he has no Guard until your next turn ends.');
     hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: last.type === 'signature' ? sheet(hero).signature.name : 'Hit', small: 'or tap the target again', main: true, onClick: confirm }]);
+  } else if (last.type === 'cut') {
+    const chains = state.machine.chains.length - 1;
+    hud.forecast(`${name} cuts a chain.`, chains ? `${chains} left.` : 'The legs are free.', `Drive can go ${4 - chains} ${chains === 3 ? 'hex' : 'hexes'}.`);
+    hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: 'Cut it', main: true, onClick: confirm }]);
   } else if (last.type === 'dream') {
     hud.forecast('Major\'s Dream.', running.length ? `${running.length} will run.` : '', 'Every ally recovers 3 Grit and every human loses 2 Nerve. Once a battle.');
     hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: 'Wake the skull', small: `${DREAM_COST} Light`, main: true, onClick: confirm }]);
@@ -241,7 +338,7 @@ async function humansTurn() {
     saved.set('battle', state);
     await playBack(result.events);
     if (game !== now) return;
-    if (action.type === 'attack') await stage.wait(260);
+    if (['attack', 'batter', 'chain'].includes(action.type)) await stage.wait(260);
   }
   stage.turnToFoes(state);
   if (state.over) return finish();
@@ -250,8 +347,41 @@ async function humansTurn() {
   refresh();
 }
 
+/** Says the mission's lines for a moment, the first time it comes. */
+function speak(moment) {
+  const lines = MISSIONS[state.mission].lines?.[moment];
+  if (!lines || said.has(moment)) return;
+  said.add(moment);
+  saved.set('said', [...said]);
+  const standing = new Set(active(state).map((u) => sheet(u).name)).add('Squire Thrale').add('Boxer').add('Hired Hand');
+  for (const [who, line] of lines) if (standing.has(who)) story.line(who, line);
+}
+
+/** What the Thunderplough does to the sound, the bars and the talk. */
+function machineEvent(event) {
+  const { type } = event;
+  const noise = { drive: 'furrow', thresh: 'thresh', toll: 'toll', stand: 'stand', choke: 'choke', unchain: 'chain' }[type];
+  if (noise) sound.play(noise);
+  if (type === 'chain') setTimeout(() => sound.play('chain'), 340);
+  if (type === 'batter' && event.cause === 'strike') setTimeout(() => sound.play('hit'), 400);
+  if (type === 'bell') { story.hush(); hud.levers(); hud.buttons([]); hud.hint(''); sound.music('thunderplough'); }
+  if (type === 'harness') { hud.hideTag(event.unit); document.body.toggleAttribute('data-watch', true); }
+  if (type === 'grow') { hud.engine(state); measure(); }
+  if (type === 'rise' && event.unit) hud.tag(find(state, event.unit));
+  if (type === 'wave') { for (const id of event.units) hud.tag(find(state, id)); hud.hint('More men are coming.'); }
+  if (type === 'batter') {
+    hud.float(stage.above('machine'), event.cause === 'strain' ? `The Strain takes ${event.amount} from Boxer` : `−${event.amount}`, { color: '#ff8a6b', words: event.cause === 'strain' });
+    navigator.vibrate?.(18);
+  }
+  if (['lever', 'batter', 'choke', 'fire'].includes(type)) hud.engine(state);
+  if (type === 'fire' && event.left === 0) sound.music(null);
+  if (['bell', 'harness', 'lever', 'chain', 'choke'].includes(type)) speak(type);
+  if (type === 'lever' && event.strain > STRAIN_SAFE) speak('strain');
+}
+
 async function playBack(events) {
   for (const event of events) {
+    machineEvent(event);
     const unit = event.unit && find(state, event.unit);
     const noise = {
       move: 'step', push: 'step', heal: 'heal', brace: 'brace', build: 'build', run: 'run', panic: 'panic', down: 'down', dream: 'dream', lantern: 'heal',
@@ -281,18 +411,24 @@ async function playBack(events) {
     }
     listen(event);
     await stage.play(event, state);
-    if (['wave', 'rise', 'join'].includes(event.type)) for (const id of event.units ?? [event.unit]) hud.tag(find(state, id));
+    if (['rise', 'join'].includes(event.type)) for (const id of event.units ?? [event.unit]) hud.tag(find(state, id));
+    if (event.type === 'arrive') { document.body.toggleAttribute('data-watch', false); speak('arrive'); }
+    if (event.type === 'turn' && event.side === 'fold') {
+      if (event.round === 2 && !state.machine) speak('round2');
+      if (state.machine?.fire === 1) speak('lastFire');
+    }
   }
 }
 
 async function finish() {
   const now = game, won = state.over === 'won', { mission } = state, words = wordsFor(mission);
-  const result = { rounds: state.round, standing: active(state, 'fold').length, down: state.units.filter((u) => sideOf(u) === 'fold' && u.out).length, goal: state.goal };
+  const result = { rounds: state.round, standing: active(state, 'fold').length, down: state.units.filter((u) => sideOf(u) === 'fold' && u.out).length, goal: state.goal, eased: state.machine?.strained === false };
   saved.set('battle', null);
   justWon = won && campaign.win(mission, result) ? mission : null;
   clear();
   stage.mark([]);
   hud.top(state);
+  if (state.why === 'fire') { speak(won ? 'gaveUp' : 'wentOut'); await stage.wait(2600); }
   sound.play(state.over);
   await stage.wait(words.lines && won ? 2600 : 1300);
   if (game !== now) return;
@@ -317,6 +453,7 @@ async function finish() {
 function tell(id, scene, { cast = wordsFor(id).cast, ...options } = {}) {
   busy = true;
   hud.clear();
+  if (!cast && state.mission !== id) { state = createBattle(id); stage.show(state); stage.mark([]); stage.setView('board', true); }
   if (cast) {
     state = createBattle(id, cast);
     stage.show(state);
@@ -327,15 +464,22 @@ function tell(id, scene, { cast = wordsFor(id).cast, ...options } = {}) {
   return story.scene(scene, { ...options, onLine: (name) => { const kind = HEROES.get(name); if (cast?.some(([who]) => who === kind)) stage.speak(kind); } });
 }
 
-async function begin(from, id = 'tool-yard', start = MISSIONS[id].start) {
-  game++;
+/** Starts a mission, or carries on `from` a saved battle. */
+async function begin(from, id = from?.mission ?? 'tool-yard', start = MISSIONS[id].start) {
+  const now = ++game;
+  busy = true;
   story.stop();
   story.hush();
+  document.body.toggleAttribute('data-watch', false);
+  if (!(await fetchFor(id, now))) return;
   state = from ?? createBattle(id, start);
   lastStart = start;
+  document.body.dataset.mission = id;
+  hud.engine(state);
   justWon = null;
   undo = [];
   said = new Set(from ? saved.get('said') : []);
+  saved.set('said', [...said]);
   chatter = new Set();
   clear();
   busy = true;
@@ -348,14 +492,38 @@ async function begin(from, id = 'tool-yard', start = MISSIONS[id].start) {
   measure();
   refresh();
   hud.hint('');
-  const now = game;
+  if (state.machine) sound.music('thunderplough', { arrive: false });
   await stage.setView('board');
   if (game !== now) return;
   if (state.over) return finish();
+  if (!from) speak('start');
   if (state.turn === 'humans') return humansTurn();
   if (!from) listen({ type: 'start' });
   busy = false;
   refresh();
+}
+
+/** Fetches the big models a mission needs. Says no if that failed, or if the player went elsewhere meanwhile. */
+async function fetchFor(id, now) {
+  const words = $('#loading p'), slow = setTimeout(() => { words.textContent = 'Something is stirring under the floor'; $('#progress').removeAttribute('value'); hud.screen('loading'); }, 200);
+  try {
+    await loadFor(id);
+    return game === now;
+  } catch (error) {
+    console.error(error);
+    if (game !== now) return false;
+    toMap();
+    alertCard('That battle could not load. Check your connection, then try again.');
+    return false;
+  } finally { clearTimeout(slow); }
+}
+
+/** A short message over whatever is on screen. */
+function alertCard(text) {
+  const note = Object.assign(document.createElement('p'), { id: 'notice', textContent: text });
+  note.setAttribute('role', 'alert');
+  document.body.append(note);
+  setTimeout(() => note.remove(), 5000);
 }
 
 /* ---------- Between battles ---------- */
@@ -369,9 +537,9 @@ const campaign = createCampaign({ saved, sound, calm, onPlay: play, unfinished: 
 /** Starts a mission from the map. Every mission with `built: true` needs a battle in battle/missions.js. */
 async function play(id, resume) {
   if (resume) return begin(halfDone());
-  const now = ++game, { squad, words } = MISSIONS[id];
-  if (words?.before) await tell(id, words.before, { last: squad ? 'Choose who goes' : 'Begin' });
-  if (game !== now) return;
+  const now = ++game, { squad } = MISSIONS[id], { before } = wordsFor(id);
+  if (!(await fetchFor(id, now))) return;
+  if (before && !(await tell(id, before, { last: squad ? 'Choose who goes' : 'To battle' }))) return;
   if (!squad) return begin(null, id);
   const heroes = await pickSquad(squad, sound);
   if (game !== now) return;
@@ -403,6 +571,7 @@ function toTitle() {
   $('#start').classList.toggle('main', !half);
   undo = [];
   state = createBattle('tool-yard', LINE_UP);
+  hud.engine(state);
   stage.show(state);
   stage.pose(state);
   stage.mark([]);
@@ -417,6 +586,13 @@ function tap(x, y) {
   sure = false;
   const { cell, body } = stage.pick(x, y, state);
   const hero = chosen && find(state, chosen);
+
+  if (plan?.actions[0].type === 'lever') return turnLever(cell);
+  if (state.machine && cell !== null && terrainAt(state, cell) === 'machine' && !body) {
+    if (hero && approachMachine(state, hero) !== null) return planCut(hero);
+    clear();
+    return refresh();
+  }
 
   if (hero && aiming) {
     const cells = signatureCells(state, hero);
@@ -512,8 +688,6 @@ $('#again').addEventListener('click', () => begin(null, state.mission, lastStart
 $('#open-menu').addEventListener('click', () => $('#menu').showModal());
 $('#close-menu').addEventListener('click', () => $('#menu').close());
 $('#restart').addEventListener('click', () => { $('#menu').close(); begin(null, state.mission, lastStart ?? undefined); });
-const showMute = () => { $('#mute').textContent = sound.on ? 'Sound: on' : 'Sound: off'; };
-$('#mute').addEventListener('click', () => { sound.on = !sound.on; sound.wake(); saved.set('sound', sound.on); showMute(); });
 
 /* ---------- Drawing ---------- */
 
@@ -557,9 +731,8 @@ function loop(ms) {
 async function start() {
   const bar = $('#progress');
   const models = await loadModels((done) => { bar.value = done; });
+  loadFor = models.loadFor;
   stage = createStage({ canvas, ...models, textures: makeTextures(), calm });
-  sound.on = saved.get('sound') ?? true;
-  showMute();
   measure();
   toTitle();
   frame(0, 0);
@@ -576,7 +749,8 @@ start().catch((error) => {
 globalThis.farmhammer = {
   get state() { return state; },
   get busy() { return busy; },
-  begin, play, tap, tick, frame,
+  begin, play, tap, tick, frame, order,
+  put: (next) => { state = next; clear(); busy = false; stage.show(state); measure(); refresh(); },
   stop: () => { running = false; },
   go: () => { running = true; requestAnimationFrame(loop); },
   point: (col, row) => stage.cellPoint(cellAt(col, row)),

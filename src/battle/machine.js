@@ -13,9 +13,9 @@ const THRESH_REACH = 3;
 const RECOVER = 4;
 
 export const LEVERS = {
-  drive: { name: 'Drive', strain: 3, nerve: 6, aimed: true, text: 'Walks up to 4 hexes in a line. Men in the way are thrown aside and lose 6 Nerve. Leaves a trench that shelters the squad.' },
+  drive: { name: 'Drive', strain: 2, nerve: 6, aimed: true, text: 'Walks up to 4 hexes in a line. Men in the way are thrown aside and lose 6 Nerve. Leaves a trench that shelters the squad.' },
   thresh: { name: 'Thresh', strain: 2, nerve: 5, aimed: true, text: 'Every man within 3 hexes in front loses 5 Nerve.' },
-  toll: { name: 'Toll', strain: 2, nerve: 2, grit: 2, text: 'Every man on the map loses 2 Nerve. The heroes on foot recover 2 Grit.' },
+  toll: { name: 'Toll', strain: 3, nerve: 2, grit: 2, text: 'Every man on the map loses 2 Nerve. The heroes on foot recover 2 Grit.' },
   stand: { name: 'Stand', strain: -3, text: 'Hits on the machine do half damage until next round.' },
 };
 
@@ -110,6 +110,9 @@ function clearTheWay(state, cells) {
 /** The bell tolls: Boxer leaves the board, the others get up, and the machine walks on. */
 export function toll(state, { say }) {
   const { at, fire } = state.bell, cell = cellAt(...at);
+  // An early bell brings the later waves forward too, so the fire always burns for the same fight.
+  const early = state.bell.round - state.round;
+  state.waves = state.waves.map((w) => ({ ...w, round: w.round - early }));
   say('bell');
   const boxer = state.units.find((u) => u.kind === 'boxer');
   boxer.hp = ROSTER.boxer.hp;

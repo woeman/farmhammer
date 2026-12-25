@@ -2,6 +2,9 @@
 //   terrain: one kind for each hex, from readPlan. Its length sets how tall the board is.
 //   start:   [who, column, row]
 //   waves:   [{ round, units: [who, column, row] }], arriving as the humans' turn of that round begins
+//   before, after: scenes for src/ui/story.js
+//   lines:   what is said during the battle, by moment: [[speaker, line], ...]. Each is said once.
+//   ending:  { won, lost, why: {} } as [title, text], where `why` holds other endings by state.why
 //   bell:    when and where the Thunderplough wakes, for missions that have it (see machine.js)
 //   squad:   { fixed, choose, from, suggest, places }, for missions where the player picks who goes
 //   light:   how much Light the squad starts with (2 unless it says), or null for a mission without the lantern

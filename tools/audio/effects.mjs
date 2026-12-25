@@ -1,0 +1,54 @@
+// The sound effects. Each one is rendered alone, then packed into a single file.
+import { footfall } from './music.mjs';
+import { Mix, anvil, bell, choir, chop, drum, glow, gust, hertz, hoof, horns, make, organ, random, strings, throb } from './synth.mjs';
+
+const TAU = Math.PI * 2;
+const dry = { send: 0.06 };
+const wood = (pitch = 1) => make(0.12, (t) => (Math.sin(TAU * 620 * pitch * t) * Math.exp(-t * 70) + 0.5 * Math.sin(TAU * 1480 * pitch * t) * Math.exp(-t * 110)) * Math.min(1, t * 2500));
+const thud = (low = 70) => drum({ low, drop: 90, length: 0.45, skin: 0.9 });
+const crunch = (length = 0.2, at = 900) => gust(length, () => at, (t) => Math.exp(-t * 18 / (length * 5)), { q: 0.7 });
+const clank = (pitch, ring = 0.5) => anvil({ pitch, ring });
+
+/** name: [seconds, peak level, recipe] */
+export const EFFECTS = {
+  // The squad and the yard
+  tap: [0.15, 0.3, (m) => m.add(wood(), 0, { gain: 0.6, ...dry })],
+  step: [0.6, 0.4, (m) => { [0, 0.16, 0.34].forEach((t, i) => m.add(hoof({ pitch: 0.9 + 0.12 * (i % 2), dirt: 1.2 }), t, { gain: 0.8 - i * 0.1, pan: i * 0.2 - 0.2, ...dry })); }],
+  hit: [0.7, 0.75, (m) => { m.add(thud(62), 0, { gain: 0.9, send: 0.1 }).add(crunch(0.22, 1100), 0, { gain: 0.7, send: 0.12 }).add(wood(0.55), 0.004, { gain: 0.5, ...dry }); }],
+  heavy: [1.8, 0.95, (m) => { m.add(gust(0.14, (t) => 500 + 5000 * t, (t) => 0.5 * (t / 0.14) ** 2), 0, { gain: 0.5, ...dry }).add(drum({ low: 40, drop: 120, length: 1.1, skin: 1 }), 0.13, { gain: 1.1, send: 0.25 }).add(clank(0.62, 1.5), 0.13, { gain: 0.6, send: 0.3 }).add(crunch(0.4, 700), 0.14, { gain: 0.8, send: 0.2 }); }],
+  shot: [0.9, 0.75, (m) => { m.add(thud(105), 0, { gain: 0.6, send: 0.15 }).add(gust(0.35, (t) => 5200 - 9000 * t, (t) => Math.exp(-t * 24), { q: 0.6 }), 0, { gain: 0.9, send: 0.25 }).add(clank(1.5, 0.4), 0.05, { gain: 0.3, send: 0.3 }); }],
+  run: [1.3, 0.5, (m) => { // Tools dropped, then boots, getting further away.
+    [[0, 1.3], [0.09, 1.75], [0.2, 1.05]].forEach(([t, p]) => m.add(clank(p, 0.35), t, { gain: 0.4, send: 0.2 }));
+    for (let i = 0; i < 8; i++) m.add(hoof({ pitch: 1.5, dirt: 1.6 }), 0.2 + i * 0.115, { gain: 0.75 * 0.8 ** i, pan: i * 0.09, send: 0.05 + i * 0.05 });
+  }],
+  panic: [0.9, 0.45, (m) => { m.add(gust(0.5, (t) => 1100 + 1500 * Math.sin(t * 6), (t) => 0.7 * Math.sin(Math.min(1, t / 0.5) * Math.PI) ** 2, { q: 2 }), 0, { gain: 0.6, send: 0.2 }); [0, 0.09, 0.18, 0.27, 0.36].forEach((t, i) => m.add(chop(hertz(i % 2 ? 'Eb4' : 'D4'), 0.08), t, { gain: 0.6, send: 0.25 })); }],
+  heal: [2, 0.45, (m) => { ['D5', 'F#5', 'A5', 'D6'].forEach((n, i) => m.add(glow(hertz(n), 0.15, { release: 1.2 }), i * 0.075, { gain: 0.4, pan: i * 0.3 - 0.45, send: 0.5 })); m.add(choir(hertz('D4'), 0.5, { vowel: 'oo', attack: 0.2, release: 0.8 }), 0, { gain: 0.4, send: 0.5 }); }],
+  brace: [1.3, 0.65, (m) => { [[0, 0.55], [0.1, 0.72], [0.19, 0.5]].forEach(([t, p]) => m.add(clank(p, 0.7), t, { gain: 0.5, send: 0.2 }).add(thud(80), t, { gain: 0.4, ...dry })); m.add(organ(hertz('D2'), 0.6, { reeds: 1.5 }), 0.18, { gain: 0.5, send: 0.3 }); }],
+  build: [1.1, 0.6, (m) => { [0, 0.21, 0.4].forEach((t, i) => m.add(wood(0.5 + i * 0.05), t, { gain: 0.9, send: 0.15 }).add(clank(1.25 + i * 0.1, 0.25), t, { gain: 0.35, send: 0.2 }).add(thud(95), t, { gain: 0.4, ...dry })); }],
+  down: [1.8, 0.6, (m) => { m.add(strings(hertz('D3'), 0.5, { attack: 0.03, release: 0.7 }), 0, { gain: 0.6, send: 0.3 }).add(strings(hertz('Eb3'), 0.35, { attack: 0.03, release: 0.6 }), 0, { gain: 0.45, send: 0.3 }).add(thud(48), 0.28, { gain: 1, send: 0.2 }).add(crunch(0.35, 500), 0.29, { gain: 0.7, ...dry }).add(clank(0.5, 0.6), 0.33, { gain: 0.3, send: 0.2 }); }],
+  dream: [5, 0.8, (m) => {
+    m.add(bell(hertz('D3'), { ring: 4.8 }), 0, { gain: 0.7, send: 0.6 });
+    ['D3', 'A3', 'D4', 'F4'].forEach((n) => m.add(choir(hertz(n), 2.2, { vowel: 'ah', attack: 0.9, release: 1.6 }), 0.1, { gain: 0.4, send: 0.6 }));
+    ['A5', 'F5', 'D5', 'E5', 'C5', 'A4'].forEach((n, i) => m.add(glow(hertz(n), 0.2, { release: 1.5 }), 0.5 + i * 0.2, { gain: 0.22, pan: i % 2 ? 0.6 : -0.6, send: 0.8 }));
+    m.add(drum({ low: 38, length: 1.8, skin: 0.4 }), 0, { gain: 0.8, send: 0.4 });
+  }],
+  turn: [1.8, 0.35, (m) => { m.add(bell(hertz('D4'), { ring: 1.8, strike: 0.5 }), 0, { gain: 0.7, send: 0.35 }).add(drum({ low: 60, length: 0.5, skin: 0.3 }), 0, { gain: 0.3, send: 0.2 }); }],
+  // Boxer's war machine
+  toll: [5.5, 0.95, (m) => { m.add(bell(hertz('D2'), { ring: 5.4 }), 0, { gain: 1, send: 0.6 }).add(bell(hertz('D3'), { ring: 4.5, strike: 1 }), 0, { gain: 0.9, send: 0.6 }).add(bell(hertz('D4'), { ring: 3 }), 0, { gain: 0.3, send: 0.6 }).add(drum({ low: 36, length: 1.8 }), 0, { gain: 0.6, send: 0.4 }); }],
+  stomp: [1.8, 0.95, (m) => footfall(m, 0, { gain: 1 })],
+  furrow: [3, 0.9, (m) => { // The share going through ground and walls.
+    m.add(gust(2.4, (t) => 130 + 60 * Math.sin(t * 9), (t) => 1.8 * Math.min(1, t * 6) * Math.min(1, (2.4 - t) * 2), { q: 0.8, kind: 'low' }), 0, { gain: 0.8, send: 0.15 });
+    m.add(gust(2.2, (t) => 1500 + 500 * Math.sin(t * 21), (t) => 0.35 * Math.min(1, t * 4) * Math.min(1, (2.2 - t) * 2) * (0.6 + 0.4 * Math.sin(t * 47)), { q: 4 }), 0.05, { gain: 0.6, send: 0.25 });
+    for (let i = 0; i < 9; i++) m.add(i % 3 ? wood(0.3 + random() * 0.3) : thud(60 + random() * 30), 0.15 + i * 0.22 + random() * 0.08, { gain: 0.8, pan: random() - 0.5, send: 0.2 });
+    m.add(throb(hertz('D2'), 2.2, { bite: 14 }), 0, { gain: 0.5, ...dry });
+  }],
+  thresh: [2, 0.85, (m) => { for (let i = 0; i < 16; i++) { const t = 1.6 * (i / 16) ** 0.85; m.add(gust(0.12, () => 1500 + 2200 * (i / 16), (u) => Math.exp(-u * 30)), t, { gain: 0.9, pan: i % 2 ? 0.4 : -0.4, send: 0.15 }).add(clank(0.9 + 0.03 * i, 0.14), t, { gain: 0.3, send: 0.15 }).add(thud(75), t, { gain: i % 2 ? 0.25 : 0.5, ...dry }); } }],
+  stand: [2.2, 0.75, (m) => { m.add(gust(1.5, (t) => 3800 - 1900 * t, (t) => 0.7 * Math.min(1, t * 30) * Math.exp(-t * 2.6), { q: 0.6 }), 0.1, { gain: 0.7, send: 0.25 }).add(clank(0.38, 1.6), 0, { gain: 0.6, send: 0.3 }).add(thud(42), 0, { gain: 0.9, send: 0.2 }); }],
+  choke: [2.6, 0.75, (m) => { [0, 0.24, 0.62, 1.15].forEach((t, i) => m.add(thud(52 - i * 4), t, { gain: 0.9 - i * 0.15, send: 0.2 }).add(gust(0.4, () => 900 - i * 150, (u) => Math.exp(-u * 13)), t, { gain: 0.9 - i * 0.15, send: 0.2 })); m.add(horns(hertz('Eb2'), 0.5, { release: 1.3, blare: 0.6 }), 1.1, { gain: 0.5, send: 0.3 }); m.add(gust(1.4, (t) => 3000 - 1700 * t, (t) => 0.4 * Math.exp(-t * 2.8)), 1.15, { gain: 0.6, send: 0.3 }); }],
+  chain: [1.2, 0.6, (m) => { for (let i = 0; i < 9; i++) m.add(clank(1.5 + random() * 0.9, 0.22), i * 0.055 + random() * 0.02, { gain: 0.35, pan: i * 0.1 - 0.4, send: 0.12 }); m.add(clank(0.8, 0.6), 0.55, { gain: 0.6, send: 0.25 }).add(thud(85), 0.55, { gain: 0.5, ...dry }); }],
+};
+export const renderEffect = ([seconds, , recipe]) => {
+  const mix = new Mix(seconds, { room: 1.6 });
+  recipe(mix);
+  return mix.render();
+};

@@ -36,7 +36,14 @@ export function buildGate(kit) {
   lamp(pile, -6.9, 3.4); lamp(pile, 7, 3.4); lamp(pile, -6.6, -7.4);
   pile.build(kit, root);
   root.add(...backdrop(kit, between));
-  return { root, lights: { shed: new Vector3(0, 3, 6.6), lamps: [new Vector3(-6.9, 3.4, 3.4), new Vector3(7, 3.4, 3.4)] } };
+  return {
+    root,
+    lights: { shed: new Vector3(0, 3, 6.6), lamps: [new Vector3(-6.9, 3.4, 3.4), new Vector3(7, 3.4, 3.4)] },
+    wayOut: [[0, -8.4], [0, -13], [1, -24], [4, -40]],
+    // Dawn comes up a little with each round, and all at once when they win.
+    warmer: { sky: ['#5d78a8', '#f0b48a', '#ffd79a'], stars: 0, moon: ['#ffe0b0', 4.4], rim: ['#ffb45c', 4], fill: ['#c4cbe0', '#80603c', 1.8], fog: '#b48a72' },
+    warmth: ({ round, over }) => (over === 'won' ? 1 : Math.max(0, round - 2) * 0.1),
+  };
 }
 
 function tower(pile, x, z) {

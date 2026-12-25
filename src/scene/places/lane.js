@@ -44,5 +44,10 @@ export function buildLane(kit) {
   pile.add('iron', new BoxGeometry(0.7, 0.09, 0.03), '#2a0a08', { at: [6.2, 2.24, 7.07], turn: [0, 0.1, 0.05] });
   pile.build(kit, root);
   root.add(...backdrop(kit, between));
-  return { root, lights: { shed: new Vector3(0, 5, -9), lamps: [new Vector3(-7, 4, -6), new Vector3(7, 4, -6)] } };
+  return {
+    root,
+    lights: { shed: new Vector3(0, 5, -9), lamps: [new Vector3(-7, 4, -6), new Vector3(7, 4, -6)] },
+    wayOut: [[0, -8.4], [0, -13], [1, -24], [4, -40]],
+    air: { sky: ['#4d6a94', '#d59a7a', '#ffc98a'], stars: 0, moon: ['#ffd9a8', 4.2], rim: ['#ff9f5a', 2.6], fill: ['#b9c6e6', '#7a6040', 1.9], fog: '#c99a7c' },
+  };
 }

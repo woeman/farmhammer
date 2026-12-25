@@ -48,16 +48,32 @@ The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill agains
 | `src/battle/` | The rules, the map, the units and the human side's choices. No drawing, so it runs in tests |
 | `src/scene/` | The 3D yard, the figures and their movement |
 | `src/render/` | Materials, light and the finished picture |
-| `src/ui/` | The campaign map, health tags, order card and sound |
-| `assets/` | Icons, fonts and 3D models |
+| `src/ui/` | The campaign map, scenes, health tags, order card and sound |
+| `assets/` | Icons, fonts, 3D models, music and sound effects |
 | `vendor/` | three.js, bundled and checked in |
-| `tools/` | Scripts that prepare models, sculpt stand-ins and check balance; not needed to play |
+| `tools/` | Scripts that prepare models, sculpt stand-ins, make the music and sounds, and check balance; not needed to play |
 | `sw.js` | Offline support. New files must be added to its list |
 | `docs/` | The game bible |
 
 ## Art
 
 The look is realistic 3D at night. Boxer, the shed, the skull and the war machine (`engine.glb`, not in this battle) were generated with Meshy from our own written designs. Everyone else is a stand-in sculpted by `tools/sculpt-figures.js` until they get a detailed model. The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
+
+## Music and sound
+
+Everything heard in the game is our own, written as code in `tools/audio/` and rendered by `node tools/make-audio.mjs` (needs ffmpeg). No samples, existing tunes or paid generators are used. One melody, the Furrow Theme, runs through the title, the battle, the war machine and the victory.
+
+Game code only needs `src/ui/sound.js`:
+
+```js
+sound.music('thunderplough');  // title, battle, thunderplough, victory, defeat, or null for silence
+sound.play('stomp');           // any effect named in src/ui/audio-list.js
+```
+
+- `hud.screen()` already picks the music for the title, map and battle screens.
+- `sound.music('thunderplough')` plays the 13-second arrival first, with footfalls at 6.7, 8.3, 10, 10.8, 11.7 and 12.5 seconds, then the war machine's theme. Pass `{ arrive: false }` to skip the arrival.
+- `sound.play('won')` and `sound.play('lost')` play the endings.
+- Any button with `data-sound="all"` or `data-sound="music"` works as a switch.
 
 ## House rules
 

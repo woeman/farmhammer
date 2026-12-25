@@ -1,7 +1,22 @@
 // Materials, lights and sky for the yard.
 import { BackSide, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PointLight, Scene, ShaderMaterial, Vector3 } from '../../vendor/three.js';
-import { NIGHT, PLACES } from '../scene/places/index.js';
-import { setGround } from '../scene/yard.js';
+import { buildBarn } from '../scene/places/barn.js';
+import { buildField } from '../scene/places/field.js';
+import { buildGate } from '../scene/places/gate.js';
+import { buildLane } from '../scene/places/lane.js';
+import { buildPasture } from '../scene/pasture.js';
+import { buildYard } from '../scene/yard.js';
+
+/**
+ * What each mission is played on, by its id. A builder returns { root, lights: { shed, lamps }, wayOut },
+ * and can add `air` to change any part of AIR below, and `warmer` with `warmth(state)`, from 0 to 1, to let the light change during a battle.
+ * It is called once, when the board already has the mission's size. If the ground can change in battle,
+ * it also returns lay(terrain, added), rise(t) and reset(): see pasture.js.
+ */
+const SCENERY = { 'long-barn': buildBarn, 'falling-iron': buildField, 'tool-yard': buildYard, 'market-wagon': buildLane, gatehouse: buildGate, 'the-bell': buildPasture };
+
+/** The night everywhere unless a place says otherwise: colours from the top of the sky down, then each light as [colour, power]. */
+const AIR = { sky: ['#0c1222', '#26283f', '#5a3524'], stars: 1, moon: ['#a9bfff', 3.3], rim: ['#ffad5c', 1.6], fill: ['#7d8fc4', '#4a3420', 1.1], fog: '#1b1d2c' };
 
 const SURFACES = {
   stone: { texture: 'stone', roughness: 0.86, bump: 2.2 },
@@ -15,15 +30,17 @@ const SURFACES = {
 
 export function buildLitScene({ getModel, getFigure, textures, settings }) {
   const s = { glow: 5, ...settings };
+  const skyColors = { top: { value: new Color() }, middle: { value: new Color() }, low: { value: new Color() } };
+  const stars = { value: 1 }, mixer = new Color();
   const scene = new Scene();
   const cache = {};
-  const sky = { top: { value: new Color() }, middle: { value: new Color() }, low: { value: new Color() }, stars: { value: 1 } };
   const kit = {
     figure: (name) => getFigure(name, (base) => kit.stuff(base.name)),
     model: (name) => getModel(name, (base) => {
       const material = base.clone();
       material.emissiveIntensity = s.glow;
       if (name === 'boxer') material.color.setScalar(1.7); // His bay coat would sink into the night.
+      if (name === 'engine') material.color.setScalar(2.3); // So would black iron.
       return material;
     }),
     /** The shared material for a kind of surface. */
@@ -46,7 +63,7 @@ export function buildLitScene({ getModel, getFigure, textures, settings }) {
     sky(geometry) {
       const mesh = new Mesh(geometry, new ShaderMaterial({
         side: BackSide, depthWrite: false,
-        uniforms: sky,
+        uniforms: { ...skyColors, stars },
         vertexShader: 'varying vec3 dir; void main() { dir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: `varying vec3 dir; uniform vec3 top, middle, low; uniform float stars;
           float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -65,16 +82,16 @@ export function buildLitScene({ getModel, getFigure, textures, settings }) {
     },
   };
 
-  const moon = new DirectionalLight('#a9bfff', 3.3);
+  const moon = new DirectionalLight();
   moon.position.set(9, 15, 11);
   moon.castShadow = true;
   moon.shadow.mapSize.set(2048, 2048);
-  Object.assign(moon.shadow.camera, { left: -13, right: 13, top: 14, bottom: -13, near: 1, far: 50 });
+  Object.assign(moon.shadow.camera, { left: -13, right: 13, top: 14, bottom: -13, near: 1, far: 50 }); // Wide enough for 13 rows too.
   moon.shadow.bias = -0.0006;
   moon.shadow.normalBias = 0.035;
-  const rim = new DirectionalLight('#ffad5c', 1.6);
+  const rim = new DirectionalLight();
   rim.position.set(-8, 9, -16);
-  const fill = new HemisphereLight('#7d8fc4', '#4a3420', 1.1);
+  const fill = new HemisphereLight();
   scene.add(moon, rim, fill);
   const warm = (at, power, reach) => {
     const light = new PointLight('#ff9a3c', power, reach, 1.7);
@@ -83,51 +100,46 @@ export function buildLitScene({ getModel, getFigure, textures, settings }) {
     return light;
   };
   const skull = warm(new Vector3(0, 2, 0), 7, 8);
-  const flames = [skull, ...[26, 18, 18].map((power, i) => warm(new Vector3(), power, i ? 9 : 12))].map((light) => ({ light, power: light.intensity }));
+  const shed = warm(new Vector3(), 26, 12), lamps = [warm(new Vector3(), 18, 9), warm(new Vector3(), 18, 9)];
+  const places = {};
+  let here = null, warmth = 0, wanted = 0; // `warmth` goes from a place's own air, at 0, to its warmer air, at 1.
+  const flames = [skull, shed, ...lamps].map((light) => ({ light, power: light.intensity }));
 
-  /* The place the battle is in. Each is built the first time it is needed, and only one is kept. */
-  let here = null, built = null, air = null, warmth = 0;
-  const wanted = { to: 0 };
-
+  /** Sets the light between a place's own air and its warmer air. */
   function breathe() {
-    const { warmer = null } = PLACES[here], mix = (key) => new Color(air[key]).lerp(new Color(warmer?.[key] ?? air[key]), warmth), blend = (key) => air[key] + ((warmer?.[key] ?? air[key]) - air[key]) * warmth;
-    ['top', 'middle', 'low'].forEach((band, i) => sky[band].value.set(air.sky[i]).lerp(new Color((warmer?.sky ?? air.sky)[i]), warmth));
-    sky.stars.value = blend('stars');
-    moon.color.copy(mix('moon')); moon.intensity = blend('moonPower');
-    rim.color.copy(mix('rim')); rim.intensity = blend('rimPower');
-    fill.color.copy(mix('high')); fill.groundColor.copy(mix('low')); fill.intensity = blend('fill');
-    scene.fog?.color.copy(mix('fog'));
+    const from = { ...AIR, ...here.air }, to = { ...from, ...here.warmer };
+    const tint = (color, a, b) => color.set(a).lerp(mixer.set(b), warmth), blend = (a, b) => a + (b - a) * warmth;
+    Object.values(skyColors).forEach(({ value }, i) => tint(value, from.sky[i], to.sky[i]));
+    stars.value = blend(from.stars, to.stars);
+    for (const [light, key] of [[moon, 'moon'], [rim, 'rim']]) { tint(light.color, from[key][0], to[key][0]); light.intensity = blend(from[key][1], to[key][1]); }
+    tint(fill.color, from.fill[0], to.fill[0]); tint(fill.groundColor, from.fill[1], to.fill[1]); fill.intensity = blend(from.fill[2], to.fill[2]);
+    tint(scene.fog.color, from.fog, to.fog);
   }
 
-  /** Shows the place a battle happens in, and how far its light has changed. */
-  function goTo(state) {
-    setGround(state.terrain);
-    const place = PLACES[state.mission];
-    if (here !== state.mission) {
-      if (built) {
-        built.root.removeFromParent();
-        // Surfaces and models are shared, so only this place's own shapes are thrown away.
-        built.root.traverse((node) => { if (node.isMesh && node.geometry.userData.own) node.geometry.dispose(); });
-      }
-      here = state.mission;
-      air = { ...NIGHT, ...place.air };
-      built = place.build(kit);
-      scene.add(built.root);
-      [built.lights.shed, ...built.lights.lamps].forEach((at, i) => flames[i + 1].light.position.copy(at));
-      warmth = place.warmth?.(state) ?? 0;
-      breathe();
-    }
-    wanted.to = place.warmth?.(state) ?? 0;
-  }
   return {
-    scene, kit, skull, goTo,
-    /** Sets the light to match a state at once. */
-    settle() { warmth = wanted.to; breathe(); },
+    scene, kit, skull, furnace: shed,
+    /** Shows the scenery for a state's mission, building it the first time, with its light as it should be by now. */
+    setPlace(state) {
+      const place = places[state.mission] ??= SCENERY[state.mission](kit);
+      if (here !== place) {
+        if (here) scene.remove(here.root);
+        scene.add(place.root);
+        here = place;
+        shed.position.copy(place.lights.shed);
+        lamps.forEach((lamp, i) => lamp.position.copy(place.lights.lamps[i]));
+      }
+      this.setMood(state);
+      warmth = wanted;
+      breathe();
+      return place;
+    },
+    /** Lets the light drift to where a state wants it. */
+    setMood(state) { wanted = here.warmth?.(state) ?? 0; },
     /** `surge` brightens the skull while its power is used. */
     update(time, surge = 0) {
       flames.forEach(({ light, power }, i) => { light.intensity = power * (1 + 0.12 * Math.sin(time * 7 + i * 2) * Math.sin(time * 3.1 + i)) * (light === skull ? 1 + surge * 26 : 1); });
       skull.distance = 8 + surge * 16;
-      if (Math.abs(wanted.to - warmth) > 0.002) { warmth += (wanted.to - warmth) * 0.03; breathe(); }
+      if (Math.abs(wanted - warmth) > 0.002) { warmth += (wanted - warmth) * 0.03; breathe(); }
     },
   };
 }

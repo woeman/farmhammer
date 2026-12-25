@@ -1,10 +1,11 @@
 // Plays the battle by itself, many times, to check the balance:
 //   node tools/autoplay.js [battles] [mission] [heroes,with,commas]
 import { pathToFileURL } from 'node:url';
-import { distance } from '../src/battle/hex.js';
+import { DIRECTIONS, distance } from '../src/battle/hex.js';
+import { LEVERS, STRAIN_CHOKE, STRAIN_SAFE, canPull, driveLine, driver } from '../src/battle/machine.js';
 import { nextHumanAction } from '../src/battle/ai.js';
 import { MISSIONS, startWith } from '../src/battle/missions.js';
-import { act, active, canAttack, canDream, createBattle, find, jobFor, movesFor, sheet, signatureCells } from '../src/battle/rules.js';
+import { act, active, approachMachine, canAttack, canDream, createBattle, find, jobFor, movesFor, sheet, signatureCells } from '../src/battle/rules.js';
 import { seeded } from '../src/battle/random.js';
 
 /** How good a position looks to the animals. `care` is how much they mind being hit back. */
@@ -17,6 +18,14 @@ function worth(state, care) {
   }
   score += GOALS[state.mission]?.(state) ?? 0;
   const humans = active(state, 'humans');
+  if (state.machine) {
+    const { strain, chains, fire } = state.machine, last = fire === 1;
+    score += driver(state).hp * 1.2 - chains.length * (last ? 0 : 2);
+    if (!last) score -= strain * 0.5;
+    if (strain > STRAIN_SAFE) score -= driver(state).hp <= 4 ? 200 : 6;
+    if (strain > STRAIN_CHOKE && !last) score -= 30;
+    if (last) score -= humans.length * 12;
+  }
   if (!humans.length) return score;
   for (const a of active(state, 'fold')) {
     const gaps = humans.map((h) => distance(h.cell, a.cell) - sheet(h).stride - sheet(h).reach);
@@ -55,27 +64,55 @@ function options(state, unit, signatures) {
     if (jobFor(there, me) && !jobFor(there, me).off) then.push({ type: 'use', unit: unit.id });
     for (const last of then) out.push({ actions: [...first, last], state: act(there, last).state });
   }
+  const beside = approachMachine(state, unit);
+  if (beside !== null) {
+    const walk = beside === unit.cell ? [] : [{ type: 'move', unit: unit.id, to: beside }];
+    const there = walk.length ? act(state, walk[0]).state : state;
+    for (const chain of state.machine.chains) { const cut = { type: 'cut', unit: unit.id, chain }; out.push({ actions: [...walk, cut], state: act(there, cut).state }); }
+  }
+  return out;
+}
+
+/** Every lever that could be pulled now, each way it could point. */
+function pulls(state) {
+  const out = [];
+  for (const lever of Object.keys(LEVERS)) {
+    if (!canPull(state, lever)) continue;
+    for (const direction of LEVERS[lever].aimed ? DIRECTIONS : [null]) {
+      if (lever === 'drive' && driveLine(state, direction).length < 2) continue;
+      const action = { type: 'lever', lever, direction };
+      out.push({ actions: [action], state: act(state, action).state });
+    }
+  }
   return out;
 }
 
 export function playBattle(seed, { care = 0.3, slip = 3, signatures = true, mission = 'tool-yard', heroes = null } = {}) {
   const random = seeded(seed);
   let state = heroes ? createBattle(mission, startWith(mission, heroes)) : createBattle(mission);
-  const tally = { heroesDown: 0, signatures: {} };
+  const tally = { heroesDown: 0, signatures: {}, levers: {} };
   while (!state.over && state.round < 40) {
     if (state.turn === 'humans') { ({ state } = act(state, nextHumanAction(state, random))); continue; }
     if (signatures && canDream(state)) { ({ state } = act(state, { type: 'dream' })); tally.dream = state.round; continue; }
     const ready = active(state, 'fold').filter((u) => !u.acted);
-    if (!ready.length) { ({ state } = act(state, { type: 'end' })); continue; }
+    const levers = pulls(state);
     let best = null;
+    for (const option of levers) {
+      const score = worth(option.state, care) + random() * slip;
+      if (score > (best?.score ?? (ready.length ? -Infinity : worth(state, care)))) best = { ...option, score };
+    }
+    if (!ready.length && !best) { globalThis.step?.(null, state); ({ state } = act(state, { type: 'end' })); continue; }
     for (const unit of ready) for (const option of options(state, unit, signatures)) {
       const score = worth(option.state, care) + random() * slip;
       if (!best || score > best.score) best = { ...option, score };
     }
-    for (const a of best.actions) if (a.type === 'signature') tally.signatures[a.unit] = (tally.signatures[a.unit] ?? 0) + 1;
+    for (const a of best.actions) if (a.type === 'lever') tally.levers[a.lever] = (tally.levers[a.lever] ?? 0) + 1; else if (a.type === 'signature') tally.signatures[a.unit] = (tally.signatures[a.unit] ?? 0) + 1;
     state = best.state;
   }
-  return { ...tally, result: state.over ?? 'stuck', why: state.why, extra: state.goal, rounds: state.round, heroesDown: state.units.filter((u) => sheet(u).side === 'fold' && u.out).length };
+  return {
+    ...tally, result: state.over ?? 'stuck', why: state.why, extra: state.goal, rounds: state.round, left: active(state, 'humans').length, grit: driver(state)?.hp ?? null,
+    heroesDown: state.units.filter((u) => sheet(u).side === 'fold' && u.out && !u.aboard).length,
+  };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
@@ -92,7 +129,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const won = played.filter((p) => p.result === 'won');
     const mean = (list, get) => (list.length ? (list.reduce((s, p) => s + get(p), 0) / list.length).toFixed(1) : '-');
     const uses = {};
-    for (const p of played) for (const [k, n] of Object.entries(p.signatures)) uses[k] = (uses[k] ?? 0) + n / battles;
+    for (const p of played) for (const [k, n] of Object.entries({ ...p.signatures, ...p.levers })) uses[k] = (uses[k] ?? 0) + n / battles;
     console.log(`${name}: won ${Math.round((100 * won.length) / battles)}%, ${mean(won, (p) => p.rounds)} rounds, ${mean(won, (p) => p.heroesDown)} heroes down in a win, stuck ${played.filter((p) => p.result === 'stuck').length}`, Object.fromEntries(Object.entries(uses).map(([k, n]) => [k, n.toFixed(1)])));
+    const lost = played.filter((p) => p.result === 'lost');
+    if (lost.some((p) => p.why)) console.log(`   lost: ${lost.filter((p) => p.why === 'fire').length} when the fire went out, with ${mean(lost.filter((p) => p.why === 'fire'), (p) => p.left)} men left; ${lost.filter((p) => p.why === 'boxer').length} with Boxer spent. Boxer keeps ${mean(won, (p) => p.grit)} Grit in a win.`);
   }
 }

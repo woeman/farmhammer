@@ -3,16 +3,19 @@
 import { Color, Group, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, Raycaster, RingGeometry, CircleGeometry, Vector2, Vector3, WebGLRenderer } from '../../vendor/three.js';
 import { COLS, ROWS, around, spot } from '../battle/hex.js';
 import { facing } from '../battle/ai.js';
-import { active, find, hooks, sideOf, terrainAt } from '../battle/rules.js';
+import { footprint } from '../battle/machine.js';
+import { active, find, hooks, sideOf, terrainAt, useBoard } from '../battle/rules.js';
 import { createIron } from '../render/iron.js';
 import { Actor } from './actors.js';
 import { createEffects } from './effects.js';
+import { Plough } from './plough.js';
 import { createSigns } from './signs.js';
-import { WAY_OUT, floorAt, makeBarricade, makeLantern } from './yard.js';
+import { floorAt, makeBarricade, makeLantern, setGround } from './yard.js';
 
 const TITLE_FAR = 13;
 const VIEWS = {
   title: { x: 0.35, y: 2.9, z: 4, turn: 10, tilt: 84, distance: TITLE_FAR, ox: 0, oy: 0, fov: 34 },
+  arrival: { x: 0, y: 2.6, z: 10, turn: 157, tilt: 80, distance: 16.5, ox: 0, oy: 0, fov: 40 },
   board: { x: 0, y: 0.6, z: 0.15, turn: 0, tilt: 37, distance: 0, ox: 0, oy: 0, fov: 20 },
 };
 const MARKS = {
@@ -23,6 +26,7 @@ const MARKS = {
   reach: { color: '#ff4a2e', ring: [0.86, 0.92], fill: 0.05 },
   power: { color: '#fff3c4', ring: [0.76, 0.9], fill: 0.22 },
   threat: { color: '#ff4a2e', ring: [0.9, 0.93], fill: 0.17 },
+  wave: { color: '#9fb4ff', ring: [0.5, 0.62], fill: 0.1 },
 };
 
 export function createStage({ canvas, getModel, getFigure, textures, calm }) {
@@ -71,6 +75,9 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
 
   let shake = 0, surge = 0;
   const surgeOnce = (ms, high) => tween(ms, (t) => { surge = Math.sin(Math.PI * t) * high; }).then(() => { surge = 0; });
+  let place = null, plough = null, ground = [];
+  let clock = 0, tolled = 0; // Milliseconds, for keeping the arrival in time with its music.
+  const engine = { choked: false, strain: 0 }; // How the machine feels, for its glow.
   const actors = new Map();
   const lantern = makeLantern(kit);
   const barricades = new Map();
@@ -119,9 +126,10 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
   }
 
   /** The actor for a unit, made the first time they are needed. */
-  function meet(unit) {
+  function enlist(unit) {
     if (!actors.has(unit.id)) {
       const actor = new Actor(kit, unit, sideOf(unit), tween);
+      actor.root.visible = false; // Until it is shown, or walks on.
       actors.set(unit.id, actor);
       scene.add(actor.root);
     }
@@ -134,11 +142,21 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     tweens.clear();
     effects.clear();
     surge = shake = 0;
-    for (const [cell] of barricades) dropBarricade(cell);
-    look.goTo(state);
-    look.settle();
+    useBoard(state);
+    setGround(state.terrain);
+    ground = [...state.terrain];
+    place = look.setPlace(state);
+    place.reset?.();
+    place.lay?.(ground);
+    if (state.bell || state.machine) {
+      if (!plough) { plough = new Plough(kit, tween, effects); scene.add(plough.root); }
+    }
+    plough?.snap(state);
+    if (state.machine) Object.assign(engine, { choked: state.machine.choked, strain: state.machine.strain });
     for (const actor of actors.values()) actor.root.visible = false;
-    for (const unit of state.units) meet(unit).snap(unit);
+    for (const [cell] of barricades) dropBarricade(cell);
+    for (const unit of state.units) enlist(unit).snap(unit);
+    for (const id of state.machine?.chains ?? []) plough.hook(id, actors.get(id));
     signs.clear();
     syncSigns(state);
     state.barricades.forEach(addBarricade);
@@ -149,7 +167,7 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
 
   /** Dims the ring of everyone who has finished this round. */
   function ready(state) {
-    for (const unit of state.units) actors.get(unit.id).glow(sideOf(unit) === 'humans' || !(unit.acted && state.turn === 'fold'));
+    for (const unit of state.units) enlist(unit).glow(sideOf(unit) === 'humans' || !(unit.acted && state.turn === 'fold'));
   }
 
   /* ---------- Playing back what happened ---------- */
@@ -162,11 +180,21 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     const goal = 3, back = new Map([[goal, null]]), open = [goal];
     while (open.length && !back.has(from)) {
       const here = open.shift();
-      for (const next of around(here)) if (!back.has(next) && ['open', 'rough', 'step'].includes(terrainAt(state, next))) { back.set(next, here); open.push(next); }
+      for (const next of around(here)) if (!back.has(next) && ['open', 'rough', 'step', 'trench'].includes(terrainAt(state, next))) { back.set(next, here); open.push(next); }
     }
     const path = [];
     for (let at = back.get(from) ?? null; at !== null; at = back.get(at)) path.push(step(at));
-    return [...path, ...WAY_OUT.map(([x, z]) => [x, 0.02, z])];
+    return [...path, ...place.wayOut.map(([x, z]) => [x, 0.02, z])];
+  }
+
+  /** A fallen hero gets up again when the machine wakes. */
+  async function backUp(id, state) {
+    const actor = actors.get(id);
+    actor.snap(find(state, id));
+    const { x, y, z } = actor.root.position;
+    effects.motes(x, y + 0.3, z, 24);
+    actor.bounce(0.4);
+    await wait(260);
   }
 
   const plays = {
@@ -229,13 +257,14 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
       actor.heap();
       await wait(460);
     },
-    async rise({ units }, state) {
-      for (const id of units) { const unit = find(state, id), actor = meet(unit); actor.snap(unit); effects.dust(actor.root.position.x, actor.root.position.z, 16); actor.rise(); }
+    async rise({ unit: one, units }, state) {
+      if (one) return backUp(one, state);
+      for (const id of units) { const unit = find(state, id), actor = enlist(unit); actor.snap(unit); effects.dust(actor.root.position.x, actor.root.position.z, 16); actor.rise(); }
       turnToFoes(state);
       await wait(640);
     },
     async join({ unit: id }, state) {
-      const unit = find(state, id), actor = meet(unit);
+      const unit = find(state, id), actor = enlist(unit);
       actor.snap(unit);
       turnToFoes(state);
       await actor.rise(unit.kind === 'clarion' ? 6 : 1.6);
@@ -299,14 +328,213 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     },
   };
 
+  /* ---------- Playing back the Thunderplough ---------- */
+
+  /** When its feet land in the arrival music, in milliseconds after the bell. */
+  const FOOTFALLS = [6700, 8300, 10000, 10800, 11700, 12500];
+  const jar = (size) => { if (!calm.matches) shake = size; };
+  /** Everyone on the board jumps or shivers at once. */
+  const everyone = (state, side, what) => { for (const unit of active(state, side)) what(actors.get(unit.id)); };
+  const toss = (id, cell, high = 1.5) => {
+    const actor = actors.get(id), from = actor.root.position.clone(), [x, y, z] = step(cell);
+    return tween(420, (t) => {
+      actor.root.position.set(from.x + (x - from.x) * t, from.y + (y - from.y) * t + Math.sin(Math.PI * t) * high, from.z + (z - from.z) * t);
+      actor.lean.rotation.z = Math.sin(Math.PI * t) * 0.7;
+    }).then(() => { actor.lean.rotation.z = 0; effects.dust(x, z, 6); });
+  };
+  const stomp = () => { const { x, z } = plough.root.position; for (const [dx, dz] of [[1.2, 1], [-1.2, 1], [1.2, -1.3], [-1.2, -1.3]]) effects.dust(x + dx, z + dz, 5); jar(0.8); };
+
+  Object.assign(plays, {
+    async bell(event, state) {
+      marks.clear();
+      tolled = clock;
+      wait(3300).then(() => { const p = spot(COLS * (ROWS - 2) + 3); effects.ring(p.x, 0.35, p.z, 19, 1500, '#cfe0ff'); });
+      everyone(state, undefined, (actor) => actor.bounce(0.3));
+      const { x, z } = spot(COLS * (ROWS - 2) + 3);
+      tween(2600, (t) => { surge = Math.sin(Math.PI * t) ** 0.5; }).then(() => { surge = 0; });
+      for (const row of [2, 5, 8]) { const p = spot(COLS * row + 3); effects.motes(p.x, 0.3, p.z, 30, [1.6, 2.2, 3.2]); }
+      jar(1.6);
+      effects.ring(x, 0.35, z, 19, 1700, '#cfe0ff');
+      await wait(900);
+      effects.ring(x, 0.35, z, 19, 1500);
+      await wait(900);
+    },
+    async harness({ unit }) {
+      const actor = actors.get(unit), { x, z } = spot(COLS * (ROWS - 2) + 3);
+      if (actor.root.visible) {
+        actor.lean.rotation.z = 0; // He may have been lying down.
+        await actor.walk([[x, 0.1, z + 2.5]], { pace: 150 });
+      }
+      actor.root.visible = false;
+    },
+    async grow({ cells }, state) {
+      ground = [...state.terrain];
+      place.lay(ground, cells);
+      place.rise(0);
+      const from = { ...now };
+      frame();
+      Object.assign(goal, VIEWS.board);
+      jar(1);
+      await tween(1100, (t) => {
+        place.rise(t);
+        if (view === 'board') for (const key of Object.keys(goal)) now[key] = from[key] + (goal[key] - from[key]) * t * t * (3 - 2 * t);
+      });
+    },
+    async arrive({ cell, moved }, state) {
+      const { x, z } = spot(cell);
+      Object.assign(engine, { choked: false, strain: 0 });
+      plough.snap(state);
+      plough.root.position.z = z + 11;
+      follow(cell);
+      for (const { unit, to } of moved) toss(unit, to);
+      const from = plough.root.position.z;
+      // Down to the grass, to see it come.
+      const glide = (to, ms) => { const start = { ...now }; return tween(ms, (t) => { const k = t * t * (3 - 2 * t); for (const key of Object.keys(now)) now[key] = start[key] + (to[key] - start[key]) * k; }); };
+      const low = { ...VIEWS.arrival, x, z: z - 0.5, distance: VIEWS.arrival.distance * Math.max(1, 0.62 / (box.width / box.height)) };
+      chase = null;
+      pan.x = pan.z = 0;
+      if (!calm.matches) { zoom = 1; Object.assign(now, low, { distance: low.distance * 1.25 }); glide(low, 5200); }
+      await wait(Math.max(0, FOOTFALLS[0] - (clock - tolled) - 700));
+      plough.step.value = 1;
+      let before = FOOTFALLS[0] - 700;
+      for (const [i, beat] of FOOTFALLS.entries()) {
+        await tween(beat - before, (t) => {
+          const paces = i + t * t * (3 - 2 * t);
+          plough.root.position.z = from + ((z - from) * paces) / FOOTFALLS.length;
+          plough.stride.value = paces * Math.PI;
+          plough.sway.rotation.z = Math.sin(plough.stride.value) * 0.05;
+        });
+        stomp();
+        before = beat;
+      }
+      plough.step.value = 0;
+      plough.sway.rotation.z = 0;
+      effects.ring(x, 0.3, z, 8, 700);
+      const p = plough.point(0, 3, 1);
+      effects.sparks(p.x, p.y, p.z, 40);
+      jar(1.4);
+      hangLantern(state);
+      await wait(1000);
+      if (!calm.matches) await glide(VIEWS.board, 1300);
+    },
+    async wave({ units }, state) {
+      for (const id of units) {
+        const actor = enlist(find(state, id));
+        actor.snap(find(state, id));
+        const [x, y, z] = step(find(state, id).cell), side = Math.abs(x) > 4.5 ? Math.sign(x) : 0;
+        actor.root.position.set(x + side * 4, y, side ? z : z - 7);
+        actor.walk([[x, y, z]], { pace: 150 });
+      }
+      await wait(1000);
+    },
+    async lever({ lever, strain }) {
+      engine.strain = strain;
+      follow(null);
+      const p = plough.point(0, 4.2, -0.6);
+      effects.motes(p.x, p.y, p.z, lever === 'stand' ? 24 : 12, [1.1, 1.1, 1.2]);
+      await wait(120);
+    },
+    async drive({ path, direction, broken, crushed, thrown }, state) {
+      const left = [...thrown];
+      await plough.faceNow(direction);
+      for (const cell of crushed) { const { x, z } = spot(cell); effects.dust(x, z, 14); dropBarricade(cell); }
+      const reach = (cell, i) => {
+        const under = new Set([...footprint(path[Math.min(i + 1, path.length - 1)]), ...footprint(cell)]);
+        for (const thing of broken.filter((c) => under.has(c) && ground[c] !== 'open')) {
+          const { x, z } = spot(thing);
+          effects.sparks(x, 0.7, z, 16, [2.4, 1.8, 1.1]);
+          effects.dust(x, z, 16);
+          ground[thing] = 'open';
+        }
+        if (i) ground[path[i - 1]] = 'trench';
+        place.lay(ground);
+        for (const man of left.filter((m) => under.has(m.from))) { left.splice(left.indexOf(man), 1); toss(man.unit, man.to); }
+      };
+      reach(path[0], 0);
+      await plough.walk(path.slice(1), { onStep: (cell, i) => { stomp(); reach(cell, i + 1); } });
+      for (const { unit, to } of left) toss(unit, to);
+      ground = [...state.terrain];
+      place.lay(ground);
+      hangLantern(state);
+      await wait(260);
+    },
+    async thresh({ direction, cells }) {
+      await plough.faceNow(direction);
+      plough.jolt(1.4, 700);
+      const from = plough.point(0, 1.6, 2.4);
+      for (const [i, cell] of cells.entries()) {
+        const { x, z } = spot(cell);
+        effects.bolt(from, new Vector3(x, 0.5, z), '#ffb04a', 200 + i * 12).then(() => effects.sparks(x, 0.4, z, 7, [4, 2, 0.6]));
+      }
+      jar(1);
+      await wait(420);
+    },
+    async toll() {
+      const { x, z } = plough.root.position;
+      plough.jolt(0.8, 900);
+      for (const [i, color] of ['#ffb347', '#ffe2ad', '#ffb347'].entries()) wait(i * 170).then(() => effects.ring(x, 0.4, z, 20, 1000, color));
+      const p = plough.point(-0.7, 4, 0.4);
+      effects.motes(p.x, p.y, p.z, 26);
+      await wait(560);
+    },
+    async stand() {
+      const { x, z } = plough.root.position;
+      effects.ring(x, 0.3, z, 3.4, 520);
+      await tween(420, (t) => { plough.sway.position.y = -0.22 * Math.sin(Math.PI * t); });
+    },
+    async chain({ unit }) {
+      const actor = actors.get(unit), { x, z } = plough.root.position;
+      actor.faceTo(x, z);
+      await actor.strike(false);
+      plough.hook(unit, actor);
+      plough.jolt(0.8);
+      const p = plough.chains.get(unit).shackle.position;
+      plough.update(0, engine);
+      effects.sparks(p.x, p.y, p.z, 16, [3, 3.4, 4.6]);
+    },
+    async unchain({ chain }) { const p = plough.unhook(chain); if (p) effects.sparks(p.x, p.y, p.z, 20, [3, 3.4, 4.6]); },
+    async cut({ unit }) { const actor = actors.get(unit), { x, z } = plough.root.position; actor.faceTo(x, z); await wait(90); await actor.strike(false); },
+    async batter({ by, cause }) {
+      if (cause === 'strain') { const p = plough.point(0, 2.2, 1.4); effects.sparks(p.x, p.y, p.z, 34, [6, 2, 0.5]); plough.jolt(1.6, 700); await wait(500); return; }
+      const actor = actors.get(by), to = plough.point(0, 1.3, 0), from = chest(actor), far = from.distanceTo(to) > 4.6;
+      actor.faceTo(to.x, to.z);
+      await wait(80);
+      await actor.strike(far);
+      if (far) await effects.bolt(from, to, '#e8ecff', 130);
+      effects.sparks(to.x, to.y, to.z, 14);
+      plough.jolt(0.9);
+      jar(0.4);
+    },
+    async choke(event, state) {
+      Object.assign(engine, { choked: true, strain: state.machine.strain });
+      const p = plough.point(0, 4, -0.8);
+      effects.motes(p.x, p.y, p.z, 50, [0.5, 0.5, 0.55]);
+      plough.jolt(2, 900);
+      await wait(700);
+    },
+    async fire({ left }, state) {
+      Object.assign(engine, { choked: state.machine.choked || left === 0, strain: state.machine.strain });
+      if (left) return;
+      const p = plough.point(0, 3, 0);
+      effects.motes(p.x, p.y, p.z, 40, [0.6, 0.6, 0.7]);
+      await wait(900);
+    },
+  });
+
   /** Plays one event. Resolves when the next one may start. */
-  async function play(event, state) { look.goTo(state); await plays[event.type]?.(event, state); }
+  async function play(event, state) {
+    look.setMood(state);
+    if (event.unit) follow(find(state, event.unit).cell);
+    await plays[event.type]?.(event, state);
+  }
 
   /* ---------- Camera ---------- */
 
   const goal = { ...VIEWS.title }, now = { ...VIEWS.title };
   let view = 'title', safe = null, box = { width: 1, height: 1 }, zoom = 1;
   const pan = { x: 0, z: 0 };
+  let spare = 0;       // How far the picture can slide up and down before anyone zooms in, on a board too tall for the screen.
+  let chase = null;    // Where it is sliding to, so that whoever is acting can be seen.
 
   function aim(spec) {
     const turn = (spec.turn * Math.PI) / 180, tilt = (spec.tilt * Math.PI) / 180;
@@ -319,30 +547,50 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     camera.updateMatrixWorld();
   }
 
-  /** Finds the closest camera that keeps the whole board inside the free part of the screen. */
+  /** Brings a hex into view on a tall board, or the machine when there is no hex. */
+  function follow(cell) {
+    if (!spare || zoom < 1) return;
+    const z = cell === null ? plough.root.position.z : spot(cell).z;
+    chase = limit(z - VIEWS.board.z, spare);
+  }
+
+  /**
+   * Finds the closest camera that keeps the whole board inside the free part of the screen.
+   * A tall board may stick out at the top and bottom, so the hexes stay big enough for a finger.
+   */
   function frame() {
     if (!safe) return;
     camera.aspect = box.width / box.height;
     const ox = box.width / 2 - (safe.left + safe.width / 2), oy = box.height / 2 - (safe.top + safe.height / 2);
     camera.setViewOffset(box.width, box.height, ox, oy, box.width, box.height);
-    const spec = { ...VIEWS.board, ox, oy, tilt: safe.width > safe.height * 1.2 ? 44 : 32 };
+    const rows = ground.length ? ground.findLastIndex((kind) => kind !== 'dark') / COLS + 1 | 0 : ROWS;
+    const top = spot(0).z, bottom = spot(COLS * (rows - 1)).z;
+    const spec = { ...VIEWS.board, z: (top + bottom) / 2 + 0.15, ox, oy, tilt: safe.width > safe.height * 1.2 ? 44 : 32 };
     const edges = [];
-    for (const cell of [0, COLS - 1, COLS * 4, COLS * 4 - 1, COLS * (ROWS - 1), COLS * ROWS - 1]) {
+    for (const cell of [0, COLS - 1, COLS * 4, COLS * 4 - 1, COLS * (rows - 1), COLS * rows - 1]) {
       const { x, z } = spot(cell);
       for (const side of [-0.95, 0.95]) { edges.push(new Vector3(x + side, 0.16, z + 0.9)); edges.push(new Vector3(x + side * 0.6, 2.9, z)); }
     }
-    let near = 15, far = 160;
-    for (let i = 0; i < 22; i++) {
-      spec.distance = (near + far) / 2;
-      aim(spec);
-      const fits = edges.every((p) => {
-        const q = p.clone().project(camera);
-        const x = ((q.x + 1) / 2) * box.width, y = ((1 - q.y) / 2) * box.height;
-        return x >= safe.left && x <= safe.left + safe.width && y >= safe.top && y <= safe.top + safe.height;
-      });
-      if (fits) far = spec.distance; else near = spec.distance;
-    }
-    spec.distance = far;
+    const closest = (points, inside) => {
+      let near = 15, far = 160;
+      for (let i = 0; i < 22; i++) {
+        spec.distance = (near + far) / 2;
+        aim(spec);
+        const fits = points.every((p) => {
+          const q = p.clone().project(camera);
+          return inside(((q.x + 1) / 2) * box.width, ((1 - q.y) / 2) * box.height);
+        });
+        if (fits) far = spec.distance; else near = spec.distance;
+      }
+      return far;
+    };
+    const across = (x) => x >= safe.left && x <= safe.left + safe.width;
+    const whole = closest(edges, (x, y) => across(x) && y >= safe.top && y <= safe.top + safe.height);
+    // A tall board is let out only until its middle rows fill the width, or until two thirds of it shows.
+    const wide = rows > 9 ? closest([-1, 1].map((side) => new Vector3(side * 6.9, 0.16, spec.z)), across) : whole;
+    spec.distance = Math.min(whole, Math.max(wide, whole * 0.66));
+    spare = (1 - spec.distance / whole) * ((bottom - top) / 2 + 2);
+    chase = null;
     VIEWS.board = spec;
   }
 
@@ -378,19 +626,20 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
   /** Slides the picture by a number of screen pixels. Only does anything when zoomed in. */
   function drag(dx, dy) {
     const perPixel = (2 * Math.tan((now.fov * Math.PI) / 360) * now.distance * zoom) / box.height;
+    chase = null;
     pan.x = limit(pan.x - dx * perPixel, 7 * (1 - zoom) * 1.4);
-    pan.z = limit(pan.z - (dy * perPixel) / Math.cos((now.tilt * Math.PI) / 180), 8 * (1 - zoom) * 1.4);
+    pan.z = limit(pan.z - (dy * perPixel) / Math.cos((now.tilt * Math.PI) / 180), 8 * (1 - zoom) * 1.4 + spare);
   }
 
   /* ---------- Where things are on the screen ---------- */
 
-  const caster = new Raycaster(), ground = new Plane(new Vector3(0, 1, 0), -0.2);
+  const caster = new Raycaster(), floor = new Plane(new Vector3(0, 1, 0), -0.2);
   const toScreen = (p) => { const q = p.project(camera); return { x: ((q.x + 1) / 2) * box.width, y: ((1 - q.y) / 2) * box.height }; };
 
   /** The hex under a tap, and the unit whose body was tapped, which can be a different hex. */
   function pick(x, y, state) {
     caster.setFromCamera(new Vector2((x / box.width) * 2 - 1, 1 - (y / box.height) * 2), camera);
-    const hit = caster.ray.intersectPlane(ground, new Vector3());
+    const hit = caster.ray.intersectPlane(floor, new Vector3());
     let cell = null;
     if (hit) {
       let best = 1.05;
@@ -406,7 +655,12 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     return { cell, body };
   }
 
-  const above = (id) => { const a = actors.get(id); return toScreen(a.root.position.clone().add(a.lean.position).setY(a.root.position.y + a.height + 0.2)); };
+  const above = (id) => {
+    if (id === 'machine') return toScreen(plough.point(0, 3.6, 0));
+    const a = actors.get(id);
+    if (!a?.root.visible) return { x: -999, y: -999 }; // Not on the board yet.
+    return toScreen(a.root.position.clone().add(a.lean.position).setY(a.root.position.y + a.height + 0.2));
+  };
   /** The words that sit on the board, and where they are on the screen. */
   const labels = () => signs.labels().map(({ sign, x, y, z }) => ({ ...toScreen(new Vector3(x, y, z)), text: sign.pins !== undefined ? `${sign.pins} pins` : sign.text, warn: sign.kind === 'winch' }));
   const cellPoint = (cell) => { const { x, z } = spot(cell); return toScreen(new Vector3(x, floorAt(cell), z)); };
@@ -416,6 +670,7 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
   let quality = 1, frames = 0, size = '';
   /** Moves everything on by `dt` milliseconds. */
   function advance(time, dt) {
+    clock += dt;
     for (const t of [...tweens]) {
       t.age += dt;
       const at = Math.min(1, t.age / t.ms);
@@ -428,8 +683,10 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     lantern.swing.getWorldPosition(look.skull.position);
     look.skull.position.y -= 0.9;
     look.skull.position.z += 0.5;
+    if (plough?.root.visible) { plough.update(time, engine); look.furnace.position.copy(plough.point(0, 2.2, 3.6)); }
     effects.update(dt);
     signs.update(time);
+    if (chase !== null) { pan.z += (chase - pan.z) * (1 - Math.exp(-dt / 160)); if (Math.abs(chase - pan.z) < 0.02) chase = null; }
     look.update(time, surge);
     for (const { ringPaint } of [looks.target, looks.power]) ringPaint.opacity = 0.75 + 0.25 * Math.sin(time * 5);
 
@@ -453,7 +710,7 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
     show, pose, play, labels,
     /** Whoever is talking gives a small hop. */
     speak: (id) => actors.get(id)?.bounce(0.14), mark, ready, pick, above, cellPoint, resize, setView, advance, draw, wait, pinch, drag, turnToFoes,
-    get moving() { return tweens.size > 0 || effects.busy; },
+    get moving() { return tweens.size > 0 || effects.busy || chase !== null; },
     get quality() { return quality; },
     set quality(value) { quality = value; },
     face: (id, cell) => { const { x, z } = spot(cell); actors.get(id).faceTo(x, z); },

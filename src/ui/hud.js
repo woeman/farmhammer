@@ -1,5 +1,7 @@
 // The flat parts of the screen: tags over heads, the Light, the order card and its buttons.
+import { LEVERS, STRAIN_CHOKE, STRAIN_SAFE, driver } from '../battle/machine.js';
 import { LIGHT_MAX, active, guardOf, hooks, sheet, sideOf, strideOf } from '../battle/rules.js';
+import { sound } from './sound.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -30,7 +32,7 @@ export function createHud() {
   }
 
   return {
-    screen(name) { document.body.dataset.screen = name; },
+    screen(name) { document.body.dataset.screen = name; sound.screen(name); },
 
     /** Sets the number and bar on one unit's tag. `after` shows what a hit would leave. */
     tag(unit, { hp = unit.hp, after = hp, note = '', out = unit.out } = {}) {
@@ -104,6 +106,33 @@ export function createHud() {
       });
     },
 
+    /** Boxer's Grit, the Strain and the fire, while the Thunderplough is up. `after` is the state a lever would leave. */
+    engine(state, after = null) {
+      document.body.toggleAttribute('data-machine', Boolean(state.machine));
+      if (!state.machine) return;
+      const { strain, fire, choked } = state.machine, boxer = driver(state), most = sheet(boxer).hp;
+      const next = after?.machine.strain ?? strain, high = Math.max(strain, next);
+      const pip = (i) => el('i', { className: [i < Math.min(strain, next) ? 'on' : i < high ? 'change' : '', i >= STRAIN_SAFE ? 'hot' : ''].join(' ') });
+      const grit = el('i');
+      grit.style.width = `${(100 * boxer.hp) / most}%`;
+      $('#engine').className = next > STRAIN_CHOKE ? 'over' : next > STRAIN_SAFE ? 'hot' : '';
+      $('#engine').replaceChildren(
+        el('div', { className: 'grit' }, el('span', {}, 'Boxer ', el('b', {}, String(boxer.hp))), el('div', { className: 'bar' }, grit)),
+        el('div', { className: 'strain' }, el('span', {}, 'Strain ', el('b', {}, choked ? 'choked' : String(next))), el('div', { className: 'pips' }, ...Array.from({ length: Math.max(STRAIN_CHOKE, high) }, (_, i) => pip(i)))),
+        el('div', { className: 'fire' }, el('span', {}, 'Fire ', el('b', {}, `${fire} ${fire === 1 ? 'round' : 'rounds'}`)), el('div', { className: 'pips' }, ...Array.from({ length: state.bell.fire }, (_, i) => el('i', { className: i < fire ? 'on' : '' })))),
+      );
+    },
+
+    /** The row of levers: { lever: { off, pulled, onClick } }, or nothing to take it away. */
+    levers(list = null) {
+      $('#levers').replaceChildren(...Object.entries(list ?? {}).map(([id, { off, pulled, onClick }]) => {
+        const { name, strain } = LEVERS[id];
+        const button = el('button', { className: pulled ? 'pulled' : '', 'aria-disabled': String(Boolean(off)) }, name, el('small', {}, pulled ? 'Pulled' : `Strain ${strain > 0 ? '+' : '−'}${Math.abs(strain)}`));
+        button.addEventListener('click', onClick);
+        return button;
+      }));
+    },
+
     /* The order card */
     hint(text) { $('#card').replaceChildren(el('p', { className: 'hint' }, text)); },
     unit(unit, extra = '', state = null) {
@@ -130,11 +159,11 @@ export function createHud() {
 
     end(state, words = {}) {
       const heroes = active(state, 'fold').length, won = state.over === 'won';
-      const [title, text] = won ? words.won ?? ['It is ours', ''] : words.lost?.[state.why ?? ''] ?? ['Back to the barn', 'The squad is bruised, not beaten. Try again.'];
+      const [title, text] = won ? words.won ?? ['It is ours', ''] : words.lost?.[state.why] ?? words.lost?.[''] ?? ['Back to the barn', 'The squad is bruised, not beaten. Try again.'];
       $('#end-title').textContent = title;
       $('#end-text').textContent = text;
       const left = state.units.filter((u) => sideOf(u) === 'humans' && !sheet(u).hollow && u.out).length;
-      const facts = [['rounds', state.round], state.units.some((u) => sheet(u).hollow) ? null : ['humans driven off', left], ['heroes standing', heroes]].filter(Boolean);
+      const facts = [['rounds', state.round], state.units.some((u) => sheet(u).hollow) ? null : ['humans driven off', left], state.machine ? ['Grit left in Boxer', driver(state).hp] : ['heroes standing', heroes]].filter(Boolean);
       $('#end-facts').replaceChildren(...facts.map(([label, value]) => el('div', {}, el('dt', {}, label), el('dd', {}, String(value)))));
     },
   };

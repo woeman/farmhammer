@@ -43,7 +43,8 @@ export const CAMPAIGN = {
     {
       id: 'the-bell', name: 'The Bell', when: 'Eighth night', pin: [33.9, 35.7],
       about: 'Thrale has hired every man for ten miles. Hold the long pasture until something changes.',
-      squad: 'Boxer and 3 you choose', goal: 'Break Thrale\'s army', extra: 'Never let the machine strain too far',
+      goal: 'Break Thrale\'s army', extra: 'No round ends with Strain above 5',
+      squad: 'Boxer, Tallow, Nettle and Quill', built: true, extraMet: ({ eased }) => eased,
     },
     {
       id: 'the-deed', name: 'The Deed', when: 'Ninth morning', pin: [56.7, 21.4],

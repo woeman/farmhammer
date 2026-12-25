@@ -1,0 +1,149 @@
+// The Thunderplough in 3D: how it walks, ploughs, tolls and chokes, and the chains on its legs.
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, TorusGeometry, Vector3, mergeGeometries } from '../../vendor/three.js';
+import { spot } from '../battle/hex.js';
+import { heading } from '../battle/machine.js';
+import { place } from './yard.js';
+
+const HEIGHT = 4.5;
+const TURN = Math.PI * 2;
+const LINKS = 9;
+const ease = (t) => t * t * (3 - 2 * t);
+/** Where chains hook on, in the machine's own space. */
+const LEGS = [[1.35, 0.7, 0.95], [-1.35, 0.7, 0.95], [1.35, 0.7, -1.6], [-1.35, 0.7, -1.6]];
+
+export class Plough {
+  constructor(kit, tween, effects) {
+    this.tween = tween;
+    this.effects = effects;
+    this.root = new Group();
+    this.sway = new Group();
+    this.root.add(this.sway);
+    const holder = place(kit.model('engine'), HEIGHT, 0, 0, 0);
+    holder.position.y = 0;
+    this.sway.add(holder);
+    this.stride = { value: 0 }; // How far through a pace the legs are, in radians.
+    this.step = { value: 0 };   // How big the paces are, from 0 to 1.
+    holder.traverse((node) => { if (node.isMesh) { this.body = node; this.walkLegs(node); } });
+    this.glow = this.body.material.emissiveIntensity;
+    this.heat = 0;
+    this.turn = this.wanted = Math.PI;
+    this.root.visible = false;
+    this.chains = new Map();
+    this.steel = new MeshStandardMaterial({ color: '#c3cbd8', roughness: 0.35, metalness: 0.7, emissive: '#5f6f9a', emissiveIntensity: 0.5 });
+  }
+
+  /** The model is one piece, so the legs swing in the vertex shader: opposite corners step together. */
+  walkLegs(mesh) {
+    const bend = `
+      float low = smoothstep(0.05, -0.75, transformed.y) * step(0.24, abs(transformed.x)) * step(transformed.z, 0.6);
+      float beat = stride + (transformed.x * (transformed.z + 0.12) > 0.0 ? 0.0 : 3.14159);
+      transformed.z += sin(beat) * 0.2 * low * pace;
+      transformed.y += max(0.0, cos(beat)) * 0.17 * low * pace;`;
+    const add = (shader) => {
+      shader.uniforms.stride = this.stride;
+      shader.uniforms.pace = this.step;
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform float stride, pace;').replace('#include <begin_vertex>', `#include <begin_vertex>\n${bend}`);
+    };
+    mesh.material.onBeforeCompile = add;
+    mesh.material.customProgramCacheKey = () => 'plough';
+  }
+
+  /** Puts it where the rules say, with no movement. */
+  snap(state) {
+    this.root.visible = Boolean(state.machine);
+    for (const id of [...this.chains.keys()]) this.unhook(id);
+    this.step.value = 0;
+    this.sway.position.set(0, 0, 0);
+    this.sway.rotation.set(0, 0, 0);
+    if (!state.machine) return;
+    const { x, z } = spot(state.machine.cell);
+    this.root.position.set(x, 0.16, z);
+    this.face(state.machine.direction);
+    this.turn = this.wanted;
+  }
+
+  face(direction) {
+    if (direction === null || direction === undefined) { this.wanted = Math.PI; return; }
+    const { x, z } = heading(direction);
+    this.wanted = Math.atan2(x, z);
+  }
+
+  faceNow(direction) {
+    this.face(direction);
+    const from = this.turn, off = ((this.wanted - from + Math.PI * 3) % TURN) - Math.PI;
+    if (Math.abs(off) < 0.02) return Promise.resolve();
+    this.step.value = 0.6;
+    return this.tween(180 + 260 * Math.abs(off), (t) => { this.turn = from + off * ease(t); this.stride.value = t * 6; }).then(() => { this.step.value = 0; this.turn = this.wanted; });
+  }
+
+  update(time, { choked, strain }) {
+    this.sway.rotation.y = this.turn;
+    this.sway.position.y = choked ? -0.12 : Math.sin(time * 1.6) * 0.025;
+    const want = choked ? 0.12 : 0.8 + strain * 0.16;
+    this.heat += (want - this.heat) * 0.08;
+    this.body.material.emissiveIntensity = this.glow * this.heat * (1 + 0.15 * Math.sin(time * (5 + strain)) * Math.sin(time * 2.3));
+    for (const chain of this.chains.values()) this.hang(chain);
+  }
+
+  /** Walks from hex to hex. `onStep` hears about each one as the machine reaches it. */
+  async walk(cells, { pace = 520, onStep = () => {} } = {}) {
+    this.step.value = 1;
+    for (const [i, cell] of cells.entries()) {
+      const from = this.root.position.clone(), { x, z } = spot(cell), beat = this.stride.value;
+      await this.tween(pace, (t) => {
+        this.root.position.x = from.x + (x - from.x) * t;
+        this.root.position.z = from.z + (z - from.z) * t;
+        this.stride.value = beat + t * Math.PI;
+        this.sway.rotation.z = Math.sin(this.stride.value) * 0.035;
+        this.sway.position.y = Math.abs(Math.sin(this.stride.value)) * 0.09;
+      });
+      onStep(cell, i);
+    }
+    this.step.value = 0;
+    this.sway.rotation.z = 0;
+  }
+
+  /** Rocks on its feet, for a lever or a hit. */
+  jolt(size = 1, ms = 420) {
+    return this.tween(ms, (t) => { this.sway.rotation.x = Math.sin(t * 20) * 0.045 * size * (1 - t); this.sway.rotation.z = Math.sin(t * 27) * 0.035 * size * (1 - t); });
+  }
+
+  /** A point on the machine, in the scene's space. */
+  point(x, y, z) { return this.sway.localToWorld(new Vector3(x, y, z)); }
+
+  /* ---------- Chains ---------- */
+
+  hook(id, man) {
+    if (this.chains.has(id)) return;
+    const links = [];
+    for (let i = 0; i < LINKS; i++) {
+      const link = new TorusGeometry(0.13, 0.042, 5, 8).scale(1.5, 1, 1).rotateY(Math.PI / 2);
+      links.push(link.rotateZ(i % 2 ? Math.PI / 2 : 0).translate(0, 0, (i + 0.5) / LINKS));
+    }
+    // Squash each link along the chain, so a chain one unit long can be stretched to fit.
+    const mesh = new Mesh(mergeGeometries(links.map((g, i) => { const p = g.attributes.position, mid = (i + 0.5) / LINKS; for (let k = 0; k < p.count; k++) p.setZ(k, mid + (p.getZ(k) - mid) * 0.34); return g; })), this.steel);
+    const shackle = new Mesh(new BoxGeometry(0.34, 0.3, 0.34), this.steel);
+    mesh.frustumCulled = shackle.frustumCulled = false;
+    this.root.parent.add(mesh, shackle);
+    const at = man.root.position;
+    const leg = LEGS.map((l) => this.point(...l)).map((p, i) => [Math.hypot(p.x - at.x, p.z - at.z), i]).sort((a, b) => a[0] - b[0])[0][1];
+    this.chains.set(id, { mesh, shackle, man, leg });
+  }
+
+  hang({ mesh, shackle, man, leg }) {
+    const from = this.point(...LEGS[leg]), to = man.root.position.clone().setY(man.root.position.y + 1.05);
+    shackle.position.copy(from);
+    mesh.position.copy(from);
+    mesh.lookAt(to);
+    mesh.scale.z = Math.max(0.2, from.distanceTo(to));
+  }
+
+  /** Takes a chain off and says where it was. */
+  unhook(id) {
+    const chain = this.chains.get(id);
+    if (!chain) return null;
+    this.chains.delete(id);
+    for (const mesh of [chain.mesh, chain.shackle]) { mesh.removeFromParent(); mesh.geometry.dispose(); }
+    return chain.shackle.position.clone();
+  }
+}
