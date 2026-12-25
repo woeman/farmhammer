@@ -1,5 +1,6 @@
-// Puts Boxer in a waiting stance with a hand on his hammer, and keeps him breathing.
-import { BoxGeometry, Color, CylinderGeometry, Float32BufferAttribute, Quaternion, Vector3, Group } from '../../vendor/three.js';
+// Puts Boxer in his harness and a waiting stance with a hand on his hammer, and keeps him breathing.
+import { Quaternion, Vector3 } from '../../vendor/three.js';
+import { boxerHammer, boxerHarness } from './regalia.js';
 
 const v = (x, y, z) => new Vector3(x, y, z).normalize();
 
@@ -35,10 +36,12 @@ export function poseBoxer(holder, kit) {
   holder.updateMatrixWorld(true);
   const grip = bone('graftFingers').getWorldPosition(new Vector3());
   holder.worldToLocal(grip);
-  const hammer = makeHammer(kit);
+  const hammer = boxerHammer(kit);
   hammer.position.set(grip.x - 0.06, 0, grip.z + 0.1);
   hammer.rotation.set(0.02, 0.35, -0.05);
   holder.add(hammer);
+
+  const gear = Object.entries(boxerHarness(kit)).map(([on, mesh]) => { bone(on).add(mesh); return mesh; });
 
   const chest = bone('chest'), head = bone('head');
   const graftRest = bone('graftArm').quaternion.clone(), armRest = bone('arm').quaternion.clone();
@@ -86,33 +89,5 @@ export function poseBoxer(holder, kit) {
     bone('arm').quaternion.copy(sway.setFromAxisAngle(X, Math.sin(time * 1.5 - 0.6) * 0.03)).multiply(armRest);
     if (grasp) holdOn();
   };
-  return { update, hammer, swing, parts: { body: chest, head } };
-}
-
-function makeHammer(kit) {
-  const hammer = new Group();
-  const part = (surface, geometry, color, y, turn = 0) => {
-    const g = geometry.toNonIndexed();
-    if (turn) g.rotateZ(turn);
-    g.translate(0, y, 0);
-    hammer.add(kit.surface(surface, tint(g, color)));
-  };
-  part('wood', new CylinderGeometry(0.055, 0.07, 3.3, 8), '#8a6236', 1.65);
-  part('iron', new CylinderGeometry(0.1, 0.1, 0.16, 8), '#4a4d54', 0.08);
-  part('iron', new CylinderGeometry(0.25, 0.25, 0.6, 8), '#4a4d54', 3.1, Math.PI / 2);
-  part('iron', new CylinderGeometry(0.3, 0.27, 0.2, 8), '#5b5f67', 3.1, Math.PI / 2);
-  for (const side of [-1, 1]) {
-    hammer.add(offset(kit.surface('iron', tint(new CylinderGeometry(0.3, 0.3, 0.17, 8).toNonIndexed().rotateZ(Math.PI / 2), '#5b5f67')), side * 0.37, 3.1));
-    hammer.add(offset(kit.surface('glow', tint(new CylinderGeometry(0.262, 0.262, 0.045, 8).toNonIndexed().rotateZ(Math.PI / 2), '#ffb04a')), side * 0.185, 3.1));
-  }
-  part('brass', new BoxGeometry(0.16, 0.18, 0.16), '#b98a3e', 3.4);
-  return hammer;
-}
-
-const offset = (mesh, x, y) => { mesh.position.set(x, y, 0); return mesh; };
-
-function tint(geometry, hex) {
-  const color = new Color(hex), colors = new Float32Array(geometry.attributes.position.count * 3);
-  for (let i = 0; i < colors.length; i += 3) color.toArray(colors, i);
-  return geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  return { update, hammer, swing, gear, parts: { body: chest, head } };
 }
