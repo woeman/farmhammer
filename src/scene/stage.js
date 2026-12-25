@@ -38,13 +38,13 @@ const MARKS = {
   wave: { color: '#9fb4ff', ring: [0.5, 0.62], fill: 0.1 },
 };
 
-export function createStage({ canvas, getModel, getFigure, getPiece, textures, calm, hear = () => {} }) {
+export function createStage({ canvas, getModel, getFigure, getPiece, has, textures, calm, hear = () => {} }) {
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.setClearColor('#0b0a14');
-  const look = createIron({ renderer, getModel, getFigure, getPiece, textures });
+  const look = createIron({ renderer, getModel, getFigure, getPiece, has, textures });
   const { scene, kit } = look;
   const camera = new PerspectiveCamera(20, 1, 1, 170);
 
@@ -55,6 +55,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   const tween = (ms, step) => new Promise((done) => tweens.add({ age: 0, ms, step, done }));
   const wait = (ms) => tween(ms, () => {});
   const effects = createEffects(scene, textures.puff, tween), signs = createSigns(scene, kit), props = createProps(scene, kit);
+  // Whatever makes sparks also makes the birds and the animals jump.
+  for (const loud of ['sparks', 'flash']) { const make = effects[loud]; effects[loud] = (x, y, z, ...rest) => { place?.life?.startle(x, z); return make(x, y, z, ...rest); }; }
   const cam = createCamerawork({ calm }), blows = createBlows({ effects, cam, hear });
   const puff = (x, z, count) => effects.smoke(x, 0.28, z, count, 0.7, { size: 0.9 });
   const syncSigns = (state) => signs.sync(hooks(state).signs?.(state) ?? [], (id) => actors.get(id).lean);
@@ -1128,6 +1130,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     if (chase !== null) { pan.z += (chase - pan.z) * (1 - Math.exp(-dt / 160)); if (Math.abs(chase - pan.z) < 0.02) chase = null; }
     look.update(time, surge);
     place?.tick?.(dt, time);
+    place?.life?.update(dt, [...actors.values()].filter((actor) => actor.root.visible).map((actor) => actor.root.position), view === 'board');
     for (const { ringPaint } of [looks.target, looks.power]) ringPaint.opacity = 0.75 + 0.25 * Math.sin(time * 5);
 
     if (view === 'walk') now.z = goal.z += (strollAt() - goal.z) * (1 - Math.exp(-dt / 700));

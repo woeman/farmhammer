@@ -4,7 +4,7 @@ import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { THE_CAP } from '../../missions/the-cap.js';
 import { Pile, backdrop } from '../yard.js';
-import { banner, front, rib, stack } from './gothic.js';
+import { banner, front, rib, stack, strew } from './gothic.js';
 import { FLOOR, lamp, pickFrom, risers, stones, tufts } from './pieces.js';
 import { setUp } from './setting.js';
 
@@ -39,6 +39,7 @@ export function buildCap(kit) {
   front(pile, 0.4, -11.4, { wide: 7, high: 9.4, door: true });
   for (const s of [-1, 1]) { stack(pile, s * 8.8, -7.6, 8.6); rib(pile, s * 9, 0.4, s, { high: 7.6 }); rib(pile, s * 9, 5, s, { high: 7 }); banner(pile, between, s * 5, -9.2, 5.8, { long: 3.2 }); }
   const chalk = (cell) => Math.hypot(spot(cell).x - mill.x, spot(cell).z - mill.z) < 3.6;
+  strew(pile, [['church', -9.4, -5.4, 0.5, 1.15], ['mine', 8.4, -4.2, -0.5, 1.1], ['graves', -4.4, 2.5, 0.3], ['pot', 4.2, 2.1], ['crates', 5.4, 3.1, 0.6], ['lantern', 1.6, 3, 0.6, 0.85]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: { is: 'grass', colors: ['#1c2438', '#333a40'] }, tile: { is: 'grass', colors: ['#2e3a4c', '#4b5350'] }, other: { is: 'chalk', colors: ['#6d6a74', '#9c968e'] }, cover: (cell) => (chalk(cell) ? 'other' : 'tile'), fall: { from: 11, most: 6 }, joint: 0.95, frames: 0.6, seal: 0.9, wet: 0.35, outside: 0.8,
       windows: [[0.4, -10.8, 1.7, 8]], windowColors: ['#ff9d45', '#ff9d45'], places: { dark: [[mill.x, mill.z, 1.3, 1.2, 0.6], [-8.6, 0, 1.4, 9, 0.5], [8.6, 0, 1.4, 9, 0.5]], other: [[0.4, -10, 2.4, 2.4, 1]] } },
@@ -48,6 +49,7 @@ export function buildCap(kit) {
   return {
     root,
     lights: { shed: new Vector3(mill.x, 2.2, mill.z + 1), lamps: [new Vector3(-6.9, 3.4, -7.4), new Vector3(6.9, 3.4, 7.4)] },
+    wild: { herd: ['sheep', 'sheep', 'goose', 'hen', 'hen', 'dog'], birds: { kind: 'rooks', count: 14 } },
     wayOut: [[0.9, -8.6], [2, -13], [5, -22], [9, -36]],
     air: { sky: ['#050918', '#16264e', '#6a4030'], clouds: 1, rift: 1, moon: ['#8fb4ff', 3.8], rim: ['#ff9a48', 2.4], fill: ['#4a62ac', '#302418', 1], fog: '#101a34', finish: { haze: 1.4, light: 1.4, contrast: 1.2, color: 1.06, shade: '#02040e', glow: 0.8 } },
     // One bare arm turns, and for a moment the whole hill is gold.

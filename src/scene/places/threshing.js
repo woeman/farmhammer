@@ -3,7 +3,7 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, TorusGeometry, Vect
 import { spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { DIGS, PIT, THRESHING_FLOOR, WHEEL, shown } from '../../missions/threshing-floor.js';
-import { rib } from './gothic.js';
+import { rib, strew } from './gothic.js';
 import { FLOOR, bale, pickFrom, stones, tomb, tufts, wall } from './pieces.js';
 import { setUp } from './setting.js';
 import { Pile, backdrop, place } from '../yard.js';
@@ -23,6 +23,7 @@ export function buildThreshingFloor(kit) {
   shaft(pile, pit, between);
   walls(pile, between);
   const x = spot(3).x;
+  strew(pile, [['stook', -4.7, 2.2, 0.4], ['stook', 4.9, 2.4, -0.5, 1.1], ['crates', -2.8, 3.1, 0.7], ['lantern', 3.2, 3.1, 0.6, 0.8]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: { is: 'earth', colors: ['#241b15', '#3a2d22'] }, tile: { is: 'planks', colors: ['#4a3222', '#74523a'] }, other: { is: 'straw', colors: ['#6a4c22', '#96753a'] }, cover: (cell, kind, col, row) => ((cell * 5) % 7 === 2 && kind === 'open' && row ? 'other' : 'tile'), hole: [pit.x, pit.z], joint: 0.85, frames: 0.6, seal: 0.7, wet: 0.1,
       windows: [[x, -7.9, 1.7, 12], [x - 3.4, -7.9, 0.45, 6], [x + 3.4, -7.9, 0.45, 6]], windowColors: ['#ffa552', '#ffa552'], places: { other: [[-6.8, 5, 2, 4, 1], [6.8, 5, 2, 4, 1]], dark: [[-8, 0, 1.6, 9, 0.6], [8, 0, 1.6, 9, 0.6]] } },
@@ -36,6 +37,7 @@ export function buildThreshingFloor(kit) {
     root,
     lights: { shed: new Vector3(pit.x, 0.7, pit.z + 0.2), lamps: [new Vector3(-6.3, 3.2, -3.8), new Vector3(6.6, 3.2, 3.6)] },
     exits: [{ cell: 3, points: [[pit.x, -8.6], [pit.x, -13], [-3, -24], [-9, -40]] }, { cell: 59, points: [[pit.x, 8.6], [pit.x, 13], [pit.x, 22]] }],
+    wild: { herd: ['hen', 'hen', 'hen', 'rooster', 'goose', 'pig'], birds: { kind: 'bats', count: 10, over: [0, 6, -3, 5] } },
     wayOut: [[pit.x, -8.6], [pit.x, -13], [-3, -24], [-9, -40]],
     air: { sky: ['#1c1828', '#8a4a30', '#ffb060'], clouds: 1, stars: 0, moon: ['#ffb878', 2.6], rim: ['#ff9a48', 4.2], fill: ['#6e6a88', '#5a3a22', 1.05], fog: '#4a2c1e', finish: { haze: 1.2, light: 1.35, contrast: 1.2, color: 1.04, shade: '#0c0506', glow: 0.75 } },
     turnWheel(t) { wheel.rotation.z = -t * 1.05; },

@@ -3,7 +3,7 @@ import { BoxGeometry, CylinderGeometry, Group, IcosahedronGeometry, Vector3 } fr
 import { spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { MARKET_WAGON } from '../../missions/market-wagon.js';
-import { banner, front, main, sentinel } from './gothic.js';
+import { banner, front, main, sentinel, strew } from './gothic.js';
 import { FLOOR, bale, hedge, pickFrom, risers, stones, tufts } from './pieces.js';
 import { setUp } from './setting.js';
 import { Pile, backdrop } from '../yard.js';
@@ -39,6 +39,7 @@ export function buildLane(kit) {
   pile.add('wood', new BoxGeometry(1.7, 0.5, 0.1), '#d8c9a4', { at: [6.2, 2.35, 7], turn: [0, 0.1, 0.05] });
   pile.add('iron', new BoxGeometry(1.2, 0.09, 0.03), '#2a0a08', { at: [6.2, 2.42, 7.07], turn: [0, 0.1, 0.05] });
   pile.add('iron', new BoxGeometry(0.7, 0.09, 0.03), '#2a0a08', { at: [6.2, 2.24, 7.07], turn: [0, 0.1, 0.05] });
+  strew(pile, [['well', 4.2, 2.3, 0.3], ['stook', -4.4, 1.9, 0.4], ['stook', -5.3, 2.9, 1.2, 1.15], ['crates', 2, 3, 0.5], ['mossarch', -8.6, -4.2, 0.5, 1.2], ['tower', 10.5, -8, -0.5, 1.1], ['graves', -7.4, -1.4, 0.5]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: { is: 'grass', colors: ['#2c2c22', '#4c4a30'] }, tile: { is: 'earth', colors: ['#3c3832', '#666048'] }, other: { is: 'slabs', colors: ['#48474a', '#727070'] }, cover: (cell, kind) => (onRoad(cell) && kind !== 'rough' ? 'other' : 'tile'), joint: 0.9, frames: 0.35, wet: 0.35, water: 0.1, dapple: 0.45,
       windows: [[0, -10.4, 1.8, 13]], windowColors: ['#ffb060', '#ffb060'], places: { other: [[0, -12, 2.2, 6, 1], [0, 11, 2, 5, 1]], water: [[1, 9, 1.6, 1.2, 0.8]], dark: [[-8.4, 0, 1.7, 10, 0.55], [8.4, 0, 1.7, 10, 0.55]] } },
@@ -48,6 +49,7 @@ export function buildLane(kit) {
   return {
     root,
     lights: { sun: [-7, 11, -15], shed: new Vector3(0, 5, -9), lamps: [new Vector3(-7, 4, -6), new Vector3(7, 4, -6)] },
+    wild: { herd: ['goose', 'goose', 'hen', 'hen', 'dog', 'pig'], birds: { kind: 'rooks', count: 12 } },
     wayOut: [[0, -8.4], [0, -13], [1, -24], [4, -40]],
     air: { sky: ['#1c1a34', '#8a3a30', '#ffa050'], clouds: 1, rift: 0.3, stars: 0, moon: ['#ffa864', 4], rim: ['#93a8dc', 1.9], fill: ['#5a6ca0', '#3a2a24', 1.1], fog: '#43242a', finish: { haze: 1.2, light: 1.3, contrast: 1.2, color: 1.03, shade: '#10060a', glow: 0.8 } },
   };

@@ -26,12 +26,14 @@ import { buildRoad } from '../scene/places/road.js';
 import { buildNight } from '../scene/places/night.js';
 import { buildPasture } from '../scene/pasture.js';
 import { buildYard } from '../scene/places/toolyard.js';
+import { bringToLife } from '../scene/life.js';
 
 /**
  * What each mission is played on, by its id, and places that only scenes use (a state's `place`). A builder returns { root, lights: { shed, lamps }, wayOut },
  * and can add `air` to change any part of AIR below, and `warmer` with `warmth(state)`, from 0 to 1, to let the light change during a battle.
  * `dress(state)` hears whenever something has happened, and `tick(dt, time)` keeps things moving, such as rain.
  * `lights.colors` is [shed, lamp, lamp], for lamps that aren't amber. `lights.sun` is where the moon or sun stands, [x, y, z]: low for long shadows.
+ * `wild` says who lives there and has nothing to do with the fight: see `bringToLife` in life.js.
  * `exits` lists several ways out: [{ cell, points }]. It is called once, when the board already has the mission's size. If the ground can change in battle,
  * it also returns lay(terrain, added), rise(t) and reset(): see pasture.js.
  */
@@ -64,6 +66,8 @@ const SURFACES = {
   rock: { close: 'rock', roughness: 0.5 }, // Wet stone, for looking at closely.
 };
 
+/** Files whose pieces all share one picture, and so one material. */
+const SHARED = new Set(['relics', 'herd']);
 /** Materials the game makes itself. Anything else on a figure came with its model. */
 const STUFF = new Set(['soft', 'wood', 'iron', 'brass', 'glow']);
 /** How much each figure is lifted out of the night. The dark ones need more. */
@@ -77,7 +81,7 @@ function closeUp(map, shape, { roughness, bright = 1 }) {
   return material;
 }
 
-export function buildLitScene({ getModel, getFigure, getPiece, textures, settings }) {
+export function buildLitScene({ getModel, getFigure, getPiece, has, textures, settings }) {
   const s = { glow: 5, ...settings };
   const skyColors = { top: { value: new Color() }, middle: { value: new Color() }, low: { value: new Color() } };
   const stars = { value: 1 }, warmthNow = { value: 0 }, moonNow = { value: new Color() }, clouds = { value: 0 }, rift = { value: 0 }, clock = { value: 0 }, finish = { ...AIR.finish, shade: new Color() }, mixer = new Color();
@@ -90,11 +94,14 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
     /** Someone from the cast. `shade` tints their clothes, so that a row of Hired Hands is not one man six times. */
     figure: (name, shade = '#ffffff') => getFigure(name, (base) => (STUFF.has(base.name) ? kit.stuff(base.name) : cache[`${name} ${base.name} ${shade}`] ??= brighter(base, shade, BRIGHT[name] ?? 2.1))),
     /** A piece of scenery or an animal from a file that holds several. */
-    piece: (file, name) => getPiece(file, name, (base) => cache[`${file} ${name}`] ??= (() => {
-      const material = brighter(base, '#ffffff', file === 'props' ? 1.05 : file === 'chapel' ? 0.62 : 1.5);
+    piece: (file, name) => getPiece(file, name, (base) => cache[SHARED.has(file) ? file : `${file} ${name}`] ??= (() => {
+      const material = brighter(base, '#ffffff', file === 'props' ? 1.05 : file === 'chapel' ? 0.62 : file === 'relics' ? 1 : 1.5);
       if (file === 'chapel') Object.assign(material, { roughness: 1, metalness: 0, metalnessMap: null, roughnessMap: null }); // Old stone. Any shine shows how few faces it has.
+      if (file === 'relics') material.vertexColors = true; // See `relic` in yard.js.
       return material;
     })()),
+    /** Whether a file of pieces has been fetched. */
+    has,
     model: (name) => getModel(name, (base) => {
       const material = base.clone();
       material.emissiveIntensity = s.glow;
@@ -221,13 +228,15 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
         flame.set(place.lights.colors?.[0] ?? '#ff9a3c');
         shed.color.copy(flame);
       }
+      if (here.wild && !here.life && (kit.has('herd') || !here.wild.herd?.length)) { here.life = bringToLife(kit, here.wild); here.root.add(here.life.root); }
+      here.life?.settle();
       this.setMood(state);
       warmth = wanted;
       breathe();
       return place;
     },
     /** Lets the light drift to where a state wants it. */
-    setMood(state) { wanted = here.warmth?.(state) ?? 0; here.dress?.(state); },
+    setMood(state) { wanted = here.warmth?.(state) ?? 0; here.dress?.(state); here.life?.know(state); },
     /** `surge` brightens the skull while its power is used. */
     update(time, surge = 0) {
       clock.value = time;

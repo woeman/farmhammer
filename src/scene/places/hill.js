@@ -4,7 +4,7 @@ import { spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { STAKES } from '../../missions/stakes-in-the-hill.js';
 import { Pile, backdrop } from '../yard.js';
-import { front, rib, sentinel } from './gothic.js';
+import { front, rib, sentinel, strew } from './gothic.js';
 import { FLOOR, pickFrom, risers, stones, tufts } from './pieces.js';
 import { setUp } from './setting.js';
 
@@ -50,6 +50,7 @@ export function buildHill(kit) {
     pile.add('stone', new ConeGeometry(w * 0.75, h * 0.8, 4), '#262733', { at: [x, h * 1.4 - 1.4, z], turn: [0, Math.PI / 4, 0] });
     pile.add('glow', new BoxGeometry(0.4, 0.6, 0.1), '#ffb04a', { at: [x + 0.4, h * 0.4 - 1.4, z + d / 2 + 0.05] });
   }
+  strew(pile, [['mossarch', -5.8, -3.4, 0.45, 1.25], ['mossarch', 6.4, -3.2, -0.5, 1.1], ['graves', -4.8, -1.3, 0.3, 0.9], ['pot', 4.2, 2], ['rootree', -4.7, 2.8, 0.7, 0.6], ['graves', 1.2, 3.2, 0.2, 0.9], ['church', 12, -9, -0.6, 1.2]]);
   setUp(kit, root, pile, between, {
     floor: { terrain, land: { is: 'grass', colors: ['#20262c', '#3a3f38'] }, tile: { is: 'grass', colors: ['#2f3a34', '#565a40'] }, other: { is: 'chalk', colors: ['#57555a', '#807b74'] }, cover: (cell, kind) => (kind === 'rough' ? 'other' : 'tile'), fall: { from: 10, most: 7 }, joint: 0.95, frames: 0.35, wet: 0.35, outside: 0.8,
       places: { other: [[0.4, -10, 3, 2.4, 1], [-7, 4, 1.4, 2, 0.8], [7.4, -4, 1.2, 2, 0.8]] } },
@@ -59,6 +60,7 @@ export function buildHill(kit) {
   return {
     root,
     lights: { shed: new Vector3(0, 5, -9), lamps: [new Vector3(-6.5, 3, 2), new Vector3(6.5, 3, -4)] },
+    wild: { herd: ['sheep', 'sheep', 'sheep', 'sheep', 'dog', 'goose'], birds: { kind: 'rooks', count: 16 } },
     wayOut: [[0.6, -8.8], [2, -13], [5, -22], [9, -36]],
     air: { sky: ['#0a0a24', '#352a5c', '#a04a5c'], clouds: 1, rift: 0.6, moon: ['#b4b0ec', 3.3], rim: ['#ff7a70', 2.2], fill: ['#565880', '#30282a', 1], fog: '#1c1a30', finish: { haze: 1.5, light: 1.35, contrast: 1.2, color: 1.05, shade: '#060312', glow: 0.7 } },
     // It gets light, whether the stakes are out or not.

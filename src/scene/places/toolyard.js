@@ -60,6 +60,7 @@ export function buildYard(kit) {
 
   return {
     root,
+    wild: { herd: ['hen', 'hen', 'rooster', 'pig', 'dog', 'goose'], birds: { kind: 'rooks', count: 12 } },
     wayOut: WAY_OUT,
     lights: { shed: new Vector3(-2.6, 4.6, -8), lamps: [fires[0], fires[1]] },
     air: {

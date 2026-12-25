@@ -4,7 +4,7 @@ import { BoxGeometry, CylinderGeometry, Group, IcosahedronGeometry, Vector3 } fr
 import { COLS, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { CART_TURN, Pile, backdrop } from '../yard.js';
-import { banner, front, main, rib, sentinel, spire, stack } from './gothic.js';
+import { banner, front, main, rib, sentinel, spire, stack, strew } from './gothic.js';
 import { FLOOR, bale, hedge, lamp, pickFrom, risers, stones, tufts, wall } from './pieces.js';
 import { setUp } from './setting.js';
 
@@ -121,6 +121,15 @@ const RUINS = [
 ];
 
 /** Builds the place for one hour of a night, from its entry in MISSIONS. */
+/** What else has been left round the board, and which beasts are out in it. See `strew`. */
+const STREWN = [
+  [['well', 4.3, 2.3, 0.4], ['stook', -4.6, 1.9, 0.4], ['stook', -5.5, 2.9, 1.2], ['graves', 6, -1.6, -0.4]],
+  [['pot', -4.3, 2.1], ['lantern', 4.5, 2.2, -0.6, 0.85], ['graves', -5.6, -1.6, 0.4], ['hangtree', 7.4, -2.8, 2]],
+  [['rootree', -4.8, 2.8, 0.4, 0.62], ['graves', 4.5, 2.5, -0.3], ['crypt', 6.4, -2.6, -0.5], ['hangtree', -7.6, -2.6, 0.6]],
+  [['scarecrow', -4.8, 1.8, 0.2], ['stook', 4.8, 2, 0.6], ['crates', 5.4, 3.1, 0.4], ['mossarch', -7.2, -3, 0.5, 1.15]],
+];
+const HERDS = [['sheep', 'sheep', 'sheep', 'goose', 'hen'], ['pig', 'pig', 'hen', 'hen', 'rooster'], ['dog', 'goose', 'goose', 'sheep', 'sheep'], ['cow', 'calf', 'hen', 'hen', 'goose']];
+
 export function buildNight(kit, { terrain, ground, weather, hour, key }) {
   const root = new Group(), pile = new Pile(), random = seeded(hour * 977 + Number(String(key).replace(/\D/g, ''))), between = (a, b) => a + random() * (b - a);
   const look = LOOKS[ground], snowy = weather === 'snow';
@@ -137,6 +146,7 @@ export function buildNight(kit, { terrain, ground, weather, hour, key }) {
   });
   look.edge(pile, between);
   RUINS[(hour - 1) % RUINS.length](pile, between);
+  strew(pile, STREWN[(hour * 2 + weather.length) % STREWN.length]);
   lamp(pile, -6.9, -8.2); lamp(pile, 7.1, 6.4);
   const cold = (hour - 1) % RUINS.length === 1, glow = cold ? '#a4c0ff' : '#ff9d45', pools = terrain.flatMap((kind, cell) => (kind === 'rough' ? [[spot(cell).x, spot(cell).z, 0.9, 0.75, 1]] : []));
   setUp(kit, root, pile, between, {
@@ -148,6 +158,7 @@ export function buildNight(kit, { terrain, ground, weather, hour, key }) {
   return {
     root, passing: true,
     lights: { shed: new Vector3(0.4, 4.4, -8.8), lamps: [new Vector3(-6.9, 3.4, -8.2), new Vector3(7.1, 3.4, 6.4)] },
+    wild: { seed: hour + 3, herd: HERDS[hour % HERDS.length], birds: { kind: 'rooks', count: 14 } },
     wayOut: [[0.4, -8.6], [0.6, -13], [-2, -24], [-7, -40]],
     air: { clouds: 1, rift: 0.5, finish: FINISH, ...HOURS[(hour - 1) % HOURS.length], ...WEATHER[weather] },
   };

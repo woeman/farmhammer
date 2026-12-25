@@ -40,6 +40,7 @@ export function buildMillFloor(kit) {
   return {
     root,
     lights: { shed: new Vector3(middle.x, 4.4, middle.z + 0.6), lamps: [new Vector3(-5.4, 3, 2.6), new Vector3(5.4, 3, 2.6)], colors: ['#b9cfff', '#b9cfff', '#ffb35c'] },
+    wild: { herd: ['hen', 'hen', 'hen', 'rooster'], birds: { kind: 'bats', count: 10, over: [0, 6, -3, 4.5] } },
     wayOut: [[x, -7.4], [x, -10], [x, -14], [-3, -24], [-9, -40]],
     air: { sky: ['#0e1830', '#33405e', '#7a6070'], clouds: 1, stars: 0, moon: ['#a8c4ff', 2.7], rim: ['#b4ccff', 2.2], fill: ['#5f76ac', '#33291f', 0.95], fog: '#1a2238', finish: { haze: 1.3, light: 1.35, contrast: 1.2, color: 1.02, shade: '#04060e', glow: 0.8 } },
     // Her light comes back, and the room's with it.

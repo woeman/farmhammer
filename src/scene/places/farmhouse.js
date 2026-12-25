@@ -32,6 +32,7 @@ export function buildFarmhouse(kit) {
     lights: { shed: new Vector3(door.x, 1.5, -7), lamps: [new Vector3(-6, 2.6, 2.2), new Vector3(5.6, 2.4, 6.4)], colors: ['#b9cfff', '#b9cfff', '#ffb35c'] },
     // Those who wake go out the back, and those who run go out by the front.
     exits: [{ cell: cellAt(3, 8), points: [[spot(cellAt(3, 8)).x, 7.6], [spot(cellAt(3, 8)).x, 10], [spot(cellAt(3, 8)).x + 2, 18]] }, { cell: cellAt(0, 0), points: [[-6.8, -6.2], [-9, -6.4], [-14, -9]] }, { cell: cellAt(6, 0), points: [[6.6, -6.2], [9, -6.4], [14, -9]] }],
+    wild: { herd: ['hen', 'hen', 'dog'], keep: [[-5.4, 7.6, 5.4, 9.6]] },
     wayOut: [[x, 7.6], [x, 18]],
     air: { sky: ['#03050c', '#0a1020', '#141a30'], stars: 0.4, clouds: 1, moon: ['#93b2ff', 2.7], rim: ['#9db8ff', 1.7], fill: ['#5468a4', '#38261e', 0.95], fog: '#080b16', finish: { haze: 1.2, light: 1.4, contrast: 1.2, color: 1.04, shade: '#03040a', glow: 0.8 } },
     // Every lamp in the house, once it wakes.
