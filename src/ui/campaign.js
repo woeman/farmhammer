@@ -1,6 +1,7 @@
-// The campaign map: the farm in miniature, a seal on each mission, and a card for the chosen one.
-import { CAMPAIGN } from '../campaign/missions.js';
-import { nextUp, recordWin, restore, statusOf } from '../campaign/progress.js';
+// The campaign maps: each land in miniature, a seal on each mission, and a card for the chosen one.
+// The name at the top opens the list of campaigns.
+import { CAMPAIGNS, campaignOf } from '../campaign/missions.js';
+import { campaignStatus, choosePlan, farmFor, finished, nextUp, recordWin, restore, startOver, statusOf } from '../campaign/progress.js';
 
 const $ = (selector) => document.querySelector(selector);
 const SPREAD = 48; // How far amber light reaches round a mission that is won, in hundredths of the map's width.
@@ -12,22 +13,71 @@ function el(name, props = {}, ...children) {
   return node;
 }
 
-/** `screen(name)` changes screens. `onPlay(id, resume)` starts a battle. `unfinished()` gives the id of a battle that was left half done, or null. */
-export function createCampaign({ saved, sound, calm, screen, onPlay, unfinished }) {
+/** `screen(name)` changes screens. `onPlay(id, resume)` starts a battle. `unfinished()` gives the id of a battle that was left half done, or null. `onForget(campaign)` is told when a campaign is started again. */
+export function createCampaign({ saved, sound, calm, screen, onPlay, onForget, unfinished }) {
   let progress = restore(saved.get('campaign'));
   let chosen = null, spreading = 0;
-  const { missions } = CAMPAIGN, find = (id) => missions.find((m) => m.id === id);
+  let campaign = null, missions = [];
+  const find = (id) => missions.find((m) => m.id === id);
   const scroller = $('#map-scroll'), won = $('#map-won'), seals = new Map();
 
-  $('#map-name').textContent = CAMPAIGN.name;
-  missions.forEach((mission, i) => {
-    const seal = el('button', { className: 'seal' }, el('span', { className: 'disc' }, el('b', { textContent: i + 1 })), el('span', { className: 'name', textContent: mission.name }));
-    seal.style.left = `${mission.pin[0]}%`;
-    seal.style.top = `${mission.pin[1]}%`;
-    seal.addEventListener('click', (event) => { event.stopPropagation(); sound.wake(); sound.play('tap'); choose(mission.id, true); });
-    $('#map-seals').append(el('li', {}, seal));
-    seals.set(mission.id, seal);
-  });
+  const save = () => saved.set('campaign', progress);
+
+  /** Puts one campaign's land and seals on the map. */
+  function lay(next) {
+    if (campaign === next) return;
+    campaign = next;
+    ({ missions } = campaign);
+    chosen = null;
+    $('#map-name').textContent = campaign.name;
+    $('#map-held').src = campaign.land.held;
+    won.src = campaign.land.won;
+    seals.clear();
+    $('#map-seals').replaceChildren(...missions.map((mission, i) => {
+      const seal = el('button', { className: 'seal' }, el('span', { className: 'disc' }, el('b', { textContent: i + 1 })), el('span', { className: 'name', textContent: mission.name }));
+      seal.style.left = `${mission.pin[0]}%`;
+      seal.style.top = `${mission.pin[1]}%`;
+      seal.addEventListener('click', (event) => { event.stopPropagation(); sound.wake(); sound.play('tap'); choose(mission.id, true); });
+      seals.set(mission.id, seal);
+      return el('li', {}, seal);
+    }));
+  }
+
+  /** Shows a campaign's map, and remembers it for next time. */
+  function turnTo(next, fresh = null) {
+    lay(next);
+    if (progress.at !== next.id) { progress = { ...progress, at: next.id }; save(); }
+    cancelAnimationFrame(spreading);
+    $('#map-count').textContent = `${missions.filter((m) => progress.won[m.id]).length} of ${missions.length} won`;
+    const grown = campaign.grows?.findLast(([id]) => progress.won[id]);
+    $('#map-grows').hidden = !grown;
+    if (grown) $('#map-grows').src = grown[1];
+    $('#map-grows').classList.toggle('new', grown?.[0] === fresh);
+    if (fresh) spread(fresh); else light();
+    const half = unfinished();
+    choose(fresh ?? (find(half) ? half : nextUp(progress, missions)), false);
+  }
+
+  /* ---------- The list of campaigns ---------- */
+
+  let unsure = null; // The campaign whose fresh start was tapped once.
+  function list() {
+    const press = (text, className, onClick) => { const b = el('button', { textContent: text, className }); b.addEventListener('click', () => { sound.wake(); sound.play('tap'); onClick(); }); return b; };
+    const go = (c) => { $('#campaigns').close(); turnTo(c); };
+    $('#campaign-list').replaceChildren(...CAMPAIGNS.map((c, i) => {
+      const status = campaignStatus(progress, c), count = c.missions.filter((m) => progress.won[m.id]).length;
+      const note = { open: `${count} of ${c.missions.length} won`, locked: `Finish ${CAMPAIGNS[i - 1]?.name} to open it, or skip ahead.`, coming: 'Still being built.' }[status];
+      return el('section', { className: status }, el('h3', { textContent: `${i + 1}. ${c.name}` }), el('p', { textContent: c.about }), el('p', { className: 'note', textContent: note }),
+        status !== 'coming' && el('div', { className: 'row' },
+          status === 'open' && count > 0 && press(unsure === c.id ? 'Forget these wins?' : 'Start it again', '', () => {
+            if (unsure !== c.id) { unsure = c.id; return list(); }
+            progress = startOver(progress, c); unsure = null; save(); onForget(c); go(c);
+          }),
+          status === 'open' ? press(c === campaign ? 'On the map now' : 'Go there', 'main', () => go(c)) : press('Skip ahead', '', () => { progress = { ...progress, ahead: [...progress.ahead, c.id] }; go(c); save(); })));
+    }));
+  }
+  $('#map-name').addEventListener('click', () => { sound.wake(); sound.play('tap'); unsure = null; list(); $('#campaigns').showModal(); });
+  $('#campaigns-close').addEventListener('click', () => $('#campaigns').close());
 
   /** Lights the land round every mission that is won. `growing` is one whose light is still spreading. */
   function light(growing = null, amount = 1) {
@@ -67,18 +117,28 @@ export function createCampaign({ saved, sound, calm, screen, onPlay, unfinished 
       b.addEventListener('click', () => { sound.wake(); onPlay(mission.id, resume); });
       return b;
     };
+    const kept = mission.keeps && progress.farm[mission.keeps[0]] !== null && row('Saved', `${progress.farm[mission.keeps[0]]} of ${mission.keeps[1]} ${mission.keeps[2]}`);
+    // The last win of a campaign points on to the next one.
+    const next = CAMPAIGNS[CAMPAIGNS.indexOf(campaign) + 1], onward = next && status === 'won' && finished(progress, campaign) && campaignStatus(progress, next) === 'open' && !next.missions.some((m) => progress.won[m.id]);
     const playable = status === 'won' || status === 'open';
     $('#mission').replaceChildren(...[
       el('p', { className: 'when', textContent: `${n + 1}. ${mission.when}` }),
       el('h2', { textContent: mission.name }),
       el('p', { className: 'about', textContent: mission.about }),
-      el('dl', {}, row('Goal', mission.goal), row('Squad', mission.squad), row(result?.extra ? 'Extra goal, done' : 'Extra goal', mission.extra)),
+      el('dl', {}, row('Goal', mission.goal), row('Squad', mission.squad), row(result?.extra ? 'Extra goal, done' : 'Extra goal', mission.extra), kept),
       note && el('p', { className: `note ${status}`, textContent: note }),
       (playable || half) && el('div', { className: 'row' },
         playable && half && button('Start again', false, false),
-        half ? button('Carry on', true, true) : button(status === 'won' ? 'Play again' : 'To battle', true, false)),
+        half ? button('Carry on', true, true) : button(status === 'won' ? 'Play again' : 'To battle', !onward, false),
+        onward && onwardTo(next)),
     ].filter(Boolean));
     $('#mission').dataset.status = status;
+  }
+
+  function onwardTo(next) {
+    const b = el('button', { textContent: `On to ${next.name}`, className: 'main' });
+    b.addEventListener('click', () => { sound.wake(); sound.play('tap'); turnTo(next); });
+    return b;
   }
 
   function choose(id, smooth) {
@@ -110,21 +170,23 @@ export function createCampaign({ saved, sound, calm, screen, onPlay, unfinished 
   return {
     /** Shows the map. Pass a mission that was just won to watch the light spread there. */
     open(fresh = null) {
-      cancelAnimationFrame(spreading);
       screen('map');
-      const count = Object.keys(progress.won).filter(find).length;
-      $('#map-count').textContent = `${count} of ${missions.length} won`;
-      if (fresh) spread(fresh); else light();
-      choose(fresh ?? unfinished() ?? nextUp(progress), false);
+      const half = unfinished();
+      turnTo(campaignOf(fresh ?? half) ?? CAMPAIGNS.find((c) => c.id === progress.at), fresh);
     },
     /** Records a win, and says whether it was the first one here. */
     win(id, result) {
       const first = !progress.won[id];
       progress = recordWin(progress, id, result);
-      saved.set('campaign', progress);
+      save();
       navigator.storage?.persist?.().catch(() => {}); // Asks the phone not to clear the save when space runs low.
       return first;
     },
+    /** What the farm brings to a mission, for createBattle. */
+    farm: (id) => farmFor(progress, id),
+    /** Whether the farm still has to choose what the mill's light is for. */
+    get undecided() { return !progress.farm.plan; },
+    decide(plan) { progress = choosePlan(progress, plan); save(); },
     get started() { return Object.keys(progress.won).length > 0; },
   };
 }

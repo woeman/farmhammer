@@ -190,10 +190,10 @@ export function signatureCells(state, unit) {
   return within(unit.cell, 3).filter((cell) => isFree(state, cell) && state.lantern.cell !== cell);
 }
 
-/** The jobs this hero could do from where they stand, besides fighting: [{ id, name, small, off }]. A mission's own may be one, a list or null. Humans have chores instead. */
+/** The jobs this unit could do from where they stand, besides fighting: [{ id, name, small, off }]. A mission's own may be one, a list or null. Humans have chores instead. */
 export function jobsFor(state, unit) {
   if (unit.acted || unit.out) return [];
-  if (sideOf(unit) !== 'fold') return [hooks(state).chore?.(state, unit)].filter(Boolean);
+  if (sideOf(unit) !== 'fold') return [hooks(state).chore?.(state, unit)].flat().filter(Boolean);
   const fuse = chargeNear(state, unit.cell);
   return [fuse && { id: 'fuse', name: 'Pull the fuse', small: 'Puts it out' }, ...[hooks(state).job?.(state, unit)].flat()].filter(Boolean);
 }
@@ -213,6 +213,7 @@ export const canDream = (state) => state.turn === 'fold' && !state.over && !stat
 /** Every cell a unit could hit next turn, for showing its threat. Friends in the way may move first. */
 export function threat(state, unit) {
   const cells = new Set();
+  if (sheet(unit).lays) return cells; // His charges give a round's warning.
   for (const from of reachable(state, unit).keys()) for (const to of within(from, sheet(unit).reach)) if (standable(state, to) && (from === to || canHit(state, unit, from, to))) cells.add(to);
   return cells;
 }
@@ -248,6 +249,7 @@ export function danger(state, hero, cells) {
  *   { type: 'store' }                   opens the farm's store of Light
  * for the Company:
  *   { type: 'lay', unit, cell }         { type: 'smash', unit, prop }
+ *   { type: 'meddle', unit }            does whatever the mission lets its humans do, such as throwing a beam off
  * and while the Thunderplough is up:
  *   { type: 'lever', lever, direction } { type: 'cut', unit, chain }
  *   { type: 'chain', unit }             { type: 'batter', unit }
@@ -419,6 +421,12 @@ export function act(before, action) {
       state.charges.push({ cell: action.cell, by: unit.id });
       say('lay', { unit: unit.id, cell: action.cell });
     },
+    meddle() {
+      const unit = ready();
+      must(sideOf(unit) === 'humans' && own.canMeddle?.(state, unit, unit.cell), 'nothing to meddle with');
+      unit.acted = true;
+      own.meddle(state, unit, tell);
+    },
     smash() {
       const unit = ready(), prop = state.props.find((p) => p.id === action.prop);
       must(prop && canSmash(unit, prop), 'nothing to break there');
@@ -493,6 +501,8 @@ export function act(before, action) {
           delete u.hitched;
         }
         say('turn', { side: 'humans', round: state.round });
+        own.squadDone?.(state, tell);
+        if (state.over) return;
         detonate(state, tell, broke, holds);
         if (state.over || state.turn === 'fold') return; // A blast can wake the machine, and that ends their turn.
         overtime(state, tell);

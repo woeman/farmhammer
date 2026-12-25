@@ -17,9 +17,24 @@ test('a slow phone gets a smaller picture, but never a tiny one', () => {
   const saved = store(), pace = createPace(saved);
   run(pace, 24, 50);
   assert.equal(pace.quality, 0.85);
+  const crawling = createPace(store());
+  run(crawling, 8, 150);
+  assert.equal(crawling.quality, 0.7, 'two steps at once when it is very slow');
   run(pace, 1000, 50);
   assert.equal(pace.quality, 0.4);
   assert.equal(saved.data.quality, 0.4);
+});
+
+test('an iPhone saving its battery keeps the full picture', () => {
+  const pace = createPace(store());
+  run(pace, 500, 33.4);
+  assert.equal(pace.quality, 1);
+});
+
+test('a phone that keeps up climbs back over a few visits', () => {
+  const saved = store({ quality: 0.4 });
+  for (let visit = 0; visit < 5; visit++) run(createPace(saved), 24, 16);
+  assert.equal(saved.data.quality, 1);
 });
 
 test('it starts near where it ended last time, one step better', () => {

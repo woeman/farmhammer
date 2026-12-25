@@ -15,14 +15,15 @@
 //            and `lamps: true` adds 1 for each leg saved in The Cap
 //   worn:    { hero: { hp } }, what is different about a hero for this mission, such as Boxer's 12 Grit
 //   props:   things that can be broken, [[kind, column, row, hp?]], or a function of state.farm. See company.js
+//   choice:  something the farm decides after the first win: { id, ask, options, after }. See src/missions/timber-road.js
 //   goal:    the mission's own data, copied into state.goal
-//   words:   { place, before, after, lines, ... } the story, from src/missions/
 //   words:   (`prologue` and `epilogue` are scenes somewhere else, told before `before` and after `after`:
 //            { place, cast, stand, lying, scene, flicker }, where `place` is a name in SCENERY in src/render/lit.js)
-//   rules:   what makes it more than a plain fight. All optional. `tell` is { say, hurt, heal, end, join, clear, wake, arrivals, leave }:
+//            { place, before, after, lines, ... } the story, from src/missions/
+//   rules:   what makes it more than a plain fight. All optional. `tell` is { say, hurt, heal, end, join, clear, leave, wake, arrivals }:
 //     settle(state, tell)        ends the battle when the goal is met; without it, the last human to run ends it
 //     moved(state, unit, tell)   someone ended a move          gone(state, unit, tell)   someone is leaving the board
-//     newRound / humansTurn / roundOver (state, tell)          the clock
+//     newRound / squadDone / humansTurn / roundOver (state, tell)   the clock. squadDone is before charges and waves
 //     job(state, unit)           { name, small } if this hero has a job to do here, or a list with an `id` each;
 //                                work(state, unit, tell, job) does it
 //     chore(state, unit)         the same as job, for a human. `order` decides when he does it, with { type: 'use' }
@@ -38,6 +39,7 @@
 //     order(state, unit, { walkMap, reachable })               the next action for this human, or nothing to let them think
 //     goalText(state), hint(state), signs(state)               what the player is told and shown
 //     quiet(state)               nobody will hit back yet      careful(state)   what to say before a turn ends badly
+//     canMeddle(state, unit, cell), meddle(state, unit, tell)   what a human can do here besides hitting
 import { BELL } from './bell.js';
 import { START, TERRAIN } from './toolyard.js';
 import { BLACK_SMOKE } from '../missions/black-smoke.js';
@@ -48,6 +50,10 @@ import { THE_DEED } from '../missions/the-deed.js';
 import { THRESHING_FLOOR } from '../missions/threshing-floor.js';
 import { LONG_BARN } from '../missions/long-barn.js';
 import { MARKET_WAGON } from '../missions/market-wagon.js';
+import { CHALK_QUARRY } from '../missions/chalk-quarry.js';
+import { STAKES } from '../missions/stakes-in-the-hill.js';
+import { THE_CAP } from '../missions/the-cap.js';
+import { TIMBER_ROAD } from '../missions/timber-road.js';
 import { RING_IT_YOURSELF } from '../missions/ring-it-yourself.js';
 import { THE_BILL } from '../missions/the-bill.js';
 import { TOOL_YARD_WORDS } from '../missions/tool-yard.js';
@@ -60,11 +66,15 @@ export const MISSIONS = {
   gatehouse: GATEHOUSE,
   'threshing-floor': THRESHING_FLOOR,
   'the-bell': BELL,
+  'stakes-in-the-hill': STAKES,
+  'chalk-quarry': CHALK_QUARRY,
+  'timber-road': TIMBER_ROAD,
+  'the-cap': THE_CAP,
+  'the-deed': THE_DEED,
   'black-smoke': BLACK_SMOKE,
   'company-camp': COMPANY_CAMP,
   'ring-it-yourself': RING_IT_YOURSELF,
   'the-bill': THE_BILL,
-  'the-deed': THE_DEED,
 };
 
 /** The opening positions for a mission where the player picked these heroes. */
