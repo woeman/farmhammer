@@ -1,0 +1,6 @@
+/* The sound switch on the title and end screens. In battle it is in the menu. */
+#sound-switch { display: none; position: absolute; z-index: 5; bottom: calc(var(--b) + 84px); right: calc(var(--r) + 14px); width: 52px; height: 52px; padding: 0; background: none; place-items: center; }
+[data-screen=title] #sound-switch, [data-screen=end] #sound-switch { display: grid; }
+#sound-switch svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#sound-switch[data-lit=true] .off, #sound-switch[data-lit=false] .waves { display: none; }
+#sound-switch[data-lit=false] { color: #c9bba6; }

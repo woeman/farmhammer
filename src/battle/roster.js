@@ -1,4 +1,4 @@
-// Everyone who fights in the first battle. Numbers follow docs/game-bible.md.
+// Everyone who fights. Numbers follow docs/game-bible.md.
 // `hp` is Grit for animals and Nerve for humans.
 export const ROSTER = {
   boxer: {
@@ -21,8 +21,21 @@ export const ROSTER = {
     trait: ['Steady', '+1 Power if she has not moved this round.'],
     signature: { id: 'barricade', name: 'Barricade', cost: 2, pick: 'cell', text: 'Build cover on an empty hex within 3. Two can stand at once.' },
   },
+  pockets: {
+    side: 'fold', name: 'Pockets', role: 'Rat, saboteur', hp: 7, power: 4, guard: 0, stride: 5, reach: 1,
+    trait: ['Underfoot', 'He can move through enemies.'],
+    signature: { id: 'braces', name: 'Cut the Braces', cost: 2, pick: 'foe', text: 'Hit someone next to him. They have no Guard until your next turn ends.' },
+  },
+  clarion: {
+    side: 'fold', name: 'Clarion', role: 'Rooster, voice of the morning', hp: 8, power: 3, guard: 1, stride: 4, reach: 3,
+    trait: ['Loud', 'When he breaks a human, Panic reaches 1 hex further.'],
+    signature: { id: 'dawn', name: 'First Light', cost: 3, pick: 'self', text: 'Every human within 3 hexes loses 2 Nerve. Guard does not help.' },
+  },
   hand: { side: 'humans', name: 'Hired Hand', role: 'Paid by the day', hp: 6, power: 4, guard: 0, stride: 3, reach: 1 },
   gateman: { side: 'humans', name: 'Gateman', role: 'Hides behind a hurdle', hp: 9, power: 4, guard: 2, stride: 2, reach: 1, trait: ['Hurdle', 'High Guard. Surround him, or push him into something.'] },
   fowler: { side: 'humans', name: 'Fowler', role: 'Fires rock salt', hp: 5, power: 4, guard: 0, stride: 2, reach: 4, trait: ['Long gun', 'Shoots from 4 hexes away.'] },
   foreman: { side: 'humans', name: 'Foreman', role: 'Keeps the others in line', hp: 8, power: 4, guard: 1, stride: 3, reach: 2, trait: ['Stand your ground!', 'He and humans next to him ignore Panic.'] },
+  // Figures in Old Major's dream. Nobody is in there, so nobody can panic.
+  straw: { side: 'humans', hollow: true, name: 'Straw figure', role: 'Straw, and nothing else', hp: 5, power: 3, guard: 0, stride: 2, reach: 1 },
+  tallstraw: { side: 'humans', hollow: true, name: 'Tall straw figure', role: 'In a landlord\'s hat', hp: 8, power: 4, guard: 1, stride: 2, reach: 1, trait: ['Stuffed', 'Guard takes 1 off each hit.'] },
 };

@@ -57,6 +57,7 @@ svg { display: block; width: 100%; fill: none; stroke: currentColor; stroke-widt
 .tag.braced .n::after { content: ""; display: inline-block; width: 11px; height: 12px; margin-left: 3px; vertical-align: -1px; background: var(--amber); clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%); }
 .float { position: absolute; left: 0; top: 0; font: 600 26px/1 Grenze, Georgia, serif; text-shadow: 0 0 4px #000, 0 2px 3px #000; animation: rise 0.9s ease-out forwards; }
 .float b { display: block; transform: translate(-50%, -100%); white-space: nowrap; }
+.float.words b { width: max-content; max-width: 236px; white-space: normal; text-align: center; }
 .float.words { font-size: 18px; animation-duration: 1.8s; }
 .float.words b { background: var(--lime); color: var(--deep); padding: 4px 8px 5px; border-radius: 4px; text-shadow: none; }
 @keyframes rise { 0% { margin-top: 0; opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { margin-top: -46px; opacity: 0; } }
@@ -123,9 +124,11 @@ progress { width: min(260px, 70vw); height: 8px; accent-color: var(--lime); }
 }
 @media (min-aspect-ratio: 6/5) and (max-height: 480px) {
   #panel { top: calc(var(--t) + 48px); width: calc(290px + var(--r)); }
-  #buttons button { min-height: 46px; }
+  #buttons button { min-height: 48px; }
+  #buttons:has(button:nth-child(4)) button { flex-basis: 40%; }
   #title, #end { padding-top: 10px; padding-bottom: 14px; }
   .words p { max-width: none; font-size: 17px; }
 }
 @media (max-width: 380px) { #buttons { gap: 6px; } button { font-size: 17px; padding: 6px 8px; } #card .stats { gap: 9px; } }
+@media (max-width: 480px) and (max-aspect-ratio: 6/5) { #panel { height: calc(194px + var(--b)); } }
 @media (prefers-reduced-motion: reduce) { .float { animation-timing-function: step-end; } .tag .bar u, #light i.spent { animation: none; opacity: 0.6; } }

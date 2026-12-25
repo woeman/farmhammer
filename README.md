@@ -20,6 +20,14 @@ Any static host can deploy `main` as it is, from the root of the repository. All
 - **iPhone:** open the site in Safari, tap Share, then Add to Home Screen.
 - **Android:** open the site in Chrome, then choose Install app from the menu.
 
+## The title and the campaign map
+
+The title leads to the farm map, which shows campaign 1's eight missions. Tap a seal to read about a mission, and to play it if it is built. Winning lights that part of the farm for good. Wins and a half-finished battle are kept in the browser's own storage on that device.
+
+- `src/campaign/missions.js` lists the missions. When a battle is ready, set `built: true` there and start it from `play(id)` in `src/main.js`.
+- A mission opens once every built mission before it is won. Missions that are not built yet hold nobody up.
+- The map is a 3D model of the farm, drawn ahead of time so that phones only have to show a picture. `node tools/campaign-map/draw.mjs` redraws both versions, dark and lit, and prints where the seals go.
+
 ## The first battle
 
 The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill against six of Squire Thrale's men. The rules follow the bible. These details were settled while building it:
@@ -29,26 +37,63 @@ The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill agains
 - Tallow can use Warm Light on herself. Two barricades can stand at once.
 - The edge of the board counts as something that blocks Nettle's push.
 
-`node tools/autoplay.js` plays the battle many times and prints how often the squad wins.
+`node tools/autoplay.js [battles] [mission] [heroes,with,commas]` plays a mission many times and prints how often the squad wins.
+
+## The missions
+
+Six of campaign 1's eight missions can be played: The Long Barn, Falling Iron, The Tool Yard, Market Wagon, The Gatehouse and The Bell. The first five each have one file in `src/missions/`: the map, who arrives and when, what makes the battle different, and every word of its story. The Tool Yard's file holds only its story, because its map is `src/battle/toolyard.js`.
+
+- **To change the words,** edit `words` in the mission's file. In a scene, a plain string is what we see and a pair is `[who speaks, what they say]`. `lines` are said during the battle, each once, the first time its `on` is true. A line marked `teaches` passes to another hero when its speaker isn't there.
+- **To change the map or the men,** edit the drawing at the top, `start` and `waves`. `src/battle/plan.js` explains the letters.
+- **To add a mission,** write its file, list it in `src/battle/missions.js`, add its scenery to `SCENERY` in `src/render/lit.js`, set `built: true` in `src/campaign/missions.js`, and add the new files to `sw.js`. The rules a mission can bend are listed at the top of `src/battle/missions.js`.
+
+## The Bell, and the Thunderplough
+
+Campaign 1's seventh mission. The squad holds the pasture against more men than it can beat. When the farm bell tolls, after round 3 or once a hero falls from the end of round 2, the field opens up, Boxer is harnessed to the Thunderplough, and the battle changes:
+
+- Boxer stops taking normal turns. Pull two different levers each round. Drive walks up to 4 hexes and leaves a trench, Thresh clears the ground in front, Toll reaches every man on the map, and Stand eases the Strain and halves the harm.
+- Strain above 5 at the end of a round costs Boxer 2 Grit. Above 8 the furnace chokes and the next round has no levers.
+- Men chain the machine's legs. Each chain takes 1 hex off Drive until a hero beside the machine cuts it.
+- The fire lasts four rounds. Win by driving every man off, or by leaving 3 or fewer when it goes out. Lose if Boxer's Grit runs out.
+
+The machine lives in its own files: `src/battle/machine.js` (levers, chains and Strain), `src/battle/machine-ai.js` (what the men do about it), `src/battle/bell.js` (the mission), `src/scene/plough.js` and `src/ui/machine.css`. Another mission can use it by giving itself a `bell` like the one in `bell.js`.
 
 ## Layout
 
 | Path | What it holds |
 | --- | --- |
 | `index.html`, `src/main.js` | The app: screens, taps and turn order |
+| `src/campaign/` | The mission list, and what has been won |
+| `src/missions/` | One file for each of the first five missions: map, waves, special rules and story |
 | `src/battle/` | The rules, the map, the units and the human side's choices. No drawing, so it runs in tests |
-| `src/scene/` | The 3D yard, the figures and their movement |
+| `src/scene/` | The 3D places, the figures and their movement |
 | `src/render/` | Materials, light and the finished picture |
-| `src/ui/` | Health tags, order card and sound |
-| `assets/` | Icons, fonts and 3D models |
+| `src/ui/` | The campaign map, scenes, squad choice, health tags, order card and sound |
+| `assets/` | Icons, fonts, 3D models, music and sound effects |
 | `vendor/` | three.js, bundled and checked in |
-| `tools/` | Scripts that prepare models, sculpt stand-ins and check balance; not needed to play |
+| `tools/` | Scripts that prepare models, sculpt stand-ins, make the music and sounds, and check balance; not needed to play |
 | `sw.js` | Offline support. New files must be added to its list |
 | `docs/` | The game bible |
 
 ## Art
 
-The look is realistic 3D at night. Boxer, the shed, the skull and the war machine (`engine.glb`, not in this battle) were generated with Meshy from our own written designs. Everyone else is a stand-in sculpted by `tools/sculpt-figures.js` until they get a detailed model. The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
+The look is realistic 3D at night. Boxer, the shed, the skull and the war machine (`engine.glb`) were generated with Meshy from our own written designs. Everyone else is a stand-in sculpted by `tools/sculpt-figures.js` until they get a detailed model. The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
+
+## Music and sound
+
+Everything heard in the game is our own, written as code in `tools/audio/` and rendered by `node tools/make-audio.mjs` (needs ffmpeg). No samples, existing tunes or paid generators are used. One melody, the Furrow Theme, runs through the title, the battle, the war machine and the victory.
+
+Game code only needs `src/ui/sound.js`:
+
+```js
+sound.music('thunderplough');  // title, battle, thunderplough, victory, defeat, or null for silence
+sound.play('stomp');           // any effect named in src/ui/audio-list.js
+```
+
+- `hud.screen()` already picks the music for the title, map and battle screens.
+- `sound.music('thunderplough')` plays the 13-second arrival first, with footfalls at 6.7, 8.3, 10, 10.8, 11.7 and 12.5 seconds, then the war machine's theme. Pass `{ arrive: false }` to skip the arrival.
+- `sound.play('won')` and `sound.play('lost')` play the endings.
+- Any button with `data-sound="all"` or `data-sound="music"` works as a switch.
 
 ## House rules
 

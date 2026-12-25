@@ -1,0 +1,82 @@
+/* The title screen and the campaign map. Colours and fonts come from style.css. */
+
+/* ---------- Title ---------- */
+#title { background: linear-gradient(#0b0a14e0, #0b0a1430 34%, #0b0a1400 60%, #2a0a08f2); }
+#title h1 { font-size: min(27vw, 17vh, 170px); line-height: 0.76; font-weight: 800; }
+#title h1 span { display: block; background: linear-gradient(#fff8e4 18%, #f1d9a4 46%, #a3602a 60%, #ffcf7d 84%); background-clip: text; -webkit-background-clip: text; color: transparent; padding: 0.06em 0.1em 0.12em; margin: -0.06em -0.1em -0.12em; }
+#title h1 { filter: drop-shadow(0 2px 0 #2a0a08) drop-shadow(0 0 18px #0b0a14cc); }
+#title .words p { margin-top: 18px; font-size: 21px; }
+#title .row { position: relative; z-index: 1; }
+.embers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.embers i { position: absolute; bottom: -8px; width: 5px; height: 5px; border-radius: 50%; background: #ffc46b; box-shadow: 0 0 9px 3px #ff8a2caa; opacity: 0; animation: ember 9s linear infinite; }
+.embers i:nth-child(1) { left: 12%; } .embers i:nth-child(2) { left: 28%; animation-delay: -2.2s; animation-duration: 11s; scale: 0.7; }
+.embers i:nth-child(3) { left: 46%; animation-delay: -5s; scale: 0.6; } .embers i:nth-child(4) { left: 61%; animation-delay: -7.4s; animation-duration: 12s; }
+.embers i:nth-child(5) { left: 77%; animation-delay: -3.6s; scale: 0.8; } .embers i:nth-child(6) { left: 90%; animation-delay: -8.3s; animation-duration: 10s; scale: 0.6; }
+@keyframes ember { 0% { transform: none; opacity: 0; } 12% { opacity: 1; } 55% { transform: translate(22px, -46vh); opacity: 0.8; } 100% { transform: translate(-14px, -88vh); opacity: 0; } }
+
+/* ---------- Map ---------- */
+#map { position: absolute; inset: 0; display: none; background: var(--night); }
+[data-screen=map] #map { display: block; }
+[data-screen=map] #view { visibility: hidden; }
+#map-scroll { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-y; }
+#map-scroll::-webkit-scrollbar { display: none; }
+#land { position: relative; width: 100%; max-width: 760px; margin: 0 auto; aspect-ratio: 1080 / 2460; container-type: inline-size; }
+/* Sky above the farmhouse, so the top bar doesn't cover its chimneys. */
+#map-scroll::before { content: ""; display: block; height: calc(var(--t) + 36px); background: #0b0a1c; }
+/* Room to scroll the lowest mission clear of its card. */
+#map-scroll::after { content: ""; display: block; height: 46vh; margin-top: -1px; background: linear-gradient(#14141b, var(--night) 60%); }
+#land img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#land::after { content: ""; position: absolute; inset: auto 0 0; height: 9%; background: linear-gradient(#0b0a1400, #14141b); pointer-events: none; }
+#map-seals { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; z-index: 1; }
+
+.seal { position: absolute; transform: translate(-50%, -26px); width: 128px; min-height: 0; padding: 0; display: grid; justify-items: center; gap: 1px; background: none; color: var(--lime); font-size: 17px; line-height: 1; text-shadow: 0 0 4px #000, 0 1px 3px #000, 0 0 10px #000; }
+.seal .disc { position: relative; display: grid; place-items: center; width: 52px; height: 56px; filter: drop-shadow(0 2px 3px #000c); }
+.seal .disc::before, .seal .disc::after { content: ""; position: absolute; inset: 0; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.seal .disc::before { background: #8b7f8f; }
+.seal .disc::after { inset: 3px; background: #1d1a26; }
+.seal b { position: relative; z-index: 1; font: 700 28px/1 "Grenze Gotisch", Georgia, serif; text-shadow: none; }
+.seal.coming, .seal.locked { color: #cfc6cf; font-weight: 400; }
+.seal.open .disc::before { background: var(--lime); }
+.seal.open .disc::after { background: #a02a1c; }
+.seal.open .disc { animation: beckon 1.8s ease-in-out infinite alternate; }
+.seal.won .disc::before { background: #fff0c4; }
+.seal.won .disc::after { background: linear-gradient(#ffd98a, #e58a22); }
+.seal.won b { color: var(--deep); }
+/* A tick, so amber isn't the only sign of a win. */
+.seal.won .name::before { content: ""; display: inline-block; width: 6px; height: 11px; margin: 0 7px 1px 2px; border: solid var(--amber); border-width: 0 3px 3px 0; transform: rotate(42deg); }
+.seal.chosen .disc { scale: 1.18; }
+.seal.chosen .disc::before { background: #fff; }
+.seal.chosen .name { padding-top: 5px; }
+.seal:focus-visible { outline-offset: 4px; }
+@keyframes beckon { from { filter: drop-shadow(0 2px 3px #000c) drop-shadow(0 0 3px #ffb34766); } to { filter: drop-shadow(0 2px 3px #000c) drop-shadow(0 0 14px #ffb347); } }
+
+#map-top { position: absolute; inset: 0 0 auto; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: calc(var(--t) + 6px) calc(var(--r) + 14px) 18px calc(var(--l) + 6px); background: linear-gradient(#0b0a14f0 40%, #0b0a1400); pointer-events: none; }
+#map-top button { pointer-events: auto; justify-self: start; width: 48px; min-height: 48px; padding: 12px; background: none; }
+#map-top h1 { font-size: 30px; white-space: nowrap; }
+#map-count { justify-self: end; font-size: 16px; white-space: nowrap; }
+
+#mission { position: absolute; inset: auto 0 0; z-index: 2; max-width: 560px; margin: 0 auto; max-height: 62%; overflow: auto; padding: 16px calc(var(--r) + 16px) calc(var(--b) + 14px) calc(var(--l) + 16px); background: linear-gradient(#3a0f0b, #2a0a08); border-top: 2px solid var(--amber); animation: lift 0.22s ease-out; }
+#mission[data-status=coming], #mission[data-status=locked] { border-top-color: #8b7f8f; }
+#mission h2 { font: 600 34px/1 "Grenze Gotisch", Georgia, serif; margin: 2px 0 6px; }
+#mission .when { font-size: 16px; color: var(--amber); }
+#mission .about { font-size: 18px; text-wrap: pretty; }
+#mission dl { display: grid; justify-content: stretch; gap: 3px; margin: 10px 0 0; }
+#mission dl div { display: grid; grid-template-columns: 5.6em 1fr; gap: 8px; }
+#mission dt { font-size: 16px; max-width: none; opacity: 0.8; }
+#mission dd { font: 600 17px/1.25 Grenze, Georgia, serif; color: var(--lime); }
+#mission .note { margin-top: 10px; font-size: 17px; color: var(--amber); }
+#mission .note:is(.coming, .locked) { color: #d9cfd6; }
+#mission .row { margin-top: 12px; }
+@keyframes lift { from { transform: translateY(24px); opacity: 0; } }
+
+@media (min-aspect-ratio: 6/5) {
+  #title h1 span { display: inline; margin: 0; padding-inline: 0; }
+  #title h1 { font-size: min(15vw, 24vh, 170px); line-height: 1; white-space: nowrap; }
+  #title .words p { margin-top: 0; }
+  #map-scroll { right: calc(340px + var(--r)); }
+  #map-scroll::after { height: 20vh; }
+  #map-top { right: calc(340px + var(--r)); padding-right: 14px; }
+  #land { mask-image: linear-gradient(90deg, #0000, #000 6% 94%, #0000); -webkit-mask-image: linear-gradient(90deg, #0000, #000 6% 94%, #0000); }
+  #mission { inset: 0 0 0 auto; width: calc(340px + var(--r)); max-height: none; margin: 0; padding-top: calc(var(--t) + 64px); border-top: 0; animation: none; }
+}
+@media (prefers-reduced-motion: reduce) { .embers { display: none; } .seal.open .disc, #mission { animation: none; } }
