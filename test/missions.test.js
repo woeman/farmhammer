@@ -1,0 +1,132 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { COLS, cellAt } from '../src/battle/hex.js';
+import { MISSIONS, startWith } from '../src/battle/missions.js';
+import { ROSTER } from '../src/battle/roster.js';
+import { act, active, createBattle, find, hooks, jobFor } from '../src/battle/rules.js';
+import { CAMPAIGN } from '../src/campaign/missions.js';
+import { playBattle } from '../tools/autoplay.js';
+
+const heroNames = new Set(Object.values(ROSTER).filter((r) => r.side === 'fold').map((r) => r.name));
+/** A battle with these units, [kind, column, row], and nobody else. */
+const stage = (id, ...units) => createBattle(id, units);
+const end = (state) => act(state, { type: 'end' }).state;
+/** The rest of the round, with every human standing still. */
+function pass(state) {
+  let next = state.turn === 'fold' ? end(state) : state;
+  while (next.turn === 'humans' && !next.over) {
+    const man = active(next, 'humans').find((u) => !u.acted);
+    next = act(next, man ? { type: 'wait', unit: man.id } : { type: 'end' }).state;
+  }
+  return next;
+}
+
+test('every built mission has a battle, on a whole board, with everyone on their own free hex', () => {
+  for (const { id } of CAMPAIGN.missions.filter((m) => m.built)) {
+    const mission = MISSIONS[id];
+    assert.ok(mission, `${id} has a battle`);
+    assert.equal(mission.terrain.length % COLS, 0, id);
+    const free = (units) => {
+      const cells = units.map(([, col, row]) => cellAt(col, row));
+      assert.equal(new Set(cells).size, cells.length, `${id}: two people on one hex`);
+      for (const cell of cells) assert.ok(['open', 'rough', 'step'].includes(mission.terrain[cell]), `${id}: hex ${cell} is ${mission.terrain[cell]}`);
+    };
+    free(mission.start);
+    for (const { units } of mission.waves ?? []) free(units);
+  }
+});
+
+test('every squad a player can pick can win', () => {
+  const pairs = (list, n) => (n === 0 ? [[]] : list.flatMap((x, i) => pairs(list.slice(i + 1), n - 1).map((rest) => [x, ...rest])));
+  for (const [id, { squad }] of Object.entries(MISSIONS)) {
+    if (!squad) continue;
+    for (const picked of pairs(squad.from, squad.choose)) {
+      const heroes = [...squad.fixed, ...picked];
+      assert.equal(startWith(id, heroes).length, MISSIONS[id].start.length);
+      const won = [1, 2, 3, 4].filter((seed) => playBattle(seed, { mission: id, heroes, care: 0.6, slip: 2 }).result === 'won').length;
+      assert.ok(won > 0, `${id} with ${heroes.join(', ')}`);
+    }
+  }
+});
+
+test('the story only names people who exist, and every ending has words', () => {
+  for (const [id, { words }] of Object.entries(MISSIONS)) {
+    if (!words) continue;
+    for (const kind of [...words.cast, ...(words.castAfter ?? [])]) assert.ok(ROSTER[kind], `${id}: ${kind}`);
+    for (const scene of [words.before, words.after]) for (const line of scene) assert.ok(typeof line === 'string' || (line.length === 2 && line.every((part) => part.length)), `${id}: ${line}`);
+    assert.equal(words.won.length, 2, id);
+    for (const line of words.lines) if (line.teaches) assert.ok(heroNames.has(line.say[0]), `${id}: only a hero's line can pass to another hero`);
+  }
+});
+
+test('the Long Barn cannot be lost, and moves on a step at a time', () => {
+  let state = createBattle('long-barn');
+  state = act(state, { type: 'move', unit: 'boxer', to: cellAt(3, 6) }).state;
+  assert.equal(state.goal.step, 1);
+  assert.equal(active(state, 'humans').length, 1);
+  assert.equal(find(state, 'boxer').moved, false, 'each step starts fresh');
+  for (let seed = 1; seed <= 6; seed++) assert.equal(playBattle(seed, { mission: 'long-barn', care: 0, slip: 22 }).result, 'won');
+});
+
+test('Falling Iron: ending a move on a graft takes it, and three win', () => {
+  let state = stage('falling-iron', ['boxer', 1, 6], ['hand', 6, 0]);
+  state = act(state, { type: 'move', unit: 'boxer', to: cellAt(1, 5) }).state;
+  assert.equal(state.goal.found, 1);
+  assert.equal(state.over, null);
+  state.goal.found = 2;
+  Object.assign(state.goal.grafts[1], { is: 'down', cell: cellAt(1, 4) });
+  state.units[0].moved = false;
+  assert.equal(act(state, { type: 'move', unit: 'boxer', to: cellAt(1, 4) }).state.over, 'won');
+});
+
+test('Falling Iron: a man drops his graft when he runs, and gets away with it from the top edge', () => {
+  const held = (row) => { const state = stage('falling-iron', ['boxer', 1, row + 1], ['hand', 1, row]); Object.assign(state.goal.grafts[0], { is: 'held', by: active(state, 'humans')[0].id }); return state; };
+  const caught = held(4), man = active(caught, 'humans')[0];
+  man.hp = 1;
+  const after = act(caught, { type: 'attack', unit: 'boxer', target: man.id }).state;
+  assert.deepEqual([after.goal.grafts[0].is, after.goal.grafts[0].cell], ['down', cellAt(1, 4)]);
+  const gone = end(held(0));
+  assert.deepEqual([gone.over, gone.why], ['lost', 'graft']);
+});
+
+test('Market Wagon: it rolls a hex a round, stops for a hero in the road, and falls apart at the last pin', () => {
+  const free = stage('market-wagon', ['boxer', 3, 8], ['hand', 0, 5]);
+  assert.equal(end(free).goal.at, 1);
+  const blocked = stage('market-wagon', ['boxer', 3, 2], ['hand', 0, 5]);
+  assert.equal(end(blocked).goal.at, 0);
+  assert.equal(jobFor(blocked, find(blocked, 'boxer')).off, undefined);
+  blocked.goal.pins = 1;
+  assert.equal(act(blocked, { type: 'use', unit: 'boxer' }).state.over, 'won');
+  const crowded = stage('market-wagon', ['boxer', 3, 2], ['hand', 3, 3]);
+  assert.equal(jobFor(crowded, find(crowded, 'boxer')).off, true, 'not with a man beside him');
+  assert.throws(() => act(crowded, { type: 'use', unit: 'boxer' }));
+});
+
+test('Market Wagon: it is lost at the bottom of the lane', () => {
+  let state = stage('market-wagon', ['boxer', 0, 1], ['hand', 6, 7]);
+  for (let round = 0; round < 12 && !state.over; round++) state = pass(state);
+  assert.deepEqual([state.over, state.why], ['lost', 'wagon']);
+});
+
+test('Gatehouse: a man needs a whole turn at the winch, and dawn wins', () => {
+  const state = stage('gatehouse', ['boxer', 0, 8], ['hand', 3, 7]);
+  let next = end(state);
+  next = act(next, { type: 'move', unit: active(next, 'humans')[0].id, to: cellAt(3, 8) }).state;
+  assert.equal(next.over, null);
+  assert.equal(next.goal.winchTouched, true);
+  assert.equal(hooks(next).urgent(next), true);
+  next = pass(next); // The squad gets a round to move him.
+  assert.deepEqual([next.over, next.turn], [null, 'fold']);
+  next = pass(next);
+  assert.deepEqual([next.over, next.why], ['lost', 'winch']);
+
+  let quiet = stage('gatehouse', ['boxer', 0, 8], ['hand', 6, 0]);
+  quiet.round = 7;
+  quiet = pass(quiet);
+  assert.equal(quiet.over, 'won');
+});
+
+test('Clarion joins the gatehouse in round 2, and Pockets the wagon', () => {
+  assert.ok(find(pass(stage('gatehouse', ['boxer', 0, 8], ['hand', 6, 0])), 'clarion'));
+  assert.ok(find(pass(stage('market-wagon', ['boxer', 0, 1], ['hand', 6, 7])), 'pockets'));
+});

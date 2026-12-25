@@ -1,7 +1,7 @@
-// Pointy-top hex board: 7 wide, 9 tall. Odd rows shift half a hex to the right.
+// Pointy-top hex board: 7 wide, and 9 tall unless a mission needs more. Odd rows shift half a hex to the right.
 // A hex is known by one number, its "cell": row * COLS + col.
 export const COLS = 7;
-export const ROWS = 9;
+export let ROWS = 9;
 const WIDTH = Math.sqrt(3);
 
 export const cellAt = (col, row) => row * COLS + col;
@@ -41,8 +41,16 @@ export function step(cell, direction) {
   return onBoard(c, r) ? cellAt(c, r) : null;
 }
 
-const AROUND = allHexes().map(([c, r]) => neighbours(c, r).map(([a, b]) => cellAt(a, b)));
+const findNeighbours = () => allHexes().map(([c, r]) => neighbours(c, r).map(([a, b]) => cellAt(a, b)));
+let AROUND = findNeighbours();
 export const around = (cell) => AROUND[cell];
+
+/** Sets how tall the board is. The rules call this for the battle they are given, so nobody else has to. */
+export function setRows(rows) {
+  if (rows === ROWS) return;
+  ROWS = rows;
+  AROUND = findNeighbours();
+}
 
 const cube = (cell) => {
   const [col, row] = colRow(cell);

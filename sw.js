@@ -1,13 +1,20 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-const CACHE = 'farmhammer-v3';
+const CACHE = 'farmhammer-v9';
 const SHELL = [
   './',
   'src/battle/ai.js',
+  'src/battle/bell.js',
   'src/battle/hex.js',
+  'src/battle/machine-ai.js',
+  'src/battle/machine.js',
+  'src/battle/missions.js',
+  'src/battle/plan.js',
   'src/battle/random.js',
   'src/battle/roster.js',
   'src/battle/rules.js',
   'src/battle/toolyard.js',
+  'src/campaign/missions.js',
+  'src/campaign/progress.js',
   'src/install.js',
   'src/main.js',
   'src/render/iron.js',
@@ -17,28 +24,64 @@ const SHELL = [
   'src/scene/boxer.js',
   'src/scene/effects.js',
   'src/scene/models.js',
+  'src/scene/signs.js',
+  'src/scene/places/barn.js',
+  'src/scene/places/field.js',
+  'src/scene/places/gate.js',
+  'src/scene/places/lane.js',
+  'src/scene/places/pieces.js',
+  'src/scene/pasture.js',
+  'src/scene/plough.js',
   'src/scene/stage.js',
   'src/scene/textures.js',
   'src/scene/yard.js',
   'src/style.css',
+  'src/ui/campaign.css',
+  'src/ui/campaign.js',
+  'src/ui/audio-list.js',
   'src/ui/hud.js',
+  'src/ui/machine.css',
+  'src/ui/sound.css',
   'src/ui/sound.js',
+  'src/ui/squad.js',
+  'src/ui/story.css',
+  'src/ui/story.js',
+  'src/battle/units.js',
+  'src/missions/chatter.js',
+  'src/missions/falling-iron.js',
+  'src/missions/gatehouse.js',
+  'src/missions/long-barn.js',
+  'src/missions/market-wagon.js',
+  'src/missions/tool-yard.js',
   'vendor/three.js',
   'assets/fonts/grenze-400.woff2',
   'assets/fonts/grenze-600.woff2',
   'assets/fonts/grenze-gotisch.woff2',
   'assets/models/boxer.glb',
+  'assets/models/engine.glb',
   'assets/models/shed.glb',
   'assets/models/skull.glb',
   'assets/models/figures.glb',
+  'assets/models/rebellion.glb',
+  'assets/map/held.webp',
+  'assets/map/won.webp',
+  'assets/audio/effects.mp3',
+  'assets/audio/title.mp3',
+  'assets/audio/battle.mp3',
+  'assets/audio/arrival.mp3',
+  'assets/audio/thunderplough.mp3',
+  'assets/audio/victory.mp3',
+  'assets/audio/defeat.mp3',
   'manifest.webmanifest',
   'assets/icons/iron-180.png',
   'assets/icons/iron-192.png',
   'assets/icons/iron-512.png',
 ];
 
+// 'no-cache' asks the server whether each file changed. Without it the browser may reuse files for
+// ten minutes on GitHub Pages, and mix old and new ones.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL.map((file) => new Request(file, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -55,7 +98,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const fresh = await fetch(request);
+      const fresh = await fetch(request, { cache: 'no-cache' });
       if (fresh.ok) event.waitUntil(cache.put(request, fresh.clone()));
       return fresh;
     } catch (err) {

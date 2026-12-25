@@ -1,5 +1,7 @@
 // The flat parts of the screen: tags over heads, the Light, the order card and its buttons.
-import { LIGHT_MAX, active, sheet, sideOf } from '../battle/rules.js';
+import { LEVERS, STRAIN_CHOKE, STRAIN_SAFE, driver } from '../battle/machine.js';
+import { LIGHT_MAX, active, guardOf, hooks, sheet, sideOf, strideOf } from '../battle/rules.js';
+import { sound } from './sound.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -13,11 +15,15 @@ function el(name, props = {}, ...children) {
   return node;
 }
 
-export const healthWord = (unit) => (sideOf(unit) === 'fold' ? 'Grit' : 'Nerve');
+export const healthWord = (unit) => (sheet(unit).hollow ? 'Straw' : sideOf(unit) === 'fold' ? 'Grit' : 'Nerve');
 
 export function createHud() {
   const tags = new Map();
-  const layer = $('#tags');
+  const layer = $('#tags'), signs = [];
+  const tips = [...$('#menu ul').children]; // For missions that bring no help of their own.
+
+  /** Where the words now in the air are, so that new ones find a gap. */
+  const shouts = [];
 
   function tagFor(unit) {
     if (!tags.has(unit.id)) {
@@ -30,7 +36,7 @@ export function createHud() {
   }
 
   return {
-    screen(name) { document.body.dataset.screen = name; },
+    screen(name) { document.body.dataset.screen = name; sound.screen(name); },
 
     /** Sets the number and bar on one unit's tag. `after` shows what a hit would leave. */
     tag(unit, { hp = unit.hp, after = hp, note = '', out = unit.out } = {}) {
@@ -51,10 +57,19 @@ export function createHud() {
       }
     },
     float({ x, y }, text, { color = '', words = false } = {}) {
-      const half = words ? text.length * 4.4 + 8 : 14;
+      const half = words ? Math.min(text.length * 4.4, 112) + 10 : 14;
       const inside = Math.min(innerWidth - half - 4, Math.max(half + 4, x));
       const node = el('div', { className: `float${words ? ' words' : ''}` }, el('b', {}, text));
-      node.style.transform = `translate(${inside}px, ${y}px)`;
+      // Words keep clear of the bars at the top and of each other, even when a whole crowd shouts at once.
+      let down = y;
+      if (words) {
+        down = Math.max(y, document.body.hasAttribute('data-machine') ? 118 : 74);
+        for (let i = 0; i < shouts.length; i++) if (Math.abs(shouts[i].y - down) < 27 && Math.abs(shouts[i].x - inside) < shouts[i].half + half) { down = shouts[i].y + 27; i = -1; }
+        const shout = { x: inside, y: down, half };
+        shouts.push(shout);
+        setTimeout(() => shouts.splice(shouts.indexOf(shout), 1), 1850);
+      }
+      node.style.transform = `translate(${inside}px, ${down}px)`;
       if (color) node.style.color = color;
       layer.append(node);
       setTimeout(() => node.remove(), words ? 1850 : 950);
@@ -62,6 +77,8 @@ export function createHud() {
 
     top(state, spend = 0) {
       $('#round').textContent = `Round ${state.round}`;
+      $('#goal').textContent = hooks(state).goalText?.(state) ?? '';
+      $('#goal').classList.toggle('late', Boolean(hooks(state).urgent?.(state)));
       const pips = Array.from({ length: LIGHT_MAX }, (_, i) => el('i', { className: i < state.light - spend ? 'lit' : i < state.light ? 'spent' : '' }));
       $('#light').replaceChildren(el('span', {}, 'Light'), ...pips);
       $('#light').setAttribute('aria-label', `${state.light} of ${LIGHT_MAX} Light`);
@@ -79,16 +96,65 @@ export function createHud() {
     clear() {
       $('#banner').classList.remove('on');
       for (const node of layer.querySelectorAll('.float')) node.remove();
+      for (const { node } of tags.values()) node.hidden = true;
+    },
+
+    /** Sets the menu and the board's name for a mission, and hides the Light where there is none yet. */
+    setting({ words = {}, light }, name) {
+      $('#menu-title').textContent = name ?? '';
+      const more = [light === null ? null : ['Red triangles', 'mark hexes where a human could hit your hero next turn. A solid one means they could bring your hero down.'], ['Hold a finger', 'on anyone to see their details and the hexes they threaten. Pinch to zoom.']].filter(Boolean);
+      $('#menu ul').replaceChildren(...(words.help ? [...words.help, ...more].map(([strong, text]) => el('li', {}, el('b', {}, strong), ` ${text}`)) : tips));
+      $('#light').hidden = light === null;
+      $('#view').setAttribute('aria-label', `${words.place ?? name}, a hex board. Tap a hero, then tap where to go or whom to hit.`);
+    },
+
+    /** Words that sit on hexes: [{ x, y, text, warn }]. */
+    signs(list) {
+      while (signs.length < list.length) signs.push(layer.insertBefore(el('div', { className: 'sign' }, el('b')), layer.firstChild));
+      signs.forEach((node, i) => {
+        node.hidden = !list[i];
+        if (!list[i]) return;
+        node.style.transform = `translate(${list[i].x.toFixed(1)}px, ${list[i].y.toFixed(1)}px)`;
+        if (node.firstChild.textContent !== list[i].text) node.firstChild.textContent = list[i].text;
+        node.classList.toggle('warn', Boolean(list[i].warn));
+      });
+    },
+
+    /** Boxer's Grit, the Strain and the fire, while the Thunderplough is up. `after` is the state a lever would leave. */
+    engine(state, after = null) {
+      document.body.toggleAttribute('data-machine', Boolean(state.machine));
+      if (!state.machine) return;
+      const { strain, fire, choked } = state.machine, boxer = driver(state), most = sheet(boxer).hp;
+      const next = after?.machine.strain ?? strain, high = Math.max(strain, next);
+      const pip = (i) => el('i', { className: [i < Math.min(strain, next) ? 'on' : i < high ? 'change' : '', i >= STRAIN_SAFE ? 'hot' : ''].join(' ') });
+      const grit = el('i');
+      grit.style.width = `${(100 * boxer.hp) / most}%`;
+      $('#engine').className = next > STRAIN_CHOKE ? 'over' : next > STRAIN_SAFE ? 'hot' : '';
+      $('#engine').replaceChildren(
+        el('div', { className: 'grit' }, el('span', {}, 'Boxer ', el('b', {}, String(boxer.hp))), el('div', { className: 'bar' }, grit)),
+        el('div', { className: 'strain' }, el('span', {}, 'Strain ', el('b', {}, choked ? 'choked' : String(next))), el('div', { className: 'pips' }, ...Array.from({ length: Math.max(STRAIN_CHOKE, high) }, (_, i) => pip(i)))),
+        el('div', { className: 'fire' }, el('span', {}, 'Fire ', el('b', {}, `${fire} ${fire === 1 ? 'round' : 'rounds'}`)), el('div', { className: 'pips' }, ...Array.from({ length: state.bell.fire }, (_, i) => el('i', { className: i < fire ? 'on' : '' })))),
+      );
+    },
+
+    /** The row of levers: { lever: { off, pulled, onClick } }, or nothing to take it away. */
+    levers(list = null) {
+      $('#levers').replaceChildren(...Object.entries(list ?? {}).map(([id, { off, pulled, onClick }]) => {
+        const { name, strain } = LEVERS[id];
+        const button = el('button', { className: pulled ? 'pulled' : '', 'aria-disabled': String(Boolean(off)) }, name, el('small', {}, pulled ? 'Pulled' : `Strain ${strain > 0 ? '+' : '−'}${Math.abs(strain)}`));
+        button.addEventListener('click', onClick);
+        return button;
+      }));
     },
 
     /* The order card */
     hint(text) { $('#card').replaceChildren(el('p', { className: 'hint' }, text)); },
-    unit(unit, extra = '') {
+    unit(unit, extra = '', state = null) {
       const s = sheet(unit), stat = (label, value) => el('span', {}, `${label} `, el('b', {}, String(value)));
       const about = s.trait ? el('p', { className: 'sum' }, el('b', {}, `${s.trait[0]}: `), s.trait[1]) : null;
       $('#card').replaceChildren(
         el('div', { className: 'head' }, el('h2', {}, s.name), el('span', { className: 'role' }, s.role)),
-        el('div', { className: 'stats' }, stat(healthWord(unit), unit.hp), stat('Power', s.power), stat('Guard', s.guard), stat('Stride', s.stride), stat('Reach', s.reach)),
+        el('div', { className: 'stats' }, stat(healthWord(unit), unit.hp), stat('Power', s.power), stat('Guard', guardOf(unit)), stat('Stride', state ? strideOf(state, unit) : s.stride), stat('Reach', s.reach)),
         extra ? el('p', { className: 'sum' }, extra) : about,
       );
     },
@@ -105,13 +171,13 @@ export function createHud() {
       }));
     },
 
-    end(state) {
+    end(state, words = {}) {
       const heroes = active(state, 'fold').length, won = state.over === 'won';
-      $('#end-title').textContent = won ? 'The yard is ours' : 'Back to the barn';
-      $('#end-text').textContent = won
-        ? 'The last lantern bobs away down the lane. Nobody is hurt, and nobody is coming back for the keys.'
-        : 'The squad is bruised, not beaten. The tools will still be there tomorrow night.';
-      const facts = [['rounds', state.round], ['humans driven off', state.units.filter((u) => sideOf(u) === 'humans' && u.out).length], ['heroes standing', heroes]];
+      const [title, text] = won ? words.won ?? ['It is ours', ''] : words.lost?.[state.why] ?? words.lost?.[''] ?? ['Back to the barn', 'The squad is bruised, not beaten. Try again.'];
+      $('#end-title').textContent = title;
+      $('#end-text').textContent = text;
+      const left = state.units.filter((u) => sideOf(u) === 'humans' && !sheet(u).hollow && u.out).length;
+      const facts = [[state.round === 1 ? 'round' : 'rounds', state.round], state.units.some((u) => sheet(u).hollow) ? null : ['humans driven off', left], state.machine ? ['Grit left in Boxer', driver(state).hp] : [heroes === 1 ? 'hero standing' : 'heroes standing', heroes]].filter(Boolean);
       $('#end-facts').replaceChildren(...facts.map(([label, value]) => el('div', {}, el('dt', {}, label), el('dd', {}, String(value)))));
     },
   };

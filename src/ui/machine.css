@@ -1,0 +1,41 @@
+/* The Thunderplough's bars under the top bar, and its row of levers. Both show only while it is up. */
+#engine, #levers:empty { display: none; }
+[data-screen=battle][data-machine] #engine { display: grid; }
+#engine { position: absolute; z-index: 1; left: 0; right: 0; top: calc(var(--t) + 56px); grid-template-columns: 1fr 1.35fr 1.1fr; gap: 12px; padding: 4px calc(var(--r) + 14px) 8px calc(var(--l) + 14px); font-size: 16px; line-height: 1.1; pointer-events: none; text-shadow: 0 0 4px #000, 0 1px 3px #000; }
+#engine span { white-space: nowrap; }
+#engine b { font-size: 18px; }
+#engine .bar, #engine .pips { height: 11px; margin-top: 3px; }
+#engine .bar { background: #000c; border: 1px solid #000; }
+#engine .bar i { display: block; height: 100%; background: var(--amber); }
+#engine .pips { display: flex; gap: 2px; }
+#engine .pips i { flex: 1; background: #3a333f; border: 1px solid #000; }
+#engine .strain .on { background: #ffd9a0; }
+#engine .strain .hot { transform: skewX(-18deg); background: #52302c; }
+#engine .strain .hot.on { background: var(--alarm); }
+#engine .strain .change { background: #fff; animation: blink 0.45s infinite alternate; }
+#engine .fire .on { background: linear-gradient(#fff0c4, var(--amber)); clip-path: polygon(50% 0, 88% 45%, 80% 100%, 20% 100%, 12% 45%); }
+#engine.hot .strain b, #engine.over .strain b { color: #ff9a80; }
+
+#levers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+#levers button { padding: 5px 2px 6px; background: linear-gradient(#8a4a1c, #5d2a10); border-top: 3px solid var(--amber); }
+#levers button small { font-size: 14px; white-space: nowrap; }
+#levers button[aria-disabled=true] { background: #35120f; border-top-color: #6b4a3a; }
+#levers button.pulled { background: #2f2415; border-top-color: #6b4a3a; color: #ffd9a0; }
+[data-machine] #panel { height: calc(232px + var(--b)); }
+[data-machine] #speech { top: calc(var(--t) + 106px); }
+/* Talk never swallows a tap meant for the board behind it. */
+#speech { pointer-events: none; }
+
+/* While the machine arrives there is nothing to press, so the picture gets the whole screen. */
+#panel, #engine, #tags { transition: opacity 0.4s; }
+[data-watch] :is(#panel, #engine, #tags, #light, #round) { opacity: 0; pointer-events: none; }
+[data-watch] #speech { top: calc(var(--t) + 62px); }
+
+body:not([data-mission=the-bell]) [data-for=the-bell], body:not([data-mission=tool-yard]) [data-for=tool-yard] { display: none; }
+#notice { position: fixed; z-index: 9; left: 12px; right: 12px; top: calc(var(--t) + 70px); max-width: 460px; margin: 0 auto; padding: 14px 16px; background: var(--lime); color: var(--deep); border-radius: 4px; font-size: 18px; }
+
+@media (min-aspect-ratio: 6/5) {
+  #engine { right: calc(330px + var(--r)); max-width: 560px; }
+  [data-machine] #panel { height: auto; }
+  #levers { grid-template-columns: 1fr 1fr; }
+}

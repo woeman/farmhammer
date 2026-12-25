@@ -1,0 +1,38 @@
+// Choosing who goes, for the missions that let you.
+import { ROSTER } from '../battle/roster.js';
+
+const $ = (selector) => document.querySelector(selector);
+
+/** Resolves with the heroes picked, fixed ones first, or null if the player went back. */
+export function pickSquad({ fixed, choose, from, suggest, note = '' }, sound) {
+  const picked = new Set(suggest);
+  const list = $('#pick-list'), go = $('#pick-go');
+  document.body.dataset.screen = 'pick';
+  const row = (kind, always) => {
+    const { name, role, signature } = ROSTER[kind], button = document.createElement('button'), small = document.createElement('small');
+    small.textContent = always ? 'Always goes on this one' : `${role}. ${signature.name}`;
+    button.append(document.createElement('i'), name, small);
+    if (always) button.setAttribute('aria-disabled', 'true');
+    button.addEventListener('click', () => {
+      if (always) return;
+      sound.play('tap');
+      if (picked.has(kind)) picked.delete(kind);
+      else { if (picked.size === choose) picked.delete([...picked][0]); picked.add(kind); }
+      show();
+    });
+    return { kind, always, button };
+  };
+  const rows = [...fixed.map((kind) => row(kind, true)), ...from.map((kind) => row(kind, false))];
+  list.replaceChildren(...rows.map((r) => r.button));
+  function show() {
+    for (const { kind, always, button } of rows) button.setAttribute('aria-pressed', String(always || picked.has(kind)));
+    const left = choose - picked.size;
+    $('#pick-text').textContent = `${left ? `Choose ${left} more.` : `Choose ${choose}. Tapping another swaps them in.`} ${note}`;
+    go.setAttribute('aria-disabled', String(left > 0));
+  }
+  show();
+  return new Promise((done) => {
+    go.onclick = () => { if (picked.size === choose) { sound.play('tap'); done([...fixed, ...picked]); } };
+    $('#pick-back').onclick = () => { sound.play('tap'); done(null); };
+  });
+}

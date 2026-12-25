@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { AUDIO } from '../src/ui/audio-list.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
@@ -14,7 +15,20 @@ test('every file saved for offline play exists', () => {
 test('every script, and every model the game loads, is saved for offline play', () => {
   const scripts = readdirSync(new URL('src', root), { recursive: true }).filter((f) => f.endsWith('.js')).map((f) => `src/${f}`);
   const models = [...read('src/scene/models.js').match(/NAMES = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => `assets/models/${m[1]}.glb`);
+  models.push(...[...read('src/scene/models.js').match(/EXTRA = \{(.*)\}/)[1].matchAll(/\[([^\]]*)\]/g)].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((n) => `assets/models/${n[1]}.glb`)));
+  assert.ok(models.includes('assets/models/engine.glb'));
   for (const file of [...scripts, ...models]) assert.ok(shell.includes(file), file);
+});
+
+test('all the music and effects exist, are saved for offline play, and cover every sound the game asks for', () => {
+  for (const name of [...Object.keys(AUDIO.tracks), 'effects']) {
+    assert.ok(exists(`assets/audio/${name}.mp3`), name);
+    assert.ok(shell.includes(`assets/audio/${name}.mp3`), name);
+  }
+  const main = read('src/main.js');
+  const asked = [...main.matchAll(/sound\.play\('([a-z]+)'/g)].map((m) => m[1]);
+  assert.ok(asked.length > 0);
+  for (const name of asked) assert.ok(AUDIO.effects[name], name);
 });
 
 test('the install manifest has a normal and a maskable icon that exist', () => {

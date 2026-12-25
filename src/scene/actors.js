@@ -4,7 +4,7 @@ import { spot } from '../battle/hex.js';
 import { floorAt, place } from './yard.js';
 import { poseBoxer } from './boxer.js';
 
-const SIZE = { tallow: 1.12, nettle: 1.12, quill: 1.08, hand: 1.08, gateman: 1.12, fowler: 1.08, foreman: 1.12 };
+const SIZE = { tallow: 1.12, nettle: 1.12, quill: 1.08, hand: 1.08, gateman: 1.12, fowler: 1.08, foreman: 1.12, pockets: 1.2, clarion: 1.12, straw: 1.1, tallstraw: 1.12 };
 const TURN = Math.PI * 2;
 const ease = (t) => t * t * (3 - 2 * t);
 const arc = (t) => Math.sin(Math.PI * t);
@@ -48,7 +48,7 @@ export class Actor {
       this.body = holder;
       this.arm = arm ?? holder.add(new Group()).children.at(-1); // Tallow's hands are full of lantern.
       this.lean.add(holder);
-      this.height = unit.kind === 'foreman' ? 2.4 : 2.15;
+      this.height = { foreman: 2.4, tallstraw: 2.9, pockets: 1.95 }[unit.kind] ?? 2.15;
     }
     this.rest = { position: this.arm.position.clone(), rotation: this.arm.rotation.clone(), parent: this.arm.parent };
     this.ring = new Mesh(base(side), new MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
@@ -169,6 +169,21 @@ export class Actor {
     await this.tween(700, () => {});
     await this.tween(500, (t) => { this.lean.scale.setScalar(Math.max(0.001, 1 - ease(t))); });
     this.root.visible = false;
+  }
+
+  /** Straw has nothing to run away with, so it drops where it stood. */
+  async heap() {
+    this.ring.visible = false;
+    await this.tween(420, (t) => { const k = ease(t); this.lean.scale.set(1 + k * 0.5, 1 - k * 0.86, 1 + k * 0.5); this.lean.rotation.z = k * 0.2; });
+    await this.tween(500, () => {});
+    await this.tween(300, (t) => { this.lean.scale.y = 0.14 * (1 - t) + 0.001; });
+    this.root.visible = false;
+  }
+
+  /** Comes up out of the ground, or down from a height when `from` is above it. */
+  rise(from = -2.2) {
+    this.root.visible = true;
+    return this.tween(620, (t) => { this.lean.position.y = from * (1 - ease(t)); });
   }
 
   pickUpTool() {
