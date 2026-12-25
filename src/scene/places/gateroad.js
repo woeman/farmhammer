@@ -5,7 +5,7 @@ import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { Pile, backdrop } from '../yard.js';
 import { banner, main, rib, sentinel, spire } from './gothic.js';
-import { FLOOR, tufts, wall } from './pieces.js';
+import { tufts, wall } from './pieces.js';
 import { setUp } from './setting.js';
 
 const ROWS = 9;

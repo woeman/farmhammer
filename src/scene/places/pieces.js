@@ -66,7 +66,7 @@ export function hedge(pile, between, x0, z0, x1, z1, { high = 1.25, thick = 0.62
   for (let i = 0; i <= steps; i++) {
     const t = i / steps, h = high * between(0.8, 1.1);
     const x = x0 + (x1 - x0) * t + between(-0.1, 0.1), z = z0 + (z1 - z0) * t + between(-0.1, 0.1);
-    pile.add('mud', new IcosahedronGeometry(1, 0), '#1f2a16', { at: [x, h * 0.45, z], turn: [between(0, 3), between(0, 3), 0], scale: [thick * 0.85, h * 0.5, thick * 0.85] });
+    pile.add('mud', new IcosahedronGeometry(1, 0), '#0b1007', { at: [x, h * 0.45, z], turn: [between(0, 3), between(0, 3), 0], scale: [thick * 0.85, h * 0.5, thick * 0.85] });
     pile.plants.clump(between, x, h * 0.46, z, [thick, h * 0.56, thick], { count, leaf: 0.15, ...tones });
     if (between(0, 1) < 0.4) pile.add('wood', new CylinderGeometry(0.02, 0.035, h * 0.8, 4), '#4a3a2a', { at: [x0 + (x1 - x0) * t, h * 0.95, z0 + (z1 - z0) * t], turn: [between(-0.6, 0.6), 0, between(-0.6, 0.6)] });
   }

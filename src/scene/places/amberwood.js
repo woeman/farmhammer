@@ -1,5 +1,5 @@
 // The old road through the wood, in the cold before a thaw. Four iron posts stand along it, and it gets lighter with every one that is lit.
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, Vector3 } from '../../../vendor/three.js';
+import { ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry, Vector3 } from '../../../vendor/three.js';
 import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { POSTS, THE_AMBER_WOOD } from '../../missions/the-amber-wood.js';

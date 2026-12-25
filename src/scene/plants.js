@@ -37,7 +37,7 @@ export class Plants {
   }
 
   /** Leaves over a round shape, such as a bush: `size` is its half width, half height and half depth. Those on top are paler. */
-  clump(between, x, y, z, size, { count = 40, leaf = 0.16, low = ['#26351d', '#31431f', '#3a4d26'], high = ['#5c7034', '#6d8240', '#4f6430'] } = {}) {
+  clump(between, x, y, z, size, { count = 40, leaf = 0.16, low = ['#3a5230', '#4a6636', '#58743c'], high = ['#7f9a4a', '#94ac58', '#6c8842'] } = {}) {
     for (let i = 0; i < count; i++) {
       const a = between(0, 6.283), up = between(-0.35, 1), round = Math.sqrt(1 - up * up), n = [Math.cos(a) * round, up, Math.sin(a) * round];
       const s = leaf * between(0.7, 1.3), t = between(0, 6.283), c = [x + n[0] * size[0], y + n[1] * size[1], z + n[2] * size[2]];
