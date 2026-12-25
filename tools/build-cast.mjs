@@ -242,7 +242,7 @@ async function build(name) {
       const texture = source[`get${slot}Texture`]();
       if (!texture) continue;
       let image = Buffer.from(texture.getImage());
-      const wide = detail ? (cast.detail ?? 384) : (cast.color ?? 640);
+      const wide = detail ? (cast.detail ?? 256) : (cast.color ?? 640);
       if (!detail && part.dye) {
         const { data, info } = await sharp(image).removeAlpha().raw().toBuffer({ resolveWithObject: true });
         for (let i = 0; i < data.length; i += 3) { const c = part.dye([data[i], data[i + 1], data[i + 2]]); data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; }
@@ -311,7 +311,7 @@ async function build(name) {
 /** Scenery and livestock that stand still, several to a file: [community model, height, triangles]. */
 const SETS = {
   props: {
-    hay: ['hay-round', 1.25, 1500], cart: ['wagon-hay', 2.3, 5000], trough: ['trough-metal', 0.85, 2000], drystone: ['wall-stone', 1.1, 2600],
+    hay: ['hay-round', 1.1, 1500], cart: ['wagon-hay', 2.3, 5000], trough: ['trough-metal', 0.85, 2000], drystone: ['wall-stone', 1.1, 2600],
     fence: ['fence-rail', 1.3, 1200], tree: ['tree-gnarled', 5.2, 4000], crates: ['barrels-crates', 1.5, 3000], rack: ['tool-rack', 2, 4000], plough: ['plough', 1.4, 3000], barn: ['barn-timber', 9, 7000],
   },
   livestock: { pony: ['horse', 2.05, 6000], hen: ['hen', 0.62, 1500], sheep: ['sheep', 1.15, 2500], pig: ['pig', 0.95, 2200], goose: ['goose', 0.95, 1500] },

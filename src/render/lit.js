@@ -44,7 +44,7 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
     /** Someone from the cast. `shade` tints their clothes, so that a row of Hired Hands is not one man six times. */
     figure: (name, shade = '#ffffff') => getFigure(name, (base) => (STUFF.has(base.name) ? kit.stuff(base.name) : cache[`${name} ${base.name} ${shade}`] ??= brighter(base, shade, BRIGHT[name] ?? 2.1))),
     /** A piece of scenery or an animal from a file that holds several. */
-    piece: (file, name) => getPiece(file, name, (base) => cache[`${file} ${name}`] ??= brighter(base, '#ffffff', file === 'props' ? 1.25 : 1.5)),
+    piece: (file, name) => getPiece(file, name, (base) => cache[`${file} ${name}`] ??= brighter(base, '#ffffff', file === 'props' ? 1.05 : 1.5)),
     model: (name) => getModel(name, (base) => {
       const material = base.clone();
       material.emissiveIntensity = s.glow;
