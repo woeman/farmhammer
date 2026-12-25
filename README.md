@@ -117,7 +117,7 @@ Everything heard in the game is our own, written as code in `tools/audio/` and r
 Game code only needs `src/ui/sound.js`:
 
 ```js
-sound.music('thunderplough');  // title, battle, thunderplough, victory, defeat, or null for silence
+sound.music('thunderplough');  // title, battle, thunderplough, walk, victory, defeat, or null for silence
 sound.play('stomp');           // any effect named in src/ui/audio-list.js
 ```
 
