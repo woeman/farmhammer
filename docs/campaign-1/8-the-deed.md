@@ -8,7 +8,7 @@
 |---|---|
 | **Place** | The farmhouse garden in the early morning: clipped hedges, crates of unsold furniture, a wide porch with a white door |
 | **Squad** | 1 Tallow, plus 3 picks. Suggested: Nettle, Quill and Marrow. Boxer is not available |
-| **Enemies** | Squire Thrale on the porch, a Gateman and a Fowler. Two Hired Hands come when he calls |
+| **Enemies** | Squire Thrale on the porch, a Hired Hand and two Fowlers. Two Hired Hands come when he calls |
 | **Win** | Make Thrale run. Anyone still with him goes too |
 | **Lose** | Every hero is down |
 | **Extra goal** | Make Thrale run while at least one of his men is still there |
@@ -41,7 +41,7 @@
 |---|---|---|
 | Start | **Thrale** | Four hundred acres and all fixtures! You are FIXTURES! |
 | Straight after | **Marrow** | Say that again, but closer. |
-| His Gateman runs | **Gateman** | You owe me for March! |
+| A Hired Hand runs | **Hired Hand** | You owe me for March! |
 | His Fowler runs | **Fowler** | You owe me for the SALT! |
 | Thrale is first hurt | **Thrale** | My grandfather owned your grandfather! |
 | Straight after, if Nettle is there | **Nettle** | My grandfather ate your grandfather's hat. |
@@ -97,5 +97,5 @@
 - The gap where Boxer should be is the difficulty. Leave his start hex empty in the squad screen, with his collar hanging on it.
 - Tallow is always in this squad, because the last scenes need her and her lantern.
 - The tune in the last scene must be our own, and stays wordless in this campaign.
-- Built. Thrale's Power is 5, not 6, so a squad without Marrow still has a fair chance.
+- Built. Marrow's Power is 4, not 5, because every squad with her won. A Hired Hand and a second Fowler stand in the garden instead of a Gateman, whose Guard shut out squads without Marrow. The map picture still shows him. The squad screen says to take someone who can stand at the front.
 - The flicker is a single frame of cold white. Players who miss it should be able to argue about it with players who didn't.

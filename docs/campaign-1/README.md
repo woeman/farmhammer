@@ -168,15 +168,17 @@ Missions 2 to 5 were retuned after they were built, so that each is a little har
 | 3 The Tool Yard | 99% | 90% | 59% | 77% | 75% | 81% |
 | 4 Market Wagon | 95% | 80% | 59% | 74% | 100% | 77% |
 | 5 The Gatehouse | 97% | 92% | 19% | 79% | 90% | 72% |
+| 6 Under the Threshing Floor | 96% | 78% | 65% | 63% | new | 76% |
 | 7 The Bell | 95% | 66% | 40% | 57% | 65% | 65% |
+| 8 The Deed | 83% | 88% | 43% | 77% | new | 73% |
 
 The Gatehouse leans on signatures: a player who uses them wins it more often than Market Wagon, and one who never does usually loses. Real players should settle whether that is right.
 
 What the first simulation does and doesn't show:
 
 - **Every mission here can be won**, and the last one is the hardest, as it should be.
-- **Mission 6 is probably too easy.** The computer never forgets the goal, and a person does. Settle this by playing, and add a Hired Hand to a wave if they feel flat.
-- **The squad matters a lot in mission 8.** With Marrow most squads win nearly every time, because she outranges everyone. The careful player won only 1 battle in 10 with Tallow, Quill, Pockets and Clarion.
+- **Mission 6 looked too easy here,** and was harder once built. The table above has the numbers to go by.
+- **The squad matters a lot in mission 8.** In the first simulation most squads with Marrow won nearly every time, and Tallow, Quill, Pockets and Clarion won 1 battle in 10. As built, Marrow hits for 4 and a Hired Hand stands where the Gateman did, so that squad's careful player wins about half.
 - It leaves out Quill's *Barricade*, the grafts, and the extra goals. Mission 1 was not simulated, because it can't be lost.
 
 ## New here, not in the bible
