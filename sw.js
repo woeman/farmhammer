@@ -88,6 +88,7 @@ const SHELL = [
   'src/battle/units.js',
   'src/battle/tempers.js',
   'src/scene/feats.js',
+  'src/scene/onslaughts.js',
   'src/scene/sigils.js',
   'src/ui/feat-plate.js',
   'src/ui/tempers.css',

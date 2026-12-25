@@ -148,6 +148,7 @@ export class Actor {
   /** Puts everything back where the rules say it is, with no movement. */
   snap(unit) {
     this.lying = this.awake = false;
+    this.aloft = null;
     this.lock?.open(0);
     this.arm.visible = true;
     this.wear(unit.form);
@@ -294,6 +295,29 @@ export class Actor {
       this.bow.z = side * k * 0.16 * power;
       this.step(side * k * 1.2, 0.9);
     }).then(() => { this.lean.position.set(0, 0, 0); this.lean.rotation.x = this.lean.rotation.z = 0; this.lean.scale.setScalar(1); this.bow.nod = this.bow.z = 0; this.step(0); });
+  }
+
+  /**
+   * Knocked clean off their feet: up, over backwards as many times as `spins`, and down on their feet again a little way off.
+   * `aloft` is there until they land, so that whatever they do next waits for it.
+   */
+  launch(fromX, fromZ, { high = 1.4, spins = 1, far = 0.6, ms = 620, landed = () => {} } = {}) {
+    const from = this.root.position.clone(), angle = Math.atan2(from.x - fromX, from.z - fromZ), middle = this.height * 0.45;
+    const over = spins * TURN * (Math.cos(angle - this.turn) > 0 ? 1 : -1);
+    this.ring.visible = false;
+    return this.aloft = this.tween(ms, (t) => {
+      const a = over * (1 - (1 - t) ** 1.6), ahead = -middle * Math.sin(a);
+      this.root.position.set(from.x + Math.sin(angle) * far * t, from.y, from.z + Math.cos(angle) * far * t);
+      this.lean.rotation.x = a;
+      this.lean.position.set(Math.sin(this.turn) * ahead, arc(t ** 0.85) * high + middle * (1 - Math.cos(a)), Math.cos(this.turn) * ahead);
+      if (this.bones) { this.bones.arm.rotation.x = -2.2 * arc(t); this.step(t * 15, 1.5); }
+    }).then(() => {
+      this.lean.rotation.x = 0;
+      this.lean.position.set(0, 0, 0);
+      if (this.bones) { this.bones.arm.rotation.x = 0; this.step(0); }
+      landed(this.root.position);
+      return this.tween(130, (t) => { this.lean.scale.y = 1 - arc(t) * 0.22; });
+    }).then(() => { this.lean.scale.setScalar(1); this.aloft = null; });
   }
 
   shake() {
