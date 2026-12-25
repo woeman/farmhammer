@@ -24,9 +24,9 @@ export const GATEHOUSE = {
   squad: { fixed: [], choose: 3, from: ['tallow', 'nettle', 'quill', 'boxer', 'pockets'], suggest: ['tallow', 'nettle', 'quill'], places: [[2, 5], [3, 5], [4, 5]], note: 'Someone in the loft will join you.' },
   start: [['tallow', 2, 5], ['nettle', 3, 5], ['quill', 4, 5], ['hand', 2, 1], ['hand', 3, 1], ['hand', 4, 1], ['gateman', 3, 2]],
   waves: [
-    { round: 2, units: [['hand', 1, 0], ['hand', 5, 0], ['fowler', 3, 0]] },
+    { round: 2, units: [['hand', 1, 0], ['hand', 5, 0], ['gateman', 2, 0], ['fowler', 3, 0], ['fowler', 4, 0]] },
     { round: 4, units: [['hand', 2, 0], ['hand', 5, 0], ['hand', 1, 0], ['foreman', 3, 0], ['gateman', 4, 0]] },
-    { round: 6, units: [['hand', 1, 0], ['hand', 2, 0], ['hand', 4, 0], ['hand', 5, 0]] },
+    { round: 6, units: [['hand', 1, 0], ['hand', 2, 0], ['hand', 4, 0], ['hand', 5, 0], ['fowler', 3, 0]] },
   ],
   goal: { winchTouched: false },
 
@@ -64,7 +64,7 @@ export const GATEHOUSE = {
     castAfter: ['boxer', 'tallow', 'nettle', 'clarion'],
     before: [
       'Night. Boxer has pushed the wagon into the gap and is leaning on it. Lanterns are gathering on the road, many more than before.',
-      ['Quill', 'Fourteen of them, by my count. He has hired from two villages.'],
+      ['Quill', 'Nineteen of them, by my count. He has hired from two villages.'],
       ['Pockets', 'On credit. I\'ve seen his books. I\'ve been IN his books. They\'re delicious and very sad.'],
       ['Tallow', 'What do they do when the sun comes up?'],
       ['Pockets', 'Paid by the night, aren\'t they? Sun\'s up, they go home.'],

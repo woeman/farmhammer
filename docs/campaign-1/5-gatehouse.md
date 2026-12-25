@@ -18,9 +18,9 @@
 
 | Round | Arriving at the top |
 |---|---|
-| 2 | Two Hired Hands and a Fowler |
-| 4 | Two Hired Hands, a Gateman and Foreman Ruddock |
-| 6 | Three Hired Hands |
+| 2 | Two Hired Hands, a Gateman and two Fowlers |
+| 4 | Three Hired Hands, a Gateman and Foreman Ruddock |
+| 6 | Four Hired Hands and a Fowler |
 
 ## Special rules
 
@@ -32,7 +32,7 @@
 
 *Night. Boxer has pushed the wagon into the gap and is leaning on it. Lanterns are gathering on the road, many more than before.*
 
-- **Quill:** Fourteen of them, by my count. He has hired from two villages.
+- **Quill:** Nineteen of them, by my count. He has hired from two villages.
 - **Pockets:** On credit. I've seen his books. I've been IN his books. They're delicious and very sad.
 - **Tallow:** What do they do when the sun comes up?
 - **Pockets:** Paid by the night, aren't they? Sun's up, they go home.

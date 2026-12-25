@@ -22,6 +22,16 @@ test('every script, and every model the game loads, is saved for offline play', 
   for (const file of [...scripts, ...models]) assert.ok(shell.includes(file), file);
 });
 
+test('the page asks early for exactly the models the title needs', () => {
+  const names = [...read('src/scene/models.js').match(/NAMES = \[([^\]]*)\]/)[1].matchAll(/'([^']+)'/g)].map((m) => `assets/models/${m[1]}.glb`);
+  assert.deepEqual([...read('index.html').matchAll(/as="fetch" crossorigin href="([^"]+)"/g)].map((m) => m[1]).sort(), names.sort());
+});
+
+test('every model the game loads is squeezed', () => {
+  // If this fails, run: node tools/squeeze-models.mjs <the file>
+  for (const file of shell.filter((f) => f.endsWith('.glb'))) assert.ok(readFileSync(new URL(file, root)).includes('EXT_meshopt_compression'), file);
+});
+
 test('everyone who can turn up in a mission has their model loaded for it', () => {
   const source = read('src/scene/models.js'), names = (list) => [...list.matchAll(/'cast\/([^']+)'/g)].map((m) => m[1]);
   const always = names(source.match(/NAMES = \[([^\]]*)\]/)[1]);
