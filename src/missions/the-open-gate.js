@@ -81,7 +81,7 @@ export const THE_OPEN_GATE = {
       ['Boxer has the lamp.', 'Hand it on, once a round, to a hero next to him. The first time each hero takes it gives 1 Light.'],
     ],
     cast: ['boxer', 'nettle', 'tallow', 'pockets', 'clarion'],
-    stand: [[3, 6], [2, 6], [4, 6], [1, 7], [5, 7]],
+    stand: [[3, 6], [2, 7], [4, 7], [3, 8], [4, 5]],
     before: [
       'The road, still dark. Nineteen animals, a few woken friends, and one lamp. In front of them is the gate, freshly painted, with a lock on it as big as a loaf.',
       ['Nettle', 'We could go over it. Marrow could go THROUGH it.'],
@@ -109,7 +109,7 @@ export const THE_OPEN_GATE = {
     ],
     holdsAfter: 'boxer',
     castAfter: ['tallow', 'tattle', 'gilt', 'quill', 'boxer', 'calf'],
-    standAfter: [[2, 6], [4, 5], [5, 4], [1, 7], [3, 6], [3, 5]],
+    standAfter: [[2, 6], [4, 7], [4, 6], [2, 7], [3, 6], [3, 8]],
     after: [
       'The gate opens inwards. A calf is holding the other side of it.',
       'Clarion breathes in, and crows. The sun comes up behind him, exactly on time. Every lock on the farm falls open.',

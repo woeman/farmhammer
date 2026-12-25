@@ -81,7 +81,7 @@ export const THE_AMBER_WOOD = {
       ['If its keeper goes down,', 'the lamp waits on that hex for the next hero to walk there.'],
     ],
     cast: ['quill', 'tallow', 'damson', 'boxer'], lying: ['boxer'], holds: 'damson',
-    stand: [[4, 7], [3, 6], [2, 7], [1, 6]],
+    stand: [[4, 7], [3, 6], [2, 7], [4, 5]],
     before: [
       'A hollow in the wood, three nights later. A small fire. Boxer is asleep, with Pip the hen on his head. Around the fire are strangers. Tallow is walking round the circle, touching each one on the head.',
       ['Tallow', 'Seventeen. Eighteen.'],
@@ -111,7 +111,7 @@ export const THE_AMBER_WOOD = {
       { on: (e) => ['hand', 'lantern'].includes(e.type) && e.count === 4, say: ['Tallow', 'There. Now it\'s everybody\'s.'], teaches: true },
     ],
     castAfter: ['quill', 'damson', 'tallow', 'boxer', 'pockets'], lyingAfter: ['boxer'], holdsAfter: 'pockets',
-    standAfter: [[4, 7], [2, 7], [3, 6], [1, 6], [5, 6]],
+    standAfter: [[4, 7], [2, 7], [3, 6], [4, 5], [2, 5]],
     after: [
       'The fourth post catches. Light runs down the old road like water, all the way to the gate.',
       'Every Wintered animal in the wood stops, and turns to look. One by one, their locks fall open.',

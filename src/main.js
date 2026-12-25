@@ -659,6 +659,8 @@ function tell(id, scene, { cast = wordsFor(id).cast, stand = wordsFor(id).stand 
   if (!cast && state.mission !== id) { state = createBattle(id); stage.show(state); stage.mark([]); measure(); stage.setView('board', true); }
   if (cast) {
     state = { ...createBattle(id, cast.map((kind, i) => [kind, ...stand[i]])), scene: true, ...so };
+    // Where the machine is up from the start, a scene comes before it wakes or after it has stopped.
+    if (state.machine) { Object.assign(state, { machine: null, bell: null, terrain: MISSIONS[id].terrain }); state.units.forEach((unit, i) => Object.assign(unit, { aboard: false, out: false, cell: cellAt(...stand[i]) })); }
     stage.show(state);
     stage.pose(state);
     stage.mark([]);

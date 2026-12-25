@@ -89,7 +89,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   let lamp = null, lantern = skull; // Whichever of the two this battle has.
   const barricades = new Map();
   scene.add(lantern.crook);
-  const SIDE = { boxer: [-1.0, 0.1], tallow: [-0.62, 0.32], nettle: [-0.66, 0.3], quill: [-0.72, 0.3], marrow: [0.95, 0.2] };
+  const SIDE = { boxer: [-1.0, 0.1], tallow: [-0.62, 0.32], nettle: [-0.66, 0.3], quill: [-0.72, 0.3], marrow: [0.95, 0.2], damson: [0.7, 0.3], pockets: [-0.55, 0.3] };
 
   /** How bright the light is that somebody carries, from 0 to 1. */
   function keep(k) { lantern.glow(k); look.keep = k; }

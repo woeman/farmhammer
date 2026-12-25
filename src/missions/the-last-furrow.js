@@ -97,7 +97,7 @@ export const THE_LAST_FURROW = {
       return state.round === 1 ? 'Pull Drive, and walk him through the iron main.' : state.machine.fire === 1 ? `Last round of fire, and ${left(state)} to cut.` : null;
     },
     signs(state) {
-      if (state.round > 1 || state.over || left(state) < MAINS.length) return [];
+      if (!state.machine || state.round > 1 || state.over || left(state) < MAINS.length) return [];
       return firstWay(state).map((cell) => ({ id: `way-${cell}`, kind: 'way', cell }));
     },
     pullers: ({ goal }) => goal.pulling,
@@ -114,7 +114,7 @@ export const THE_LAST_FURROW = {
       ['The mill stays up.', 'The machine won\'t walk over it, and nobody wants it to.'],
     ],
     cast: ['boxer', 'tallow', 'quill', 'nettle', 'deacon'],
-    stand: [[3, 6], [2, 6], [4, 7], [1, 7], [5, 6]],
+    stand: [[3, 6], [2, 7], [4, 7], [2, 5], [4, 5]],
     before: [
       'Dusk. The yard. Every lamp is dark. On the hill, the mill is so bright that it hurts to look at. All its light runs down four pipes into the farmhouse windows.',
       ['Quill', 'She\'s pulled all of it into the house. All of it, for the whole farm. It\'ll go white by morning.'],

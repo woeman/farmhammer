@@ -81,7 +81,7 @@ export const THE_FARMHOUSE = {
       ['The skull is in the glass case', 'at the top of the room. A hero next to it can use their act to take it. Then it gives Light again, and there is Major\'s Dream.'],
     ],
     cast: ['boxer', 'tallow', 'hasp', 'gilt', 'slate'],
-    stand: [[3, 7], [2, 7], [4, 6], [2, 2], [4, 2]],
+    stand: [[4, 7], [3, 7], [2, 6], [2, 2], [3, 2]],
     before: [
       'The white front door. Hasp is standing in front of it with a ring of keys. Behind him is another ferret, asleep on his feet, with amber light creeping up his collar.',
       ['Hasp', 'I was told to keep this door shut, sir. Madam. Nobody told me who for.'],
@@ -116,7 +116,7 @@ export const THE_FARMHOUSE = {
     glimpse: 'Nothing. The lantern is dark. If you wait, somebody comes and puts a flower in it.',
     holdsAfter: 'tallow',
     castAfter: ['tallow', 'gilt', 'slate', 'boxer', 'hasp'],
-    standAfter: [[2, 6], [3, 5], [5, 5], [2, 7], [5, 7]],
+    standAfter: [[3, 7], [2, 6], [3, 4], [4, 7], [4, 8]],
     after: [
       'The pen is on the floor. The Latchkeepers are sitting by the wall, blinking. Slate puts on her hat. She looks at the deed, and at the page that isn\'t signed.',
       ['Director Slate', 'Well. I don\'t think I shall buy it a third time. It doesn\'t seem to stay bought.'],
