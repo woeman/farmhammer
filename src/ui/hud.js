@@ -22,6 +22,9 @@ export function createHud() {
   const tags = new Map();
   const layer = $('#tags');
 
+  /** Where the words now in the air are, so that new ones find a gap. */
+  const shouts = [];
+
   function tagFor(unit) {
     if (!tags.has(unit.id)) {
       const number = el('span', { className: 'n' }), full = el('i'), loss = el('u'), note = el('span', { className: 'note' });
@@ -57,7 +60,16 @@ export function createHud() {
       const half = words ? text.length * 4.4 + 8 : 14;
       const inside = Math.min(innerWidth - half - 4, Math.max(half + 4, x));
       const node = el('div', { className: `float${words ? ' words' : ''}` }, el('b', {}, text));
-      node.style.transform = `translate(${inside}px, ${y}px)`;
+      // Words keep clear of the bars at the top and of each other, even when a whole crowd shouts at once.
+      let down = y;
+      if (words) {
+        down = Math.max(y, document.body.hasAttribute('data-machine') ? 118 : 74);
+        for (let i = 0; i < shouts.length; i++) if (Math.abs(shouts[i].y - down) < 27 && Math.abs(shouts[i].x - inside) < shouts[i].half + half) { down = shouts[i].y + 27; i = -1; }
+        const shout = { x: inside, y: down, half };
+        shouts.push(shout);
+        setTimeout(() => shouts.splice(shouts.indexOf(shout), 1), 1850);
+      }
+      node.style.transform = `translate(${inside}px, ${down}px)`;
       if (color) node.style.color = color;
       layer.append(node);
       setTimeout(() => node.remove(), words ? 1850 : 950);
