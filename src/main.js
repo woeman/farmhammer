@@ -598,6 +598,8 @@ function toTitle() {
 /* ---------- Taps ---------- */
 
 function tap(x, y) {
+  const talk = $('#speech').getBoundingClientRect();
+  if (x > talk.left && x < talk.right && y > talk.top && y < talk.bottom) $('#speech').click(); // Read it, move on.
   if (busy) return;
   sure = false;
   const { cell, body } = stage.pick(x, y, state);

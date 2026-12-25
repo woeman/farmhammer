@@ -1,6 +1,4 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-// 'no-cache' asks the server whether each file changed. Without it the browser may reuse files for
-// ten minutes on GitHub Pages, and mix old and new ones.
 const CACHE = 'farmhammer-v8';
 const SHELL = [
   './',

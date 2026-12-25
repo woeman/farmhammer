@@ -137,9 +137,9 @@ Boxer's war machine: a walking plough-engine as tall as a barn, buried under Col
 
 | Lever | Effect | Strain |
 |---|---|---|
-| **Drive the Furrow** | Walks up to 4 hexes in a line, smashing walls. Humans in the way are thrown aside and lose 6 Nerve. It leaves a trench that gives the squad cover | +3 |
+| **Drive the Furrow** | Walks up to 4 hexes in a line, smashing walls. Humans in the way are thrown aside and lose 6 Nerve. It leaves a trench that gives the squad cover | +2 |
 | **Thresh** | Every human within 3 hexes in front loses 5 Nerve | +2 |
-| **Toll** | Every human on the map loses 2 Nerve, and every ally recovers 2 Grit | +2 |
+| **Toll** | Every human on the map loses 2 Nerve, and every ally recovers 2 Grit | +3 |
 | **Stand** | Takes half damage this round | −3 |
 
 4. **Strain.** It starts at 0. Above 8 the furnace chokes, the machine misses its next round, and Strain drops to 4. Each round that ends with Strain above 5 costs Boxer 2 Grit, so the player can win faster by hurting him.

@@ -23,6 +23,8 @@
 #levers button.pulled { background: #2f2415; border-top-color: #6b4a3a; color: #ffd9a0; }
 [data-machine] #panel { height: calc(232px + var(--b)); }
 [data-machine] #speech { top: calc(var(--t) + 106px); }
+/* Talk never swallows a tap meant for the board behind it. */
+#speech { pointer-events: none; }
 
 /* While the machine arrives there is nothing to press, so the picture gets the whole screen. */
 #panel, #engine, #tags { transition: opacity 0.4s; }
