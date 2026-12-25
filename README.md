@@ -56,7 +56,7 @@ Campaign 2's battles follow `docs/campaign-2/`. What is new in them:
 - **Charges and things that break** are in `src/battle/company.js` and drawn by `src/scene/props.js`. A charge goes off when the squad ends its turn, unless a hero beside it pulls the fuse.
 - **Jobs** are what a hero can do instead of hitting, such as pulling a stake or hauling. Each one gets its own button.
 - **The farm's plan** is chosen after The Timber Road, with `choice` in that mission's file. Sharing the light starts later battles with 4 Light. Storing it starts them with 2, and a store of 4 more to open once. The plan stays until the player starts The Windmill again.
-- **Grafts** come from the first win of each mission in every campaign but the first mission of all, and change one hero's numbers. They are listed in `src/battle/grafts.js`, and nothing else needs a list: the map, the squad screen and the end of a battle all read that one. What a player has is worked out from their wins, so an old save has its grafts too.
+- **Grafts** come from the first win of most missions, and change one hero's numbers. They are listed in `src/battle/grafts.js`, and nothing else needs a list: the map, the squad screen and the end of a battle all read that one. What a player has is worked out from their wins, so an old save has its grafts too.
 
 ## The Bell, and the Thunderplough
 

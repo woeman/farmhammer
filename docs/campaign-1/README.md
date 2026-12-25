@@ -184,7 +184,7 @@ That table is without grafts. With the ones a player has earned by then, the ave
 | 7 The Bell | 65% | 67% |
 | 8 The Deed | 73% | 90%, and 83% now that Thrale has 24 Nerve instead of 20 |
 
-Up to mission 7 the difference is within what chance could do. In mission 8, Nerve of 26 or 28 brought the suggested squad closer to 73%, but squads without Nettle or Quill then lost most of their battles, so 24 is the compromise.
+Up to mission 7 the difference is within what chance could do. In mission 8, Nerve of 26 or 28 brought the suggested squad closer to 73%, but some of the other squads then lost most of their battles, so 24 is the compromise.
 
 The Gatehouse leans on signatures: a player who uses them wins it more often than Market Wagon, and one who never does usually loses. Real players should settle whether that is right.
 
