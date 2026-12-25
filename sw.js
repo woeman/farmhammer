@@ -70,6 +70,8 @@ const SHELL = [
   'assets/models/cast/quill.glb',
   'assets/models/cast/pockets.glb',
   'assets/models/cast/clarion.glb',
+  'assets/models/cast/marrow.glb',
+  'assets/models/cast/thrale.glb',
   'assets/models/cast/hand.glb',
   'assets/models/cast/gateman.glb',
   'assets/models/cast/fowler.glb',

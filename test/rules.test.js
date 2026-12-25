@@ -185,3 +185,23 @@ test('danger counts the humans who could hit a hero, and says when it is enough 
   const alone = createBattle('tool-yard', [['nettle', 3, 8], ['gateman', 3, 0]]);
   assert.deepEqual(danger(alone, find(alone, 'nettle'), [far]).get(far), { count: 0, down: false });
 });
+
+test('Marrow lobs over walls, but not at someone next to her', () => {
+  const state = set(['marrow', 3, 6], ['quill', 2, 6], ['hand', 3, 2], ['hand', 4, 6]); // The well is between her and the first.
+  assert.equal(terrainAt(state, cellAt(3, 4)), 'wall');
+  assert.equal(canAttack(state, find(state, 'marrow'), find(state, 'hand1')), true);
+  assert.equal(canAttack(state, find(state, 'marrow'), find(state, 'hand2')), false);
+});
+
+test('Curdle hits a hex and its neighbours, and slows them for one turn', () => {
+  const state = set(['marrow', 3, 8], ['hand', 2, 5], ['gateman', 3, 5], ['hand', 0, 0]);
+  state.light = 3;
+  const before = movesFor({ ...state, turn: 'humans' }, find(state, 'hand1')).size;
+  const { state: after } = act(state, { type: 'signature', unit: 'marrow', cell: cellAt(2, 5) });
+  assert.deepEqual(after.units.map((u) => u.hp), [12, 1, 6, 6]);
+  assert.equal(after.light, 0);
+  let next = act(after, { type: 'end' }).state;
+  assert.ok(movesFor(next, find(next, 'hand1')).size < before);
+  while (next.turn === 'humans') { const man = active(next, 'humans').find((u) => !u.acted); next = act(next, man ? { type: 'wait', unit: man.id } : { type: 'end' }).state; }
+  assert.equal(find(next, 'hand1').slow, undefined);
+});

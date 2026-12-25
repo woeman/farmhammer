@@ -4,7 +4,7 @@ import { planAtMachine } from './machine-ai.js';
 import { act, active, blastCells, canAttack, canSmash, damage, find, hooks, inBlast, layCells, reachable, sheet, sight, standing, terrainAt, unitAt } from './rules.js';
 
 // Surveyors mark first. Blasters go before the crowd, so there is room for a charge.
-const ORDER = ['surveyor', 'blaster', 'chainman', 'tractor', 'navvy', 'clerk', 'fowler', 'hand', 'gateman', 'foreman', 'straw', 'tallstraw'];
+const ORDER = ['surveyor', 'blaster', 'chainman', 'tractor', 'navvy', 'clerk', 'fowler', 'hand', 'gateman', 'foreman', 'thrale', 'straw', 'tallstraw'];
 
 /** Steps to walk from every cell to the nearest of `goals`, ignoring whoever stands in the way. */
 function walkMap(state, goals) {
