@@ -127,6 +127,7 @@ const SHELL = [
   'assets/audio/thunderplough.mp3',
   'assets/audio/victory.mp3',
   'assets/audio/defeat.mp3',
+  'assets/audio/walk.mp3',
   'manifest.webmanifest',
   'assets/icons/iron-180.png',
   'assets/icons/iron-192.png',

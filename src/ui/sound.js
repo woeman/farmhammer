@@ -1,6 +1,6 @@
 // Plays the music and sound effects made by tools/make-audio.mjs.
 //
-//   sound.music('battle')      changes the music: title, battle, thunderplough, victory, defeat, or null for silence.
+//   sound.music('battle')      changes the music: title, battle, thunderplough, walk, victory, defeat, or null for silence.
 //   sound.play('hit')          plays one effect. The names are in audio-list.js.
 //   sound.screen('title')      picks the music that goes with a screen. hud.screen() calls it.
 //
