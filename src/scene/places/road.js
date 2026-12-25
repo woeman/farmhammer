@@ -75,6 +75,6 @@ export function buildRoad(kit) {
     wayOut: [[0.9, -8.6], [0.9, -13], [2, -24], [5, -40]],
     air: { sky: ['#1b2230', '#3a4454', '#5d6470'], stars: 0, moon: ['#b9cbe6', 3.1], rim: ['#c9b89a', 1.3], fill: ['#93a4c0', '#4a4634', 1.7], fog: '#3a4452' },
     /** The rain keeps falling. The two sheets follow each other down. */
-    update(time) { const down = (time * 13) % HIGH; drops[0].position.y = -down; drops[1].position.y = HIGH - down; },
+    tick(dt, time) { const down = (time * 13) % HIGH; drops[0].position.y = -down; drops[1].position.y = HIGH - down; },
   };
 }

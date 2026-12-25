@@ -8,6 +8,7 @@ const EXTRA = {
   'tool-yard': ['cast/fowler'],
   'market-wagon': ['cast/fowler', 'cast/pockets', 'livestock'],
   gatehouse: ['cast/fowler', 'cast/pockets', 'cast/clarion'],
+  'threshing-floor': ['cast/fowler', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'engine'],
   'the-bell': ['cast/fowler', 'engine'],
   'stakes-in-the-hill': ['cast/navvy', 'cast/surveyor', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
   'chalk-quarry': ['cast/navvy', 'cast/blaster', 'cast/clerk', 'cast/pockets', 'cast/clarion', 'cast/marrow'],
@@ -17,6 +18,7 @@ const EXTRA = {
   'company-camp': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/clerk', 'cast/pockets', 'cast/clarion', 'cast/tractor'],
   'ring-it-yourself': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/blaster', 'cast/clerk', 'cast/tractor', 'cast/pockets', 'cast/clarion', 'mill', 'engine'],
   'the-bill': ['cast/navvy', 'cast/surveyor', 'cast/chainman', 'cast/clerk', 'cast/tractor', 'cast/slate', 'cast/pockets', 'cast/clarion', 'mill', 'livestock'],
+  'the-deed': ['cast/fowler', 'cast/pockets', 'cast/clarion', 'cast/marrow', 'cast/thrale', 'house'],
 };
 
 /** Loads every model once. `onProgress` gets a number from 0 to 1. */

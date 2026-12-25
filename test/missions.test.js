@@ -130,3 +130,64 @@ test('Clarion joins the gatehouse in round 2, and Pockets the wagon', () => {
   assert.ok(find(pass(stage('gatehouse', ['boxer', 0, 8], ['hand', 6, 0])), 'clarion'));
   assert.ok(find(pass(stage('market-wagon', ['boxer', 0, 1], ['hand', 6, 7])), 'pockets'));
 });
+
+test('Threshing Floor: heroes dig 1, Marrow on her wheel digs 2, and it is won at 12', () => {
+  const state = stage('threshing-floor', ['boxer', 2, 4], ['marrow', 0, 4], ['tallow', 6, 7], ['hand', 6, 0]);
+  assert.equal(jobFor(state, find(state, 'tallow')), null);
+  let next = act(state, { type: 'use', unit: 'boxer' }).state;
+  assert.equal(next.goal.dug, 1);
+  next = act(next, { type: 'use', unit: 'marrow' }).state;
+  assert.equal(next.goal.dug, 3);
+  assert.equal(next.goal.slipped, false);
+  state.goal.dug = 10;
+  assert.equal(act(state, { type: 'use', unit: 'marrow' }).state.over, 'won');
+});
+
+test('Threshing Floor: a man beside the pit shovels earth back, but not while he has somebody to hit', () => {
+  const alone = stage('threshing-floor', ['boxer', 6, 8], ['hand', 2, 4]), busy = stage('threshing-floor', ['boxer', 1, 4], ['hand', 2, 4]);
+  assert.equal(jobFor(alone, active(alone, 'humans')[0]), null, 'there is nothing to put back yet');
+  alone.goal.dug = busy.goal.dug = 3;
+  assert.equal(jobFor(busy, active(busy, 'humans')[0]), null);
+  const after = act(end(alone), { type: 'use', unit: active(alone, 'humans')[0].id }).state;
+  assert.deepEqual([after.goal.dug, after.goal.slipped], [2, true]);
+});
+
+test('Threshing Floor: Marrow comes down in round 2, unless she is there already', () => {
+  const next = pass(stage('threshing-floor', ['boxer', 2, 4], ['hand', 6, 0]));
+  assert.equal(next.units.filter((u) => u.kind === 'marrow').length, 1);
+  assert.equal(pass(pass(next)).units.filter((u) => u.kind === 'marrow').length, 1);
+});
+
+/** The Deed, with Nettle beside a Squire who has this much Nerve left. */
+function porch(hp, ...others) {
+  const state = stage('the-deed', ['nettle', 3, 2], ['thrale', 3, 1], ...others);
+  find(state, 'thrale1').hp = hp;
+  return state;
+}
+const hitThrale = (state) => act(state, { type: 'attack', unit: 'nettle', target: 'thrale1' });
+
+test('The Deed: Thrale keeps to his porch until he is hurt', () => {
+  const state = end(stage('the-deed', ['tallow', 3, 8], ['thrale', 3, 1]));
+  assert.deepEqual(hooks(state).order(state, find(state, 'thrale1')), { type: 'wait', unit: 'thrale1' });
+  const hurt = hitThrale(porch(20)).state;
+  assert.equal(hurt.goal.roused, true);
+  assert.equal(hooks(hurt).order(hurt, find(hurt, 'thrale1')), null);
+});
+
+test('The Deed: below 10 Nerve he calls two men, once, and they wait a turn', () => {
+  const { state } = hitThrale(porch(11));
+  assert.equal(state.units.filter((u) => u.kind === 'hand').length, 2);
+  const humans = end(state);
+  assert.ok(humans.units.filter((u) => u.kind === 'hand').every((u) => u.acted));
+  const later = pass(humans);
+  later.units[0].acted = false;
+  find(later, 'thrale1').cell = cellAt(3, 1);
+  find(later, 'nettle').cell = cellAt(3, 2);
+  assert.equal(hitThrale(later).state.units.filter((u) => u.kind === 'hand').length, 2);
+});
+
+test('The Deed: when he runs it is won, and the men still with him go too', () => {
+  const { state } = hitThrale(porch(1, ['gateman', 6, 8]));
+  assert.deepEqual([state.over, state.goal.withMen, active(state, 'humans').length], ['won', true, 0]);
+  assert.equal(hitThrale(porch(1)).state.goal.withMen, false);
+});
