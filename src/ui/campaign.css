@@ -76,8 +76,8 @@
 #campaign-list { display: grid; gap: 12px; margin: 12px 0 16px; }
 #campaign-list section { padding: 12px 14px 14px; background: #3a0f0b; border-left: 4px solid var(--amber); border-radius: 4px; }
 #campaign-list section:is(.locked, .coming) { border-color: #8b7f8f; background: #2b1620; }
-#campaign-list h3 { font: 600 28px/1.1 "Grenze Gotisch", Georgia, serif; }
-#campaign-list p { font-size: 17px; }
+#campaign-list h3 { margin: 0; font: 600 28px/1.1 "Grenze Gotisch", Georgia, serif; }
+#campaign-list p { margin: 4px 0 0; font-size: 17px; }
 #campaign-list .note { color: var(--amber); margin: 4px 0 10px; }
 #campaign-list section:is(.locked, .coming) .note { color: #d9cfd6; margin-bottom: 0; }
 #campaign-list .locked .row { margin-top: 10px; }

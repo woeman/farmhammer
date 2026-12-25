@@ -19,7 +19,8 @@
 | Round | Arriving |
 |---|---|
 | 2 | A Navvy from each side of the wood, and a Surveyor from the top |
-| 3 | **A steam tractor**, on the road |
+| 3 | **A steam tractor**, on the road, with a Navvy |
+| 4 | A Navvy and a Chainman, one from each side of the wood |
 | 5 | A Navvy from each side of the wood, and a Chainman from the top |
 
 ## Special rules

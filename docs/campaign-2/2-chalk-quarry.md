@@ -18,9 +18,10 @@
 
 | Round | Arriving at the top |
 |---|---|
-| 2 | A Blaster and a Navvy |
-| 3 | A Clerk and a Navvy |
+| 2 | A Blaster, a Navvy and a Surveyor |
+| 3 | A Clerk, a Navvy, a Blaster and a Surveyor |
 | 4 | Two Blasters and two Navvies |
+| 5 | A Blaster and a Surveyor |
 
 ## Special rules
 

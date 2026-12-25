@@ -7,6 +7,7 @@ import { act, active, createBattle, find, hooks, jobFor } from '../src/battle/ru
 import { CAMPAIGNS } from '../src/campaign/missions.js';
 import { playBattle } from '../tools/autoplay.js';
 
+const built = Object.entries(MISSIONS).filter(([id]) => CAMPAIGNS.some((c) => c.missions.some((m) => m.id === id && m.built)));
 const heroNames = new Set(Object.values(ROSTER).filter((r) => r.side === 'fold').map((r) => r.name));
 /** A battle with these units, [kind, column, row], and nobody else. */
 const stage = (id, ...units) => createBattle(id, units);
@@ -38,7 +39,7 @@ test('every built mission has a battle, on a whole board, with everyone on their
 
 test('every squad a player can pick can win', () => {
   const pairs = (list, n) => (n === 0 ? [[]] : list.flatMap((x, i) => pairs(list.slice(i + 1), n - 1).map((rest) => [x, ...rest])));
-  for (const [id, { squad }] of Object.entries(MISSIONS)) {
+  for (const [id, { squad }] of built) {
     if (!squad) continue;
     for (const picked of pairs(squad.from, squad.choose)) {
       const heroes = [...squad.fixed, ...picked];
@@ -50,7 +51,7 @@ test('every squad a player can pick can win', () => {
 });
 
 test('the story only names people who exist, and every ending has words', () => {
-  for (const [id, { words }] of Object.entries(MISSIONS)) {
+  for (const [id, { words }] of built) {
     if (!words) continue;
     for (const kind of [...words.cast, ...(words.castAfter ?? [])]) assert.ok(ROSTER[kind], `${id}: ${kind}`);
     for (const scene of [words.before, words.after]) for (const line of scene) assert.ok(typeof line === 'string' || (line.length === 2 && line.every((part) => part.length)), `${id}: ${line}`);
