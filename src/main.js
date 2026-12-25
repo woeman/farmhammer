@@ -286,7 +286,7 @@ async function begin(from) {
 let justWon = null; // A mission won for the first time, until the map has shown it.
 /** A battle that was left half done, if this version of the game can still read it. */
 const halfDone = () => { const old = saved.get('battle'); return old?.version === SAVE_VERSION && !old.over ? old : null; };
-const campaign = createCampaign({ saved, sound, calm, onPlay: play, unfinished: () => (halfDone() ? saved.get('mission') ?? 'tool-yard' : null) });
+const campaign = createCampaign({ saved, sound, calm, screen: hud.screen, onPlay: play, unfinished: () => (halfDone() ? saved.get('mission') ?? 'tool-yard' : null) });
 
 /** Starts a mission from the map. Every mission with `built: true` needs a battle here. */
 function play(id, resume) {

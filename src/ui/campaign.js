@@ -12,8 +12,8 @@ function el(name, props = {}, ...children) {
   return node;
 }
 
-/** `onPlay(id, resume)` starts a battle. `unfinished()` gives the id of a battle that was left half done, or null. */
-export function createCampaign({ saved, sound, calm, onPlay, unfinished }) {
+/** `screen(name)` changes screens. `onPlay(id, resume)` starts a battle. `unfinished()` gives the id of a battle that was left half done, or null. */
+export function createCampaign({ saved, sound, calm, screen, onPlay, unfinished }) {
   let progress = restore(saved.get('campaign'));
   let chosen = null, spreading = 0;
   const { missions } = CAMPAIGN, find = (id) => missions.find((m) => m.id === id);
@@ -111,7 +111,7 @@ export function createCampaign({ saved, sound, calm, onPlay, unfinished }) {
     /** Shows the map. Pass a mission that was just won to watch the light spread there. */
     open(fresh = null) {
       cancelAnimationFrame(spreading);
-      document.body.dataset.screen = 'map';
+      screen('map');
       const count = Object.keys(progress.won).filter(find).length;
       $('#map-count').textContent = `${count} of ${missions.length} won`;
       if (fresh) spread(fresh); else light();
