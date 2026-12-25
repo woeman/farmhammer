@@ -170,7 +170,7 @@ The Tool Yard is the first battlefield drawn this way, and the others can follow
 
 ## Music and sound
 
-Everything heard in the game is our own, written as code in `tools/audio/` and rendered by `node tools/make-audio.mjs` (needs ffmpeg). No samples, existing tunes or paid generators are used. One melody, the Furrow Theme, runs through the title, the battle, the war machine and the victory.
+The music and effects are our own, written as code in `tools/audio/` and rendered by `node tools/make-audio.mjs` (needs ffmpeg). No samples, existing tunes or paid generators are used for them. The farmers' voices are the one exception: see below. One melody, the Furrow Theme, runs through the title, the battle, the war machine and the victory.
 
 Game code only needs `src/ui/sound.js`:
 
@@ -183,6 +183,14 @@ sound.play('stomp');           // any effect named in src/ui/audio-list.js
 - `sound.music('thunderplough')` plays the 13-second arrival first, with footfalls at 6.7, 8.3, 10, 10.8, 11.7 and 12.5 seconds, then the war machine's theme. Pass `{ arrive: false }` to skip the arrival.
 - `sound.play('won')` and `sound.play('lost')` play the endings.
 - Any button with `data-sound="all"` or `data-sound="music"` works as a switch.
+
+### The farmers' taunts
+
+The farmers shout as their turn starts, when they land a blow, when they take one, when the player is slow, and as they run. The words are ours. The voices are computer-made (ElevenLabs, through Creative Claw, with paid credits), and every voice has an accent of its own: two from Yorkshire, and Cornish, Scouse, Geordie, Cockney, Scots, Welsh and Brummie. Hired Hands are dealt a different one each battle.
+
+- `src/missions/taunts.js` has every line, when it is said and the gesture that goes with it. `src/scene/gestures.js` has the gestures, and `src/ui/taunter.js` picks who shouts and when. The story's own lines always come first.
+- `node tools/make-voices.mjs <folder of recordings>` cuts the recordings into `assets/audio/voices/`, one small file per voice, and writes `src/ui/voice-list.js`. A battle only fetches the voices of the men in it. The recordings are not kept here.
+- To add a line: record it, add its times to the tool and its words to `taunts.js` under the same id. A test checks that they match.
 
 ## House rules
 
