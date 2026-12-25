@@ -51,8 +51,9 @@ let busy = true;       // Something is being played back.
 let sure = false;      // End turn was tapped once with heroes still able to act.
 let game = 0;          // Goes up with each new battle, so an old one stops playing.
 
-// Where everyone stands behind the title.
-const LINE_UP = [['boxer', 3, 6], ['tallow', 1, 7], ['nettle', 5, 7], ['quill', 4, 8], ['hand', 1, 0], ['foreman', 3, 0], ['gateman', 4, 1], ['hand', 6, 2]];
+// Behind the title: who is there, and exactly where they stand: [x, height, z].
+const LINE_UP = [['boxer', 3, 6], ['tallow', 1, 5], ['nettle', 5, 5], ['quill', 6, 5]];
+const STAND = { boxer: [-0.43, 0.97, 3], tallow: [-2.35, 0.67, 1.9], nettle: [1.5, 0.67, 1.5], quill: [2.75, 0.3, 3.2] };
 
 /** A mission's story: its own `words`, or the same parts written on the mission itself. */
 function wordsFor(id) {
@@ -861,12 +862,13 @@ function toTitle() {
   $('#start').classList.toggle('main', !half);
   $('#open-rota').textContent = rota.label;
   undo = [];
-  state = createBattle('tool-yard', LINE_UP);
+  state = { ...createBattle('tool-yard', LINE_UP), place: 'the-title' };
   hud.engine(state);
   stage.show(state);
   stage.pose(state);
+  for (const [who, at] of Object.entries(STAND)) stage.put(who, ...at);
   stage.mark([]);
-  stage.setView('title');
+  stage.setView('title', true);
   hud.screen('title');
 }
 

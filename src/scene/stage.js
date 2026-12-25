@@ -18,9 +18,10 @@ import { createProps } from './props.js';
 import { createSigns } from './signs.js';
 import { floorAt, makeBarricade, makeLamp, makeLantern, setGround } from './yard.js';
 
-const TITLE_FAR = 13;
+const SCENE_FAR = 13;
 const VIEWS = {
-  title: { x: 0.35, y: 2.9, z: 4, turn: 10, tilt: 84, distance: TITLE_FAR, ox: 0, oy: 0, fov: 34 },
+  title: { x: -0.3, y: 4.25, z: 3, turn: 0, tilt: 100.5, distance: 16, ox: 0, oy: 0, fov: 34 }, // From near the ground, looking up at him.
+  scene: { x: 0.75, y: 2.9, z: 4, turn: 10, tilt: 84, distance: SCENE_FAR, ox: 0, oy: 0, fov: 34 },
   arrival: { x: 0, y: 2.6, z: 10, turn: 157, tilt: 80, distance: 16.5, ox: 0, oy: 0, fov: 40 },
   walk: { x: -0.1, y: 1.1, z: 0, turn: 0, tilt: 70, distance: 13.5, ox: 0, oy: 0, fov: 34 },
   board: { x: 0, y: 0.6, z: 0.15, turn: 0, tilt: 37, distance: 0, ox: 0, oy: 0, fov: 20 },
@@ -1025,9 +1026,11 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   let own = null, shots = 0;
   const ownView = () => own(box.width / box.height, box.height);
 
-  const titleFar = () => TITLE_FAR * Math.max(1, 0.6 / (box.width / box.height));
-  /** The title's camera, further off and looking lower, so that everyone in a scene stands above the words. */
-  const sceneView = () => ({ ...VIEWS.title, x: 0.75, z: spot(COLS * 7 + 3).z, distance: titleFar() * 1.15, oy: box.height * 0.2 });
+  const sceneFar = () => SCENE_FAR * Math.max(1, 0.6 / (box.width / box.height));
+  /** On a wide screen the title comes closer, because its words take less of the height. */
+  const titleView = () => ({ ...VIEWS.title, ...(box.width > box.height ? { y: 3.4, tilt: 97, distance: 11.5 } : { distance: VIEWS.title.distance * Math.max(1, 0.46 / (box.width / box.height)) }) });
+  /** Far enough off, and low enough, that everyone in a scene stands above the words. */
+  const sceneView = () => ({ ...VIEWS.scene, z: spot(COLS * 7 + 3).z, distance: sceneFar() * 1.15, oy: box.height * 0.2 });
 
   /** Behind whoever is walking, looking the way they go. `strolls` is their id. */
   let strolls = null;
@@ -1039,7 +1042,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     safe = free;
     frame();
     if (view === 'title') {
-      goal.distance = titleFar();
+      Object.assign(goal, titleView());
       Object.assign(now, goal);
     } else if (['scene', 'walk', 'own'].includes(view)) {
       Object.assign(goal, view === 'walk' ? walkView() : view === 'own' ? ownView() : sceneView());
@@ -1053,7 +1056,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     zoom = 1; pan.x = pan.z = 0;
     const from = { ...now };
     frame();
-    const to = name === 'title' ? { ...VIEWS.title, distance: titleFar() } : name === 'scene' ? sceneView() : name === 'walk' ? walkView() : VIEWS.board;
+    const to = name === 'title' ? titleView() : name === 'scene' ? sceneView() : name === 'walk' ? walkView() : VIEWS.board;
     Object.assign(goal, to);
     if (atOnce) { Object.assign(now, to); return; }
     await tween(calm.matches ? 1 : 1500, (t) => {
@@ -1100,7 +1103,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     if (id === 'machine') return toScreen(plough.point(0, 3.6, 0));
     const a = actors.get(id);
     if (!a?.root.visible) return { x: -999, y: -999 }; // Not on the board yet.
-    return toScreen(a.root.position.clone().add(a.lean.position).setY(a.root.position.y + a.height + 0.2));
+    return toScreen(a.root.position.clone().add(a.lean.position).setY(a.root.position.y + a.height + (a.crest ?? 0) + 0.2));
   };
   /** The words that sit on the board, and where they are on the screen. */
   const labels = () => signs.labels().map(({ sign, x, y, z }) => ({ ...toScreen(new Vector3(x, y, z)), text: sign.pins !== undefined ? `${sign.pins} pins` : sign.text, warn: sign.warn ?? sign.kind === 'winch' }));
@@ -1137,7 +1140,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     for (const { ringPaint } of [looks.target, looks.power]) ringPaint.opacity = 0.75 + 0.25 * Math.sin(time * 5);
 
     if (view === 'walk') now.z = goal.z += (strollAt() - goal.z) * (1 - Math.exp(-dt / 700));
-    const sway = !['board', 'walk', 'own'].includes(view) && !calm.matches ? Math.sin(time * 0.3) * 5 : 0;
+    const sway = !['board', 'walk', 'own'].includes(view) && !calm.matches ? Math.sin(time * 0.3) * (view === 'title' ? 2.5 : 5) : 0;
     let spec = { ...now, turn: now.turn + sway, x: now.x + pan.x, z: now.z + pan.z, distance: now.distance * (view === 'board' ? zoom : 1) };
     if (shake > 0.01) { spec.x += Math.sin(time * 90) * 0.09 * shake; spec.z += Math.cos(time * 77) * 0.07 * shake; shake *= Math.exp(-dt / 70); }
     spec = cam.apply(spec, real, box.width / box.height);

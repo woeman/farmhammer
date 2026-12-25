@@ -1,5 +1,5 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-const CACHE = 'farmhammer-v24';
+const CACHE = 'farmhammer-v25';
 const SHELL = [
   './',
   'src/battle/ai.js',
@@ -31,6 +31,8 @@ const SHELL = [
   'src/scene/boxer.js',
   'src/scene/camerawork.js',
   'src/scene/effects.js',
+  'src/scene/forge.js',
+  'src/scene/regalia.js',
   'src/scene/models.js',
   'src/scene/signs.js',
   'src/scene/places/barn.js',
@@ -50,6 +52,7 @@ const SHELL = [
   'src/scene/ground.js',
   'src/scene/plants.js',
   'src/scene/weather.js',
+  'src/scene/places/title.js',
   'src/scene/places/toolyard.js',
   'src/style.css',
   'src/ui/campaign.css',
@@ -60,6 +63,7 @@ const SHELL = [
   'src/ui/sound.css',
   'src/ui/sound.js',
   'src/ui/rota.css',
+  'src/ui/gothic.css',
   'src/ui/rota.js',
   'src/ui/squad.js',
   'src/ui/story.css',
@@ -132,6 +136,8 @@ const SHELL = [
   'assets/models/cast/calf.glb',
   'assets/models/crowd.glb',
   'vendor/three.js',
+  'assets/title/farmhammer.webp',
+  'assets/title/farmhammer-wide.webp',
   'assets/fonts/grenze-400.woff2',
   'assets/fonts/grenze-600.woff2',
   'assets/fonts/grenze-gotisch.woff2',
