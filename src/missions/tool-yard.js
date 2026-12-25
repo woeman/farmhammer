@@ -1,20 +1,65 @@
 // The story round campaign 1, mission 3. Its map is src/battle/toolyard.js, its design docs/campaign-1/3-tool-yard.md.
 import { active } from '../battle/units.js';
 
+const AWAY = Math.PI, MEN = ['foreman1', 'hand1', 'hand2'], SHED = [2.2, 2.6, -8];
+const all = (ids, what) => Object.fromEntries(ids.map((id) => [id, what]));
+const HEROES = ['boxer', 'tallow', 'nettle', 'quill'];
+/** The squad hides, badly. How a scene like this is written is explained in ui/play.js. */
+const HIDING = {
+  cast: [['boxer', 1, 8], ['tallow', 3, 8], ['nettle', 4, 8], ['quill', 5, 8], ['foreman', 3, 2], ['hand', 4, 2], ['hand', 5, 3]],
+  stand: { boxer: [-2.15, 6.05, 2.65], tallow: [-0.45, 5.9, 2.7], nettle: [2, 5, 2.9], quill: [3.35, 5.1, 3.3], foreman1: [0.75, -3.5, 0.35], hand1: [2.1, -3.7, -0.35], hand2: [3.45, -3.4, -0.7] },
+  beats: [
+    { title: 'Three nights later. The tool yard.', shot: { on: MEN, turn: 14, tilt: 80, wide: 2.2 }, pose: { hand1: 'bent', boxer: 'duck', tallow: 'duck', nettle: 'duck', quill: 'duck' }, does: { hand1: 'whet' }, sound: 'chain', wait: 1700 },
+    { who: 'hand2', say: 'It\'s quiet, guv. It\'s *too* quiet.', to: 'foreman1', does: { hand2: 'shifty', hand1: 'whet' } },
+    { who: 'foreman1', say: 'It\'s a farm. That\'s what it\'s *for.*' },
+    { shot: { on: ['boxer', 'tallow'], turn: 150, tilt: 86, wide: 1.7 }, looks: all(HEROES, SHED), wait: 1900, does: { boxer: 'peek' } },
+    { who: 'nettle', say: 'Boxer. Get *down.*', how: 'whisper', to: 'boxer', shot: { on: ['boxer', 'nettle'], turn: 152, wide: 1.5 }, does: { nettle: 'loom' } },
+    { who: 'boxer', say: 'I *am* down.', how: 'whisper' },
+    { who: 'nettle', say: 'You\'re a carthorse. Behind a *bale.*', how: 'whisper', does: { nettle: 'no' } },
+    { who: 'boxer', say: 'It\'s a good bale.', how: 'whisper', looks: { boxer: [-1.3, 0.6, 4.5] } },
+    { who: 'quill', say: 'He is hidden. Approximately. Eleven point four percent of him.', to: 'boxer', shot: { on: ['quill'], turn: 200, wide: 1.9 }, pose: { quill: 'proud' } },
+    { who: 'tallow', say: 'Hush. One, two, three, four. All here. Let\'s keep it that way.', shot: { on: ['tallow'], turn: 165, wide: 2 }, does: { tallow: 'nod' }, looks: { tallow: 'nettle' } },
+    { who: 'quill', say: 'Now. The plan. I have drawn a *diagram.*', to: 'nettle', shot: { on: ['nettle', 'quill'], turn: 184, wide: 1.5, up: 0.84 }, prop: ['unroll', 'quill'], does: { quill: 'hop' }, sound: 'build' },
+    { who: 'quill', say: 'Six men. Forty-one tools. We go in from the north-nor–', cut: true, to: [2.2, 1, -3] },
+    { who: 'nettle', say: 'Is that me? Why am I *round?*', to: 'quill', does: { nettle: 'loom' } },
+    { who: 'quill', say: 'That is the well. *You* are the angry squiggle.', does: { quill: 'no' } },
+    { who: 'nettle', say: 'Huh.', how: 'soft', does: { nettle: 'tilt' }, wait: 300 },
+    { who: 'nettle', say: 'It\'s a good squiggle.', how: 'soft', does: { nettle: 'nod' } },
+    { shot: { on: ['boxer', 'tallow'], turn: 150, wide: 1.6 }, prop: ['eat', 'nettle'], looks: { boxer: 'tallow', tallow: 'boxer' }, signs: { boxer: '?' }, wait: 900 },
+    { who: 'boxer', say: 'What\'s that crunching?', how: 'whisper', to: 'tallow', does: { boxer: 'tilt' } },
+    { shot: { on: ['nettle'], turn: 178, wide: 1.5 }, does: { nettle: 'chew' }, looks: { nettle: SHED, quill: 'nettle' }, wait: 1500 },
+    { who: 'quill', say: 'Nettle. Where is my diagram?', how: 'soft', to: 'nettle', shot: { on: ['nettle', 'quill'], turn: 184, wide: 1.5 }, does: { nettle: 'gulp' }, looks: { nettle: SHED } },
+    { who: 'nettle', say: 'What diagram?', looks: { nettle: SHED }, does: { nettle: 'shifty' }, wait: 400 },
+    { who: 'quill', say: 'YOU ATE THE *PLAN?*', how: 'shout', to: 'nettle', shot: { on: ['quill'], turn: 188, wide: 2.3, up: 1.02 }, does: { quill: 'honk', nettle: 'fright', tallow: 'fright', boxer: 'fright' }, music: 0 },
+    { shot: { on: MEN, turn: 8, tilt: 84, wide: 1.7 }, does: all(MEN, 'fright'), turns: all(MEN, 0), looks: all(MEN, 'boxer'), signs: all(MEN, '!'), sound: 'panic', wait: 900 },
+    { who: 'foreman1', say: 'Oi! Who\'s *there?*', how: 'shout', to: 'boxer', looks: all(MEN, 'boxer') },
+    { shot: { on: HEROES, turn: 164, tilt: 82, wide: 2.1, fov: 58 }, still: true, wait: 1900 },
+    { shot: { on: ['boxer'], turn: 152, wide: 1.7 }, still: true, wait: 1500 },
+    { who: 'boxer', say: '... Moo.', how: 'soft', still: false, to: 'foreman1', looks: all(HEROES, 'boxer'), wait: 700 },
+    { who: 'foreman1', say: 'Just a cow.', to: 'hand2', shot: { on: MEN, turn: 4, tilt: 84, wide: 1.5, fov: 60 }, does: { foreman1: 'shrug' }, music: 0.35 },
+    { who: 'hand2', say: 'It\'s wearing an *apron,* guv.', looks: { hand2: 'boxer', hand1: 'boxer' }, does: { hand2: 'point' } },
+    { who: 'foreman1', say: 'Then it\'s a *clean* cow. Back to work.', turns: { foreman1: 1.2, hand1: 2.4, hand2: -2.2 }, pose: { hand1: 'bent' } },
+    { shot: { on: HEROES, turn: 164, tilt: 82, wide: 1.9, fov: 58 }, does: all(HEROES, 'sag'), looks: { nettle: 'boxer', quill: 'boxer', tallow: 'boxer', boxer: SHED }, wait: 1300, music: 1 },
+    { who: 'nettle', say: '*Moo?*', how: 'whisper', to: 'boxer', shot: { on: ['boxer', 'nettle'], turn: 152, wide: 1.5 }, does: { nettle: 'recoil' } },
+    { who: 'boxer', say: 'I panicked.', how: 'whisper', pose: { boxer: 'slump' } },
+    { who: 'quill', say: 'They count them, you know. The tools. Every night.', how: 'soft', to: SHED, shot: { on: ['quill'], turn: 205, wide: 1.7 }, pose: { quill: 'easy' }, music: 0.5 },
+    { who: 'quill', say: 'I have used all forty-one. I have never been allowed to put one *down.*', how: 'soft', to: SHED },
+    { who: 'boxer', say: 'Who counts us?', how: 'soft', to: 'tallow', shot: { on: ['boxer', 'tallow'], turn: 150, wide: 1.5 }, pose: { boxer: 'duck' }, wait: 500 },
+    { who: 'tallow', say: 'I do, love. Nobody asked me to.', how: 'soft', does: { tallow: 'nod' }, wait: 900 },
+    { who: 'nettle', say: 'Right. *Now* I\'m cross. Which one do I hit?', to: SHED, shot: { on: ['nettle'], turn: 178, wide: 1.6 }, pose: { nettle: 'proud' }, does: { nettle: 'stamp' }, sound: 'step', music: 1 },
+    { who: 'quill', say: 'There *was* a diagram.', to: 'nettle', shot: { on: ['nettle', 'quill'], turn: 184, wide: 1.5 }, looks: { nettle: SHED } },
+    { who: 'tallow', say: 'The one next to Boxer. *Always* the one next to Boxer.', shot: { on: ['tallow'], turn: 165, wide: 2 }, to: 'nettle' },
+    { who: 'boxer', say: 'Can I stop being a cow now?', how: 'whisper', to: 'tallow', shot: { on: ['boxer', 'tallow'], turn: 150, wide: 1.5 } },
+    { who: 'tallow', say: 'Yes, love. You can stop being a cow.', how: 'soft' },
+    { who: 'boxer', say: '*Good.*', to: 'foreman1', shot: { on: ['boxer'], turn: 156, tilt: 95, wide: 2.9 }, pose: { boxer: 'tower' }, does: { boxer: 'stamp' }, sound: 'heavy', looks: { boxer: 'foreman1' }, wait: 500 },
+    { who: 'hand2', say: 'Guv? The cow\'s got a *hammer.*', to: 'foreman1', shot: { on: MEN, turn: 4, tilt: 84, wide: 1.5, fov: 60 }, turns: { hand2: 0.1 }, looks: { hand2: 'boxer' }, does: { hand2: 'recoil' } },
+  ],
+};
+
 export const TOOL_YARD_WORDS = {
   place: 'The Tool Yard', turn: 'The Deedholders', enemies: 'The Deedholders are moving.',
   cast: ['boxer', 'tallow', 'nettle', 'quill'], castAfter: ['boxer', 'tallow', 'quill', 'gilt'],
-  before: [
-    'Three nights later. The squad crouches behind the yard wall. Beyond it, lanterns, and the scrape of a man sharpening something that belongs to somebody else.',
-    ['Quill', 'Forty-one tools. I have used all of them. I have never been allowed to put one down.'],
-    ['Nettle', 'What does that mean?'],
-    ['Quill', 'It means that at the end of the day they are taken out of our hands and counted.'],
-    ['Boxer', 'They count the tools?'],
-    ['Quill', 'Every night.'],
-    ['Tallow', 'I count us. Nobody asked me to.'],
-    ['Nettle', 'Right. Now I\'m cross. Which one do I hit?'],
-    ['Tallow', 'The one next to Boxer. Always the one next to Boxer. Stay close, all of you.'],
-  ],
+  before: HIDING,
   lines: [
     { on: (e) => e.type === 'start', say: ['Foreman', 'Steady, lads. It\'s livestock. It\'s just... upright livestock.'] },
     { on: (e) => e.type === 'strike' && e.parts.some(([label]) => label === 'Shoulder to Shoulder'), say: ['Boxer', 'It\'s easier with two. Most things are.'], teaches: true },
