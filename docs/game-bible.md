@@ -62,7 +62,7 @@ Four heroes go into each battle. Campaign 1 introduces seven.
 | **Quill**, goose | Ranged, engineer | 8 | 4 | 0 | 3 | 4 | *Steady:* +1 Power if she has not moved | *Barricade* (2): build cover on an empty hex within 3 |
 | **Pockets**, rat | Saboteur | 7 | 4 | 0 | 5 | 1 | *Underfoot:* moves through enemies | *Cut the Braces* (2): hit, and the target has no Guard until your next turn ends |
 | **Clarion**, rooster | Fear | 8 | 3 | 1 | 4 | 3 | *Loud:* when he breaks a human, Panic reaches 1 hex further | *First Light* (3): every human within 3 hexes loses 2 Nerve, ignoring Guard |
-| **Marrow**, cow | Artillery | 12 | 5 | 1 | 2 | 2 to 5 | *Lob:* walls do not block her shots | *Curdle* (3): hit a hex and all six around it. Targets have 2 less Stride next turn |
+| **Marrow**, cow | Artillery | 12 | 4 | 1 | 2 | 2 to 5 | *Lob:* walls do not block her shots | *Curdle* (3): hit a hex and all six around it. Targets have 2 less Stride next turn |
 
 **Grafts** are the upgrades. Each hero has three slots (limb, sense, heart) and finds new parts by playing missions. There is no energy timer, random paid draw or shop.
 

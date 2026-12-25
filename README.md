@@ -41,10 +41,11 @@ The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill agains
 
 ## The missions
 
-Six of campaign 1's eight missions can be played: The Long Barn, Falling Iron, The Tool Yard, Market Wagon, The Gatehouse and The Bell. The first five each have one file in `src/missions/`: the map, who arrives and when, what makes the battle different, and every word of its story. The Tool Yard's file holds only its story, because its map is `src/battle/toolyard.js`.
+All eight of campaign 1's missions can be played, from The Long Barn to The Deed. All but The Bell have one file in `src/missions/`: the map, who arrives and when, what makes the battle different, and every word of its story. The Tool Yard's file holds only its story, because its map is `src/battle/toolyard.js`.
 
 - **To change the words,** edit `words` in the mission's file. In a scene, a plain string is what we see and a pair is `[who speaks, what they say]`. `lines` are said during the battle, each once, the first time its `on` is true. A line marked `teaches` passes to another hero when its speaker isn't there.
 - **To change the map or the men,** edit the drawing at the top, `start` and `waves`. `src/battle/plan.js` explains the letters.
+- **Scenes in another place:** `prologue` and `epilogue` play before `before` and after `after`, in the scenery named by their `place`. `lying` says who is lying down.
 - **To add a mission,** write its file, list it in `src/battle/missions.js`, add its scenery to `SCENERY` in `src/render/lit.js`, set `built: true` in `src/campaign/missions.js`, and add the new files to `sw.js`. The rules a mission can bend are listed at the top of `src/battle/missions.js`.
 
 ## The Bell, and the Thunderplough
@@ -64,7 +65,7 @@ The machine lives in its own files: `src/battle/machine.js` (levers, chains and 
 | --- | --- |
 | `index.html`, `src/main.js` | The app: screens, taps and turn order |
 | `src/campaign/` | The mission list, and what has been won |
-| `src/missions/` | One file for each of the first five missions: map, waves, special rules and story |
+| `src/missions/` | One file for each mission except The Bell: map, waves, special rules and story |
 | `src/battle/` | The rules, the map, the units and the human side's choices. No drawing, so it runs in tests |
 | `src/scene/` | The 3D places, the figures and their movement |
 | `src/render/` | Materials, light, the finished picture and how sharp to draw it |

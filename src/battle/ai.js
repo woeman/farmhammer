@@ -3,7 +3,7 @@ import { around, distance, spot } from './hex.js';
 import { planAtMachine } from './machine-ai.js';
 import { act, active, canAttack, damage, find, hooks, reachable, sheet, sight, terrainAt, unitAt } from './rules.js';
 
-const ORDER = ['fowler', 'hand', 'gateman', 'foreman', 'straw', 'tallstraw'];
+const ORDER = ['fowler', 'hand', 'gateman', 'foreman', 'thrale', 'straw', 'tallstraw'];
 
 /** Steps to walk from every cell to the nearest of `goals`, ignoring whoever stands in the way. */
 function walkMap(state, goals) {

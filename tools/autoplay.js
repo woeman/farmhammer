@@ -48,6 +48,12 @@ const GOALS = {
     return -goal.pins * 9 - goal.at * 4 + (blocked ? 12 : 0) + beside * 4;
   },
   gatehouse: (state) => -active(state, 'humans').reduce((sum, h) => sum + Math.max(0, 6 - distance(h.cell, 59)) ** 2 * (distance(h.cell, 59) ? 0.7 : 3), 0),
+  // Digging matters most, then being where the digging is, and keeping men away from it.
+  'threshing-floor'(state) {
+    const by = (cell, side) => active(state, side).filter((u) => distance(u.cell, cell) === 1).length, marrow = find(state, 'marrow');
+    return state.goal.dug * 9 + by(31, 'fold') * 2 - by(31, 'humans') * 5 - (marrow && !marrow.out ? Math.max(0, distance(marrow.cell, 28) - 1) * 2 : 0);
+  },
+  'the-deed'(state) { const thrale = state.units.find((u) => u.kind === 'thrale'); return (thrale ? -thrale.hp * 1.5 : 0) + (state.goal.called ? 36 : 0); }, // The two he calls are part of the plan, not a setback.
 };
 
 /** One hero's best turn: maybe a move, then maybe a hit or a signature. */

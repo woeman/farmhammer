@@ -55,7 +55,7 @@ export function createStory({ sound }) {
         box.classList.toggle('humans', HUMANS.has(name));
         count.textContent = i === scene.length - 1 ? last : 'Tap to go on';
         $('#story-small').textContent = small;
-        onLine(name);
+        onLine(name, text);
         await new Promise((done) => {
           next = () => { sound.play('tap'); done(); };
           skip = () => { going = false; sound.play('tap'); done(); };

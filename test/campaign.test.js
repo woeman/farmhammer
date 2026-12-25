@@ -26,6 +26,18 @@ test('a win stays won when earlier battles are added later', () => {
   assert.equal(nextUp(progress, three), 'a');
 });
 
+test('a player who finished The Bell before missions 6 and 8 existed keeps it, and is sent to mission 6 next', () => {
+  const ids = ['long-barn', 'falling-iron', 'tool-yard', 'market-wagon', 'gatehouse', 'the-bell'];
+  const old = restore({ version: 1, won: Object.fromEntries(ids.map((id) => [id, { rounds: 5, standing: 3, extra: false }])) });
+  assert.equal(statusOf(old, 'the-bell'), 'won');
+  assert.equal(nextUp(old), 'threshing-floor');
+  assert.equal(statusOf(old, 'the-deed'), 'locked');
+  const after = recordWin(old, 'threshing-floor', { rounds: 5, standing: 3, goal: { slipped: false } });
+  assert.equal(after.won['threshing-floor'].extra, true);
+  assert.equal(nextUp(after), 'the-deed');
+  assert.deepEqual(after.won['the-bell'], old.won['the-bell']);
+});
+
 test('a damaged or missing save starts fresh, and a good one comes back the same', () => {
   for (const bad of [null, undefined, 3, 'x', {}, { version: 99, won: {} }, { version: 1, won: null }]) assert.deepEqual(restore(bad), fresh());
   const progress = recordWin(fresh(), 'tool-yard', { rounds: 4, standing: 4 });

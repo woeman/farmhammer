@@ -1,5 +1,5 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-const CACHE = 'farmhammer-v11';
+const CACHE = 'farmhammer-v12';
 const SHELL = [
   './',
   'src/battle/ai.js',
@@ -29,8 +29,10 @@ const SHELL = [
   'src/scene/places/barn.js',
   'src/scene/places/field.js',
   'src/scene/places/gate.js',
+  'src/scene/places/garden.js',
   'src/scene/places/lane.js',
   'src/scene/places/pieces.js',
+  'src/scene/places/threshing.js',
   'src/scene/pasture.js',
   'src/scene/plough.js',
   'src/scene/stage.js',
@@ -53,6 +55,8 @@ const SHELL = [
   'src/missions/gatehouse.js',
   'src/missions/long-barn.js',
   'src/missions/market-wagon.js',
+  'src/missions/the-deed.js',
+  'src/missions/threshing-floor.js',
   'src/missions/tool-yard.js',
   'vendor/three.js',
   'assets/fonts/grenze-400.woff2',
@@ -64,11 +68,14 @@ const SHELL = [
   'assets/models/skull.glb',
   'assets/models/props.glb',
   'assets/models/livestock.glb',
+  'assets/models/house.glb',
   'assets/models/cast/tallow.glb',
   'assets/models/cast/nettle.glb',
   'assets/models/cast/quill.glb',
   'assets/models/cast/pockets.glb',
   'assets/models/cast/clarion.glb',
+  'assets/models/cast/marrow.glb',
+  'assets/models/cast/thrale.glb',
   'assets/models/cast/hand.glb',
   'assets/models/cast/gateman.glb',
   'assets/models/cast/fowler.glb',

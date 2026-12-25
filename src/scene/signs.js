@@ -35,6 +35,9 @@ const MAKE = {
   light() { const holder = new Group(); holder.add(beam(4.5, 0.75, 0.26), flat(new CircleGeometry(0.85, 6, Math.PI / 2), '#ffd27a', 0.5)); return holder; },
   /** The hex the wagon will roll onto. Stand here to stop it. */
   next() { const holder = new Group(); holder.add(flat(new RingGeometry(0.66, 0.88, 6, 1, Math.PI / 2), '#dfe6ff', 0.75)); return holder; },
+  /** The rim of the hole in the threshing floor. The hole itself is part of the barn. */
+  pit() { const holder = new Group(); holder.add(flat(new RingGeometry(0.8, 0.95, 6, 1, Math.PI / 2), '#ffb347', 0.8)); return holder; },
+  wheel() { const holder = new Group(); holder.add(flat(new RingGeometry(0.68, 0.88, 6, 1, Math.PI / 2), '#ffd27a', 0.8)); return holder; },
   winch(kit) {
     const holder = new Group(), pile = new Pile();
     for (const s of [-1, 1]) pile.add('wood', new BoxGeometry(0.14, 1.1, 0.2), '#5f4526', { at: [s * 0.62, 0.55, 0.62] });

@@ -44,6 +44,10 @@ body:not([data-screen=battle]) #speech { display: none; }
 #pick-list small { margin: 0; font-size: 15px; }
 #pick-list button[aria-disabled=true] { opacity: 1; background: #6b2418; color: var(--lime); }
 
+#pick-list .absent { display: grid; grid-template-columns: 28px 1fr; gap: 2px 10px; align-items: center; min-height: 62px; margin: 0; padding: 6px 14px; border: 2px dashed #8b5a4a; border-radius: 4px; font-weight: 600; opacity: 0.8; }
+#pick-list .absent i { border: 5px solid #8b5a4a; border-radius: 50%; }
+#pick-list .absent small { font-weight: 400; }
+
 /* Pins left on the wagon, and marks on hexes that matter. */
 .tag .pins { display: block; letter-spacing: 1px; font-size: 14px; color: #ffe2ad; white-space: nowrap; }
 .sign { position: absolute; left: 0; top: 0; }

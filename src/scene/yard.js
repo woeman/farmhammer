@@ -11,6 +11,7 @@ import { TERRAIN } from '../battle/toolyard.js';
 export const FLOOR = 0.16;
 /** The hay cart's own length runs front to back, so it is turned to lie along a row. */
 export const CART_TURN = Math.PI / 2 + 0.06;
+const COLD = new Color('#dfe8ff');
 const HEIGHTS = { step: 0.42, rough: -0.07, trench: -0.1 };
 let underfoot = TERRAIN;
 /** Tells `floorAt` about the ground of the battle on screen. */
@@ -107,7 +108,16 @@ export function makeLantern(kit) {
   swing.add(skull);
   swing.position.set(-0.48, 2.5, 0);
   crook.add(swing);
-  return { crook, swing };
+  const lit = [];
+  skull.traverse((node) => { if (node.isMesh) lit.push(node.material); });
+  const warm = lit.map((m) => m.emissive.clone()), own = new Color();
+  /** Turns its light, and the light it throws, cold white and back again. */
+  const chill = (light, on) => {
+    if (on) own.copy(light.color);
+    light.color.copy(on ? COLD : own);
+    lit.forEach((m, i) => { m.emissive.copy(on ? COLD : warm[i]); });
+  };
+  return { crook, swing, chill };
 }
 
 /** Quill's quick cover: planks and scrap iron, riveted together. */
@@ -237,10 +247,10 @@ function well(pile, x, z) {
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) pile.add('wood', new BoxGeometry(1.8, 0.05, 0.36), ['#5a4a3a', '#66543f', '#4d3f31'][i], { at: [x, 3.06 - i * 0.17, z + s * (0.14 + i * 0.27)], turn: [s * 0.62, 0, 0] });
 }
 
-/** Harvest moon, hills and the old windmill, for the low camera angles. */
-export function backdrop(kit, between) {
+/** Harvest moon, hills and the old windmill, for the low camera angles. By `day` there is no moon, and the hills are greener. */
+export function backdrop(kit, between, { day = false } = {}) {
   const far = new Pile();
-  far.add('moon', new CircleGeometry(8, 48), '#ff9a3e', { at: [-5, 10.5, -62] });
+  if (!day) far.add('moon', new CircleGeometry(8, 48), '#ff9a3e', { at: [-5, 10.5, -62] });
   const hill = (z, base, rise, color, step) => {
     const shape = new Shape();
     shape.moveTo(-90, -6);
@@ -248,8 +258,8 @@ export function backdrop(kit, between) {
     shape.lineTo(90, -6);
     far.add('far', new ExtrudeGeometry(shape, { depth: 0.5, bevelEnabled: false }), color, { at: [0, 0, z] });
   };
-  hill(-56, 4.4, 1.8, '#20222f', 4);
-  hill(-46, 2.2, 1.2, '#15161f', 3);
+  hill(-56, 4.4, 1.8, day ? '#6d6f74' : '#20222f', 4);
+  hill(-46, 2.2, 1.2, day ? '#4b5240' : '#15161f', 3);
   const mill = [13, 0, -44];
   far.add('far', new CylinderGeometry(1.3, 2.5, 10, 8), '#101118', { at: [mill[0], 6, mill[2]] });
   far.add('far', new ConeGeometry(1.8, 2.4, 8), '#101118', { at: [mill[0], 12.1, mill[2]] });

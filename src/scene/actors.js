@@ -5,9 +5,9 @@ import { floorAt, place } from './yard.js';
 import { poseBoxer } from './boxer.js';
 
 /** How far each one's legs swing, and how the striking arm moves: [wound up, landed]. Whoever carries something upright tips it forward; a hanging arm lifts. */
-const STRIDE = { tallow: 0.28, quill: 0.45, pockets: 0.4, clarion: 0.4, straw: 0, tallstraw: 0 };
-const REACH = { nettle: [-0.5, 0.75], hand: [-0.5, 0.8], foreman: [-1.5, -0.35], pockets: [0.5, -0.7], clarion: [0.4, -0.9], quill: [0, -0.3], straw: [-0.5, 0.8], tallstraw: [-0.5, 0.8] };
-const HEIGHT = { tallow: 2.15, nettle: 2.35, quill: 2.05, pockets: 1.8, clarion: 2.25, foreman: 2.35, gateman: 2.25, tallstraw: 2.95 };
+const STRIDE = { tallow: 0.28, marrow: 0.35, quill: 0.45, pockets: 0.4, clarion: 0.4, straw: 0, tallstraw: 0 };
+const REACH = { nettle: [-0.5, 0.75], hand: [-0.5, 0.8], foreman: [-1.5, -0.35], pockets: [0.5, -0.7], clarion: [0.4, -0.9], quill: [0, -0.3], marrow: [0.25, -0.55], thrale: [0.3, -1], straw: [-0.5, 0.8], tallstraw: [-0.5, 0.8] };
+const HEIGHT = { tallow: 2.15, nettle: 2.35, quill: 2.05, pockets: 1.8, clarion: 2.25, foreman: 2.35, gateman: 2.25, marrow: 2.6, thrale: 2.55, tallstraw: 2.95 };
 /** Hired Hands wear what they have. */
 const SHADES = ['#ffffff', '#c9d2e6', '#e8c9a0', '#b9c4a4'];
 const TURN = Math.PI * 2;
@@ -66,6 +66,8 @@ export class Actor {
 
   /** Puts everything back where the rules say it is, with no movement. */
   snap(unit) {
+    this.lying = false;
+    this.arm.visible = true;
     this.root.visible = !unit.out;
     this.lean.rotation.set(0, 0, 0);
     this.lean.position.set(0, 0, 0);
@@ -129,7 +131,7 @@ export class Actor {
 
   /** Swings, stabs or fires. Resolves at the moment it lands; the follow-through carries on. */
   strike(far) {
-    const gun = this.kind === 'quill' || this.kind === 'fowler';
+    const gun = ['quill', 'fowler', 'marrow'].includes(this.kind);
     const shove = far ? (gun ? -0.14 : 0.16) : 0.55;
     return new Promise((landed) => {
       let hit = false;
@@ -164,11 +166,12 @@ export class Actor {
   }
 
   bounce(high = 0.35) {
+    if (this.lying) return Promise.resolve();
     return this.tween(420, (t) => { this.lean.position.y = arc(t) * high; });
   }
 
   /** Lets go of the tool, throws both hands up and leaves by the given points. */
-  async runAway(points, scene) {
+  async runAway(points, scene, wall = null) {
     this.ring.visible = false;
     const { arm } = this;
     scene.attach(arm);
@@ -178,7 +181,13 @@ export class Actor {
       arm.rotation.set(tilt.x + 1.45 * t, tilt.y + t, tilt.z + 0.3 * t);
     });
     await this.tween(260, (t) => { this.lean.position.y = arc(t) * 0.5; });
-    await this.walk(points, { pace: 135, hop: 0.24 });
+    await this.walk(points.slice(0, wall ?? points.length), { pace: 135, hop: 0.24 });
+    if (wall !== null) {
+      // The Squire stops to look back at his house, and bows his head to it.
+      this.face(Math.PI * 1.15);
+      await this.tween(1100, (t) => { this.bones.body.rotation.x = arc(t) * 0.5; this.bones.head.rotation.x = arc(t) * 0.35; });
+      await this.walk(points.slice(wall), { pace: 150, hop: 0.24 });
+    }
     this.root.visible = false;
   }
 
@@ -189,6 +198,14 @@ export class Actor {
     await this.tween(700, () => {});
     await this.tween(500, (t) => { this.lean.scale.setScalar(Math.max(0.001, 1 - ease(t))); });
     this.root.visible = false;
+  }
+
+  /** Lies down on one side, for scenes. */
+  lie() {
+    this.lying = true;
+    this.lean.rotation.z = 1.42;
+    this.lean.position.set(1.3, 0.38, 0);
+    this.arm.visible = false; // The hammer is put away.
   }
 
   /** Straw has nothing to run away with, so it drops where it stood. */
