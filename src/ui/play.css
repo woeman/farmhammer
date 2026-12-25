@@ -11,6 +11,20 @@
 #play-place.shown, #play-note.shown { opacity: 1; }
 #play-note { position: absolute; left: 50%; bottom: calc(var(--b) + 78px); width: min(560px, calc(100% - 44px)); transform: translateX(-50%); text-align: center; font-size: 21px; line-height: 1.2; color: #e9dcc0; text-shadow: 0 0 9px #000, 0 0 4px #000, 0 2px 4px #000; opacity: 0; transition: opacity 0.4s; }
 
+/* Films: a black band above and below, words between them, and a cloth to pull over everything. */
+#play-shade { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+#play.film::before, #play.film::after { content: ""; position: absolute; left: 0; right: 0; height: max(7vh, var(--t)); background: #000; animation: band 0.7s ease-out; }
+#play.film::before { top: 0; }
+#play.film::after { bottom: 0; height: max(9vh, var(--b)); }
+#play.film #play-auto { display: none; }
+#play.film #play-skip { top: calc(var(--t) + max(7vh, var(--t)) + 8px); }
+#play.film #play-note { bottom: calc(max(9vh, var(--b)) + 18px); font-size: 23px; }
+#play-card { position: absolute; left: 50%; top: 13%; width: calc(100% - 24px); transform: translateX(-50%); display: grid; gap: 2px; text-align: center; color: #e9dcc0; opacity: 0; transition: opacity 0.7s; text-shadow: 0 0 26px #000, 0 0 10px #000, 0 3px 5px #000; }
+#play-card.shown { opacity: 1; }
+#play-card b { font: 800 clamp(48px, 15vmin, 128px)/0.9 "Grenze Gotisch", Georgia, serif; }
+#play-card span { font: 500 clamp(22px, 5.6vmin, 42px)/1.1 Grenze, Georgia, serif; color: #ffc067; }
+@keyframes band { from { transform: scaleY(0); } }
+
 .balloon { --paper: #f4ead6; --ink: #2a0a08; --name: #8f2417; position: absolute; left: 0; top: 0; width: max-content; max-width: min(300px, calc(100vw - 28px)); color: var(--ink); font-size: 21px; line-height: 1.16; will-change: transform; }
 .balloon > div { position: relative; isolation: isolate; padding: 9px 15px 11px; animation: pop 0.2s cubic-bezier(0.3, 1.7, 0.6, 1); }
 .balloon.humans { --paper: #dfe6ff; --ink: #161b30; --name: #2c3f7c; }
@@ -39,4 +53,4 @@
 .sign-over b { display: block; transform: translate(-50%, -100%); animation: pop 0.24s cubic-bezier(0.3, 1.9, 0.6, 1); }
 @keyframes pop { from { scale: 0.55; opacity: 0; } }
 @media (min-width: 700px) { .balloon { font-size: 25px; max-width: 400px; } .balloon.whisper { font-size: 22px; } .balloon.shout { font-size: 44px; max-width: 520px; } }
-@media (prefers-reduced-motion: reduce) { .balloon > div, .sign-over b, #play-on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .balloon > div, .sign-over b, #play-on, #play.film::before, #play.film::after { animation: none; } }

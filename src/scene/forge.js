@@ -2,12 +2,12 @@
 // A Forge joins everything it is given into one mesh with one material, however many metals are in it, so a richly made thing costs one draw.
 import {
   BoxGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, Euler, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Mesh, MeshStandardMaterial,
-  Path, PlaneGeometry, Quaternion, Shape, ShapeGeometry, TorusGeometry, Vector2, Vector3, mergeGeometries,
+  CatmullRomCurve3, Path, PlaneGeometry, Quaternion, Shape, ShapeGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3, mergeGeometries,
 } from '../../vendor/three.js';
 
 /** What things are made of: [colour, roughness, metalness, light it gives off, how much it stirs in the wind]. */
 const METALS = {
-  iron: ['#565c69', 0.36, 0.9, 0, 0], worn: ['#b4bac8', 0.25, 0.95, 0, 0], brass: ['#b0803a', 0.32, 0.95, 0, 0], soot: ['#15161b', 0.8, 0.4, 0, 0],
+  iron: ['#565c69', 0.42, 0.9, 0, 0], worn: ['#b4bac8', 0.25, 0.95, 0, 0], brass: ['#b0803a', 0.32, 0.95, 0, 0], soot: ['#15161b', 0.8, 0.4, 0, 0],
   wood: ['#6b4a2a', 0.85, 0, 0, 0], stone: ['#6d6a68', 0.9, 0, 0, 0], leather: ['#3a2418', 0.75, 0, 0, 0], bone: ['#d9cba8', 0.7, 0, 0, 0],
   cloth: ['#6e1712', 0.95, 0, 0, 1], gilt: ['#c08a3c', 0.5, 0.5, 0.05, 1], // Gilt is the emblem on cloth, so it moves with it.
   light: ['#1a0d04', 1, 0, 1, 0], ember: ['#1a0d04', 1, 0, 0.4, 0],
@@ -17,6 +17,16 @@ const at3 = (v) => (typeof v === 'number' ? new Vector3(v, v, v) : new Vector3(.
 
 export class Forge {
   parts = [];
+  #inside = null;
+
+  /** Everything `draw` adds goes into this frame. See along(). */
+  within(frame, draw) {
+    const before = this.#inside;
+    this.#inside = before ? before.clone().multiply(frame) : frame;
+    draw(this);
+    this.#inside = before;
+    return this;
+  }
 
   /** `worn` brightens the bevelled edges of a slab, where hands and weather have been. */
   add(metal, geometry, { at = [0, 0, 0], turn = [0, 0, 0], scale = 1, worn = false, color = null, wind = null, from = 0 } = {}) {
@@ -30,6 +40,7 @@ export class Forge {
       looks.set([edge ? 0.3 : rough, edge ? 0.95 : metalness, glow, (wind ?? stir) * Math.max(0, from - p.getY(i))], i * 4);
     }
     g.applyMatrix4(new Matrix4().compose(new Vector3(...at), new Quaternion().setFromEuler(new Euler(...turn)), at3(scale)));
+    if (this.#inside) { g.applyMatrix4(this.#inside); if (this.#inside.determinant() < 0) flip(g); }
     for (let i = 0; i < count; i++) {
       const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
       const [u, v] = ay > ax && ay > az ? [p.getX(i), p.getZ(i)] : ax > az ? [p.getZ(i), p.getY(i)] : [p.getX(i), p.getY(i)];
@@ -48,35 +59,53 @@ export class Forge {
     return this;
   }
 
+  /** All of it as one shape. */
+  shape() { return mergeGeometries(this.parts); }
+
   /** `about` is the point it hangs or turns from. */
-  build(kit, about = [0, 0, 0]) {
-    const joined = mergeGeometries(this.parts).translate(-about[0], -about[1], -about[2]);
-    const mesh = new Mesh(joined, relic(kit));
+  build(kit, about = [0, 0, 0], material = relic(kit)) {
+    const mesh = new Mesh(this.shape().translate(-about[0], -about[1], -about[2]), material);
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     return mesh;
   }
 }
 
+/** A mirrored shape has its faces inside out, so this turns them back. */
+function flip(g) {
+  for (const a of Object.values(g.attributes)) for (let i = 0; i < a.count; i += 3) for (let k = 0; k < a.itemSize; k++) {
+    const hold = a.getComponent(i + 1, k);
+    a.setComponent(i + 1, k, a.getComponent(i + 2, k)); a.setComponent(i + 2, k, hold);
+  }
+}
+
 const made = new WeakMap();
 /** The one material of everything forged. Its numbers come from the shape itself. */
 function relic(kit) {
-  if (made.has(kit)) return made.get(kit);
-  const material = new MeshStandardMaterial({ vertexColors: true, map: kit.textures.iron, bumpMap: kit.textures.iron, bumpScale: 0.9, side: DoubleSide });
+  if (!made.has(kit)) made.set(kit, relicOf(kit));
+  return made.get(kit);
+}
+
+/** The same, for somebody whose light can be turned down: `lit.value` goes from 0, dark iron, to 1. */
+export function relicOf(kit, lit = { value: 1 }) {
+  const material = new MeshStandardMaterial({ vertexColors: true, map: kit.textures.iron, bumpMap: kit.textures.plate, bumpScale: 1.5, side: DoubleSide });
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.clock = kit.clock;
+    Object.assign(shader.uniforms, { clock: kit.clock, lit });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 looks; varying vec4 vLooks; uniform float clock;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vLooks = looks;
         transformed.z += looks.w * (0.10 * sin(clock * 1.7 + position.x * 5.0 - position.y * 4.0) + 0.05 * sin(clock * 2.9 + position.x * 9.0));
         transformed.x += looks.w * 0.05 * sin(clock * 1.3 - position.y * 3.0);`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLooks; uniform float clock;')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vLooks.x;')
+    // Metal is cut with fine panels and rivets, dirty in the grooves. Cloth, wood and stone are not.
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vLooks; uniform float clock, lit;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat groove = texture2D(bumpMap, vBumpMapUv).r; diffuseColor.rgb *= mix(1.0, 0.42 + 0.72 * smoothstep(0.08, 0.7, groove), step(0.6, vLooks.y));')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vLooks.x + (0.62 - groove) * 0.45 * step(0.6, vLooks.y);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vLooks.y;')
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(1.0, 0.44, 0.075) * vLooks.z * (4.6 + 0.7 * sin(clock * 5.3) * sin(clock * 2.1));');
+      .replace('#include <normal_fragment_maps>', 'normal = perturbNormalArb(-vViewPosition, normal, dHdxy_fwd() * step(0.6, vLooks.y), faceDirection);')
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(1.1));') // Bright, but never brighter than the fires.
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(1.0, 0.44, 0.075) * vLooks.z * lit * (4.6 + 0.7 * sin(clock * 5.3) * sin(clock * 2.1));');
   };
   material.customProgramCacheKey = () => 'relic';
-  made.set(kit, material);
   return material;
 }
 
@@ -110,6 +139,16 @@ export function share(wide, long) {
 
 /** Cuts a shape out of a plate, centred on z = 0. */
 export const slab = (shape, deep, bevel = 0.01, curve = 5) => new ExtrudeGeometry(shape, { depth: deep, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: curve }).translate(0, 0, -deep / 2);
+
+/** A turned shape: `line` is [how far out, how high] from the bottom up. */
+export const turned = (line, sides = 10) => new LatheGeometry(line.map(([r, y]) => new Vector2(r, y)), sides);
+/** A plate bent back at its sides, like something beaten over a round thing. */
+export function bent(shape, deep, bend, bevel = 0.008) {
+  const g = slab(shape, deep, bevel, 6), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - p.getX(i) ** 2 * bend);
+  g.computeVertexNormals();
+  return g;
+}
 
 /** A box with its front and back edges taken off, so the light has something to catch. */
 export function block(wide, high, deep, bevel = 0.015) {
@@ -187,4 +226,43 @@ export function furrowArch(high) {
   const wide = high * 0.68, thick = high * 0.07, frame = lancet(wide, high);
   frame.holes.push(new Path(lancet(wide - thick * 2, high - thick * 2).getPoints(5).map((p) => new Vector2(p.x, p.y + thick * 0.5)).reverse()));
   return [new ShapeGeometry(frame, 5), new ShapeGeometry(share(wide * 0.52, high * 0.62), 4).translate(0, high * 0.14, 0)];
+}
+
+/** A frame at `from` whose Y runs `way` and whose Z leans to `front`, for building along a limb. */
+export function along(from, way, front = [0, 0, 1]) {
+  const y = new Vector3(...way).normalize(), x = new Vector3().crossVectors(y, new Vector3(...front)).normalize(), z = new Vector3().crossVectors(x, y);
+  return new Matrix4().makeBasis(x, y, z).setPosition(...from);
+}
+
+/** A hose through some points, ribbed like the neck of a bellows unless `ribs` is off. */
+export function cable(forge, points, thick, { metal = 'soot', steps = 12, sides = 5, ribs = true } = {}) {
+  const g = new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(...p))), steps, thick, sides), path = g.parameters.path, p = g.attributes.position, v = new Vector3();
+  if (ribs) for (let i = 0; i <= steps; i++) if (i % 2) {
+    const c = path.getPointAt(i / steps);
+    for (let j = 0; j <= sides; j++) { const at = i * (sides + 1) + j; v.fromBufferAttribute(p, at).sub(c).multiplyScalar(0.72).add(c); p.setXYZ(at, v.x, v.y, v.z); }
+  }
+  forge.add(metal, g);
+}
+
+/** A ram: a dark barrel with collars and a bright rod, from a to b. `out` is how much of it is rod. */
+export function piston(forge, a, b, thick, { out = 0.42, metal = 'iron', sides = 7 } = {}) {
+  const from = new Vector3(...a), way = new Vector3(...b).sub(from), long = way.length(), body = long * (1 - out);
+  forge.within(along(a, way.toArray(), Math.abs(way.z) > 0.9 * long ? [0, 1, 0] : [0, 0, 1]), () => {
+    forge.add(metal, new CylinderGeometry(thick, thick, body, sides), { at: [0, body / 2, 0] });
+    for (const y of [0.04, 0.96]) forge.add('brass', new CylinderGeometry(thick * 1.22, thick * 1.22, thick * 0.55, sides), { at: [0, body * y, 0] });
+    forge.add('worn', new CylinderGeometry(thick * 0.5, thick * 0.5, long - body, sides - 1, 1, true), { at: [0, body + (long - body) / 2, 0] });
+    forge.add(metal, new CylinderGeometry(thick * 0.85, thick * 0.85, thick * 1.5, sides), { at: [0, long, 0], turn: [Math.PI / 2, 0, 0] });
+  });
+}
+
+/** A joint: a drum lying across the limb, with a lit eye in each end. */
+export function drum(forge, wide, thick, { at, turn = [0, 0, Math.PI / 2], sides = 12 }) {
+  forge.add('iron', new CylinderGeometry(thick, thick, wide, sides), { at, turn });
+  forge.within(new Matrix4().compose(new Vector3(...at), new Quaternion().setFromEuler(new Euler(...turn)), new Vector3(1, 1, 1)), () => {
+    for (const s of [-1, 1]) {
+      forge.add('brass', new TorusGeometry(thick * 0.72, thick * 0.12, 4, sides), { at: [0, s * wide * 0.5, 0], turn: [Math.PI / 2, 0, 0] });
+      forge.add('light', new CylinderGeometry(thick * 0.34, thick * 0.34, 0.006, 8), { at: [0, s * (wide * 0.5 + 0.004), 0] });
+    }
+    forge.add('worn', new CylinderGeometry(thick * 1.06, thick * 1.06, wide * 0.16, sides), {});
+  });
 }

@@ -757,7 +757,7 @@ let acted = null;
 async function perform(id, scene) {
   busy = true;
   hud.clear();
-  state = { ...createBattle(id, scene.cast), scene: true, bare: scene.bare, ...(scene.place && { place: scene.place }), ...(scene.holds !== undefined && { lantern: { carrier: Array.isArray(scene.holds) ? null : scene.holds, cell: Array.isArray(scene.holds) ? cellAt(...scene.holds) : null } }) };
+  state = { ...createBattle(id, scene.cast), scene: true, bare: scene.bare, ...(scene.forms && { forms: scene.forms }), ...(scene.place && { place: scene.place }), ...(scene.holds !== undefined && { lantern: { carrier: Array.isArray(scene.holds) ? null : scene.holds, cell: Array.isArray(scene.holds) ? cellAt(...scene.holds) : null } }) };
   if (state.machine) Object.assign(state, { machine: null, bell: null, terrain: MISSIONS[id].terrain }); // It is not up yet, or it has stopped.
   for (const unit of state.units) if (unit.aboard) unit.out = unit.aboard = false; // Nobody is in the harness yet.
   stage.show(state);

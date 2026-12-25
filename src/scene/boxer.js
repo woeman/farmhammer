@@ -1,11 +1,29 @@
-// Puts Boxer in his harness and a waiting stance with a hand on his hammer, and keeps him breathing.
-import { Quaternion, Vector3 } from '../../vendor/three.js';
-import { boxerHammer, boxerHarness } from './regalia.js';
+// Boxer: his body at each stage of the machine, a waiting stance with a hand on his hammer, and his breathing.
+import { Group, Quaternion, Vector3 } from '../../vendor/three.js';
+import { joined, keep, mirrored } from './body.js';
+import { boxerHammer, boxerMaul, boxerParts } from './regalia.js';
+import { Wardrobe } from './wardrobe.js';
 
 const v = (x, y, z) => new Vector3(x, y, z).normalize();
 
+const GRAFT = ['graftArm', 'graftForearm', 'graftFingers'], OWN = ['arm', 'forearm', 'fingers'];
+
+/**
+ * The model came with an iron arm. Its shoulder and all below it go: at stage 0 he has his own arm there, copied from the other side, and after that
+ * whatever is forged for him. From stage 4 his legs go too, below the thigh.
+ */
+function flesh(skin, bone) {
+  const held = (by, names) => names.reduce((sum, name) => sum + by[bone(name)], 0);
+  const arm = (m, by, side, names) => held(by, names) > 0.45 || (m.x * side > 0.17 && m.y < 0.5 && m.y > -0.1);
+  const none = keep(skin, (m, by) => !arm(m, by, 1, GRAFT));
+  const other = mirrored(keep(skin, (m, by) => arm({ x: m.x - 0.012, y: m.y }, by, -1, OWN)), Object.fromEntries(OWN.map((name, i) => [bone(name), bone(GRAFT[i])])));
+  const shapes = [joined([none, other]), joined([none]), joined([keep(none, (m) => m.y > -0.56)])];
+  return (stage) => shapes[stage === 0 ? 0 : stage < 4 ? 1 : 2];
+}
+
 export function poseBoxer(holder, kit) {
   const model = holder.userData.model;
+  const wardrobe = new Wardrobe(kit, 'boxer', model, { parts: boxerParts, flesh, dark: true, coarse: 0.065 }); // Before he moves: it is measured as he stands.
   const bone = (name) => model.getObjectByName(name);
   const rest = {};
   for (const side of [['graftArm', 'graftForearm', 'graftFingers'], ['arm', 'forearm', 'fingers']]) {
@@ -36,12 +54,11 @@ export function poseBoxer(holder, kit) {
   holder.updateMatrixWorld(true);
   const grip = bone('graftFingers').getWorldPosition(new Vector3());
   holder.worldToLocal(grip);
-  const hammer = boxerHammer(kit);
+  const hammer = new Group(), maul = boxerMaul(kit), church = boxerHammer(kit);
+  hammer.add(maul, church);
   hammer.position.set(grip.x - 0.06, 0, grip.z + 0.1);
   hammer.rotation.set(0.02, 0.35, -0.05);
   holder.add(hammer);
-
-  const gear = Object.entries(boxerHarness(kit)).map(([on, mesh]) => { bone(on).add(mesh); return mesh; });
 
   const chest = bone('chest'), head = bone('head');
   const graftRest = bone('graftArm').quaternion.clone(), armRest = bone('arm').quaternion.clone();
@@ -89,5 +106,6 @@ export function poseBoxer(holder, kit) {
     bone('arm').quaternion.copy(sway.setFromAxisAngle(X, Math.sin(time * 1.5 - 0.6) * 0.03)).multiply(armRest);
     if (grasp) holdOn();
   };
-  return { update, hammer, swing, gear, parts: { body: chest, head } };
+  const wear = (stage, options) => { wardrobe.wear(stage, options); maul.visible = stage < 2; church.visible = stage >= 2; };
+  return { update, hammer, swing, wardrobe, wear, parts: { body: chest, head } };
 }

@@ -9,6 +9,7 @@ import { buildGarden } from '../scene/places/garden.js';
 import { buildThreshingFloor } from '../scene/places/threshing.js';
 import { buildField } from '../scene/places/field.js';
 import { buildGate } from '../scene/places/gate.js';
+import { buildHome } from '../scene/places/home.js';
 import { buildHill } from '../scene/places/hill.js';
 import { buildLane } from '../scene/places/lane.js';
 import { buildFrost, buildLongestNight, buildMorningAfter } from '../scene/places/millhill.js';
@@ -42,7 +43,8 @@ const SCENERY = { 'the-title': buildTitle, 'long-barn': buildBarn, 'falling-iron
   'stakes-in-the-hill': buildHill, 'chalk-quarry': buildQuarry, 'timber-road': buildRoad, 'the-cap': buildCap,
   'black-smoke': buildFrost, 'company-camp': buildCamp, 'ring-it-yourself': buildLongestNight, 'the-bill': buildMorningAfter, 'gate-road': buildGateRoad, 'gate-road-dawn': (kit) => buildGateRoad(kit, { thawed: true }), 'farmhouse-snow': (kit) => buildGarden(kit, { snow: true }),
   'the-lamp-round': buildLowerYard, 'the-treadwheel': buildMillFloor, 'the-count': buildFarmhouse, 'the-low-road': buildLowRoad,
-  'the-amber-wood': buildAmberWood, 'the-open-gate': buildOuterGate, 'the-last-furrow': buildLastFurrow, 'the-farmhouse': buildDiningRoom, 'the-door': buildMorning, 'the-field': buildLastField };
+  'the-amber-wood': buildAmberWood, 'the-open-gate': buildOuterGate, 'the-last-furrow': buildLastFurrow, 'the-farmhouse': buildDiningRoom, 'the-door': buildMorning, 'the-field': buildLastField,
+  'home-dusk': (kit) => buildHome(kit), 'home-night': (kit) => buildHome(kit, { night: true }) };
 
 /**
  * The night everywhere unless a place says otherwise: colours from the top of the sky down, then each light as [colour, power].
@@ -216,9 +218,14 @@ export function buildLitScene({ getModel, getFigure, getPiece, has, textures, se
     scene, kit, skull, furnace: shed, flame, finish,
     /** How much of its light the skull has left, from 0 to 1. */
     keep: 1,
+    /** How much brighter than usual the light by the shed is. Films carry it about. */
+    blaze: 1,
+    /** A place by its name, built the first time. */
+    getPlace(name) { return places[name] ??= SCENERY[name]?.(kit) ?? buildNight(kit, MISSIONS[name]); },
     /** Shows the scenery for a state's mission, building it the first time, with its light as it should be by now. */
     setPlace(state) {
-      const name = state.place ?? state.mission, place = places[name] ??= SCENERY[name]?.(kit) ?? buildNight(kit, MISSIONS[name]);
+      const place = this.getPlace(state.place ?? state.mission);
+      this.blaze = 1;
       if (here !== place) {
         if (here) scene.remove(here.root);
         if (here?.passing) forget(here); // No two hours on the rota share a place, so an old one is never wanted again.
@@ -242,7 +249,7 @@ export function buildLitScene({ getModel, getFigure, getPiece, has, textures, se
     /** `surge` brightens the skull while its power is used. */
     update(time, surge = 0) {
       clock.value = time;
-      flames.forEach(({ light, power }, i) => { light.intensity = power * (1 + 0.12 * Math.sin(time * 7 + i * 2) * Math.sin(time * 3.1 + i)) * (light === skull ? (1 + surge * 26) * this.keep : 1); });
+      flames.forEach(({ light, power }, i) => { light.intensity = power * (1 + 0.12 * Math.sin(time * 7 + i * 2) * Math.sin(time * 3.1 + i)) * (light === skull ? (1 + surge * 26) * this.keep : light === shed ? this.blaze : 1); });
       skull.distance = 8 + surge * 16;
       if (Math.abs(wanted - warmth) > 0.002) { warmth += (wanted - warmth) * 0.03; breathe(); }
     },

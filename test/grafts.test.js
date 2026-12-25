@@ -32,7 +32,7 @@ test('Drover\'s Knee and Weathercock Eye change Stride and Reach', () => {
   assert.equal(sheet(find(stage(['gatehouse'], ['quill', 3, 7]), 'quill')).reach, 5);
 });
 
-test('Hinge Wrist takes 1 off a Guard, and does nothing where there is none', () => {
+test('Kindled Heart takes 1 off a Guard, and does nothing where there is none', () => {
   const hit = (state) => damage(state, find(state, 'boxer'), state.units[1]).total;
   assert.deepEqual(both('market-wagon', ['boxer', 3, 7], ['gateman', 3, 6]).map(hit), [3, 4]);
   assert.deepEqual(both('market-wagon', ['boxer', 3, 7], ['hand', 3, 6]).map(hit), [5, 5]);
@@ -54,7 +54,7 @@ test('Bell Throat: First Light reaches a man 4 hexes off', () => {
   assert.equal(act(state, { type: 'signature', unit: 'clarion', cell: cellAt(3, 8) }).state.units[1].hp, ROSTER.hand.hp - 2);
 });
 
-test('Banked Furnace: Lean on Me costs 1', () => {
+test('Broad Back: Lean on Me costs 1', () => {
   const state = stage(['the-deed'], ['boxer', 3, 7], ['hand', 0, 0]);
   state.light = 1;
   assert.equal(act(state, { type: 'signature', unit: 'boxer', cell: cellAt(3, 7) }).state.light, 0);

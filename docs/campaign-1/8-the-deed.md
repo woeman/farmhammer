@@ -12,7 +12,7 @@
 | **Win** | Make Thrale run. Anyone still with him goes too |
 | **Lose** | Every hero is down |
 | **Extra goal** | Make Thrale run while at least one of his men is still there |
-| **Reward** | Banked Furnace, for Boxer, and the end of campaign 1 |
+| **Reward** | Broad Back, for Boxer, and the end of campaign 1 |
 
 ## Special rules
 

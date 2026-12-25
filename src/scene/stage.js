@@ -3,6 +3,7 @@
 import { Color, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, Raycaster, RingGeometry, CircleGeometry, Vector2, Vector3, WebGLRenderer } from '../../vendor/three.js';
 import { COLS, ROWS, around, spot } from '../battle/hex.js';
 import { facing } from '../battle/ai.js';
+import { formIn } from '../battle/forms.js';
 import { footprint, heading } from '../battle/machine.js';
 import { active, find, hasLamp, hooks, sideOf, terrainAt, useBoard } from '../battle/rules.js';
 import { createIron } from '../render/iron.js';
@@ -12,6 +13,7 @@ import { Actor, createRings } from './actors.js';
 import { createBlows, weigh } from './blows.js';
 import { createCamerawork } from './camerawork.js';
 import { createEffects } from './effects.js';
+import { createFilms } from './films/index.js';
 import { createGestures } from './gestures.js';
 import { createFeats } from './feats.js';
 import { Plough } from './plough.js';
@@ -91,7 +93,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
 
   /* ---------- Actors, lantern and barricades ---------- */
 
-  let shake = 0, surge = 0;
+  let shake = 0, surge = 0, held = false; // Held: shadows wait.
   const surgeOnce = (ms, high) => tween(ms, (t) => { surge = Math.sin(Math.PI * t) * high; }).then(() => { surge = 0; });
   let place = null, plough = null, ground = [];
   let clock = 0, tolled = 0; // Milliseconds, for keeping the arrival in time with its music.
@@ -158,8 +160,11 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     for (const unit of active(state)) actors.get(unit.id).face(facing(state, unit));
   }
 
+  /** Which mission is on, and who is at another stage than they should be by then: { kind: stage }, for scenes. See battle/forms.js. */
+  let playing = null, forms = {}, films = null;
   /** The actor for a unit, made the first time they are needed. */
   function enlist(unit) {
+    unit.form = forms[unit.kind] ?? formIn(unit.kind, playing);
     if (!actors.has(unit.id)) {
       const actor = new Actor(kit, unit, sideOf(unit), tween);
       actor.root.visible = false; // Until it is shown, or walks on.
@@ -174,12 +179,16 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     // Anything still moving belongs to what was shown before, so it stops here for good.
     tweens.clear();
     acting.leave();
+    films.clear();
+    held = false;
     gestures.clear();
     effects.clear();
     feats.clear();
     cam.clear();
     frames = 0; // So the shadows are drawn afresh at once.
     surge = shake = 0;
+    playing = state.place === 'the-title' ? null : state.mission;
+    forms = state.forms ?? {};
     useBoard(state);
     setGround(state.terrain);
     ground = [...state.terrain];
@@ -1164,28 +1173,45 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     const w = Math.round(box.width * ratio), h = Math.round(box.height * ratio), key = `${w}x${h}`;
     if (key !== size) { size = key; renderer.setPixelRatio(1); renderer.setSize(w, h, false); look.resize(w, h); }
     // Shadows follow every second frame, and every fourth when all anyone does is breathe.
-    if (frames++ % (tweens.size ? 2 : 4) === 0) renderer.shadowMap.needsUpdate = true;
+    if (!held && frames++ % (tweens.size ? 2 : 4) === 0) renderer.shadowMap.needsUpdate = true;
     if (cold) lantern.chill(look.skull, true);
+    // Every rivet shows on whoever is large on the screen, and nobody else pays for it.
+    const scale = box.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    for (const actor of actors.values()) actor.wardrobe?.look(scale / camera.position.distanceTo(actor.root.position) > (actor.wardrobe.near ? 45 : 55));
     if (!warmed) { warmed = true; const done = [effects.warm(), feats.warm()]; look.render(camera, time); done.forEach((away) => away()); }
     look.render(camera, time);
     if (cold) { lantern.chill(look.skull, false); cold = false; }
   }
 
+  /** Moves to a camera of the scene's own in `ms`, or at once. `steady` keeps one speed, for a slow push in. A later move takes over from this one. */
+  function lookThrough(spec, ms, steady = false) {
+    const mine = ++shots;
+    own = spec;
+    view = 'own';
+    zoom = 1; pan.x = pan.z = 0;
+    const from = { ...now };
+    Object.assign(goal, ownView());
+    if (!ms || calm.matches) { Object.assign(now, goal); return wait(1); }
+    return tween(ms, (t) => { if (mine !== shots || view !== 'own') return; const k = steady ? t : t * t * (3 - 2 * t); for (const key of Object.keys(goal)) now[key] = from[key] + (goal[key] - from[key]) * k; });
+  }
+
+  /** Filmed scenes. They can do more than an acted one: change the place under everyone's feet, open the sky, and take Boxer apart. */
+  films = createFilms({
+    scene, kit, textures, actors, acting, effects, cam, jar, tween, wait, hear, look: lookThrough, calm: () => calm.matches, surge: surgeOnce, lamp: look.furnace, blaze: (k) => { look.blaze = k; },
+    get place() { return place; },
+    /** Builds a place before it is needed, so that nothing waits for it later. */
+    ready: (name) => look.getPlace(name),
+    move(state, name) { const next = { ...state, place: name }; place = look.setPlace(next); return place; },
+    still: (on) => { held = on; },
+    /** Lets the light drift to where the place now wants it. */
+    mood: () => look.setMood({}),
+  });
+
   return {
-    show, pose, play, labels, cam, blows,
+    show, pose, play, labels, cam, blows, film: films.show,
     /** Whoever is talking gives a small hop. */
     speak: (id) => actors.get(id)?.bounce(0.14), mark, keep,
-    /** Moves to a camera of the scene's own in `ms`, or at once. `steady` keeps one speed, for a slow push in. A later move takes over from this one. */
-    look(spec, ms, steady = false) {
-      const mine = ++shots;
-      own = spec;
-      view = 'own';
-      zoom = 1; pan.x = pan.z = 0;
-      const from = { ...now };
-      Object.assign(goal, ownView());
-      if (!ms || calm.matches) { Object.assign(now, goal); return wait(1); }
-      return tween(ms, (t) => { if (mine !== shots || view !== 'own') return; const k = steady ? t : t * t * (3 - 2 * t); for (const key of Object.keys(goal)) now[key] = from[key] + (goal[key] - from[key]) * k; });
-    },
+    look: lookThrough,
     acting, jar, gesture: gestures.make,
     get calm() { return calm.matches; },
     /** Where a point in the scene is on the screen. */
@@ -1195,6 +1221,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     put: (id, x, y, z) => actors.get(id).root.position.set(x, y, z),
     turnToPlayer: (id) => actors.get(id).face(0.1),
     /** For The Walk: whom the camera follows, someone going by [x, y, z] points, something to put round a neck, and the place itself. */
+    /** For scenes about the machine: the actor itself, for wear(), pieces and kindle(). */
+    actor: (id) => actors.get(id),
     stroll: (id) => { strolls = id; actors.get(id).arm.visible = false; },
     walk: (id, points, options) => actors.get(id).walk(points, options),
     wear: (id, thing) => { const actor = actors.get(id); actor.lean.add(thing); thing.visible = true; actor.bounce(0.1); },

@@ -4,7 +4,7 @@
 import { COLS, cellAt, distance, within } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { active, find } from '../battle/units.js';
-import { LONG_BARN_INTRO } from './intros-1.js';
+import { LONG_BARN_INTRO, SIMPLE_FARM } from './intros-1.js';
 
 const terrain = readPlan(`
   # # . ^ . # #
@@ -129,7 +129,8 @@ export const LONG_BARN = {
     ],
     cast: ['boxer', 'tallow', 'nettle', 'quill'],
     castAfter: ['boxer', 'tallow', 'nettle', 'gilt'],
-    before: LONG_BARN_INTRO,
+    prologue: SIMPLE_FARM,
+  before: LONG_BARN_INTRO,
     lines: [
       { on: (e) => e.type === 'step' && e.step === 1, say: ['Old Major', 'That\'s it. One foot, then the other. You\'ve done it all your life.'] },
       { on: (e) => e.type === 'step' && e.step === 1, say: ['Old Major', 'There\'s always something in the way. Look close. It\'s only straw.'] },

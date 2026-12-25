@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { AUDIO } from '../src/ui/audio-list.js';
 import { COLS, around, cellAt } from '../src/battle/hex.js';
 import { MISSIONS } from '../src/battle/missions.js';
+import { STAGES } from '../src/battle/forms.js';
 import { ROSTER } from '../src/battle/roster.js';
 import { act, active, canDream, createBattle, find, hooks, jobFor, showsLight } from '../src/battle/rules.js';
 import { CAMPAIGNS } from '../src/campaign/missions.js';
@@ -66,6 +67,12 @@ test('everything an acted scene asks for exists, and its lines fit in a balloon'
     Object.keys(scene.voices ?? {}).forEach((voice) => here.add(voice));
     for (const b of scene.beats) {
       const at = `${id}: ${JSON.stringify(b)}`;
+      if (b.film) {
+        assert.ok(existsSync(new URL(`../src/scene/films/${b.film}.js`, import.meta.url)), at);
+        for (const who of [b.id, ...Object.keys(b.aside ?? {})]) if (who) assert.ok(here.has(who), `${at} ${who}`);
+        if (b.form) assert.ok(STAGES[b.id]?.[b.form - 1], at);
+        continue;
+      }
       if (b.say) assert.ok(b.who && b.say.length <= 100, at); else assert.ok(b.wait > 0, at);
       if (b.how) assert.ok(['shout', 'whisper', 'soft'].includes(b.how), at);
       for (const who of [b.who, b.to, ...(b.shot?.on ?? []), b.prop?.[1], ...['pose', 'does', 'then', 'looks', 'turns', 'signs', 'walk'].flatMap((part) => Object.keys(b[part] ?? {}))]) if (typeof who === 'string') assert.ok(here.has(who), `${at} ${who}`);
