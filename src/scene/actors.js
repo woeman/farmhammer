@@ -5,13 +5,13 @@ import { floorAt, place } from './yard.js';
 import { poseBoxer } from './boxer.js';
 
 /** How far each one's legs swing, and how the striking arm moves: [wound up, landed]. Whoever carries something upright tips it forward; a hanging arm lifts. */
-const STRIDE = { tallow: 0.28, marrow: 0.35, quill: 0.45, pockets: 0.4, clarion: 0.4, straw: 0, tallstraw: 0, tractor: 0, slate: 0.28, ram: 0.4, ox: 0.35, crier: 0.4, trustee: 0.35, latchkeeper: 0.45, treadmarrow: 0.35 };
+const STRIDE = { tallow: 0.28, marrow: 0.35, quill: 0.45, pockets: 0.4, clarion: 0.4, straw: 0, tallstraw: 0, tractor: 0, slate: 0.28, ram: 0.4, ox: 0.35, crier: 0.4, trustee: 0.35, latchkeeper: 0.45, treadmarrow: 0.35, damson: 0.28, director: 0.28, deacon: 0.4, tattle: 0.4 };
 const REACH = { nettle: [-0.5, 0.75], hand: [-0.5, 0.8], foreman: [-1.5, -0.35], pockets: [0.5, -0.7], clarion: [0.4, -0.9], quill: [0, -0.3], marrow: [0.25, -0.55], thrale: [0.3, -1], straw: [-0.5, 0.8], tallstraw: [-0.5, 0.8],
   navvy: [0.25, -0.55], surveyor: [-0.2, 0.45], chainman: [0.6, -1.3], blaster: [0.3, -0.8], clerk: [0.2, -0.6], slate: [0.2, -0.7],
-  ram: [0.4, -0.5], ox: [0.25, -0.7], trustee: [0.3, -0.9], latchkeeper: [0.5, -0.9], treadmarrow: [0.25, -0.55] };
-const HEIGHT = { tallow: 2.15, nettle: 2.35, quill: 2.05, pockets: 1.8, clarion: 2.25, foreman: 2.35, gateman: 2.25, marrow: 2.6, thrale: 2.55, tallstraw: 2.95, navvy: 2.25, surveyor: 2.3, chainman: 2.35, clerk: 2.25, slate: 2.35, gilt: 2.3, hasp: 2.15, ram: 2.55, ox: 2.9, crier: 2, trustee: 2.4, latchkeeper: 2.15, treadmarrow: 2.6 };
+  ram: [0.4, -0.5], ox: [0.25, -0.7], trustee: [0.3, -0.9], latchkeeper: [0.5, -0.9], treadmarrow: [0.25, -0.55], augusta: [0.3, -0.9], director: [0.2, -0.7] };
+const HEIGHT = { tallow: 2.15, nettle: 2.35, quill: 2.05, pockets: 1.8, clarion: 2.25, foreman: 2.35, gateman: 2.25, marrow: 2.6, thrale: 2.55, tallstraw: 2.95, navvy: 2.25, surveyor: 2.3, chainman: 2.35, clerk: 2.25, slate: 2.35, gilt: 2.3, hasp: 2.15, ram: 2.55, ox: 2.9, crier: 2, trustee: 2.4, latchkeeper: 2.15, treadmarrow: 2.6, damson: 2.4, calf: 1.5, tattle: 2, deacon: 2.55, augusta: 2.3, director: 2.35 };
 /** Whose figure someone borrows. */
-export const FIGURE = { latchkeeper: 'hasp', treadmarrow: 'marrow' };
+export const FIGURE = { latchkeeper: 'hasp', treadmarrow: 'marrow', tattle: 'crier', deacon: 'ram', augusta: 'gilt', director: 'slate' };
 /** Where the lock on a Wintered animal's graft sits: [bone, x, y, z]. */
 const LOCK = { ram: ['head', 0, 1.72, 0.27], ox: ['body', 0.02, 1.3, 0.44], crier: ['body', 0, 1.16, 0.36], latchkeeper: ['body', 0.02, 1.16, 0.3], treadmarrow: ['body', 0.02, 1.22, 0.46] };
 const COLD = '#cfe0ff', WARM = '#ffb04a';
@@ -255,6 +255,15 @@ export class Actor {
     await this.tween(700, () => {});
     await this.tween(500, (t) => { this.lean.scale.setScalar(Math.max(0.001, 1 - ease(t))); });
     this.root.visible = false;
+  }
+
+  /** Sits down on the edge of a step, for a scene that looks at their back. The step hides their legs. */
+  sit(ms = 0) {
+    this.arm.visible = this.ring.visible = false;
+    this.lying = true;
+    const low = -this.height * 0.36;
+    if (!ms) { this.lean.position.y = low; return Promise.resolve(); }
+    return this.tween(ms, (t) => { this.lean.position.y = low * ease(t); });
   }
 
   /** Lies down on one side, for scenes. */

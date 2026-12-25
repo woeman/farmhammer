@@ -12,6 +12,10 @@ import { GRAFTS } from '../src/battle/grafts.js';
 import { JOBS, LAMPLIGHT } from '../src/missions/company-camp.js';
 import { FINDS } from '../src/missions/count.js';
 import { next } from '../src/missions/low-road.js';
+import { MANTEL } from '../src/missions/the-farmhouse.js';
+import { WINCH } from '../src/missions/the-open-gate.js';
+import { POSTS } from '../src/missions/the-amber-wood.js';
+import { bearer, handsFor, lampSpent } from '../src/battle/lamp.js';
 import { millOf } from '../src/missions/ring-it-yourself.js';
 import { seeded } from '../src/battle/random.js';
 
@@ -26,7 +30,7 @@ function worth(state, care) {
   score += GOALS[state.mission]?.(state) ?? 0;
   const humans = active(state, 'humans');
   if (state.machine) {
-    const { strain, chains, fire } = state.machine, last = fire === 1;
+    const { strain, chains, fire } = state.machine, last = fire === 1 && state.bell.mayRemain >= 0;
     score += driver(state).hp * 1.2 - chains.length * (last ? 0 : 2);
     if (!last) score -= strain * 0.5;
     if (strain > STRAIN_SAFE) score -= driver(state).hp <= 4 ? 200 : 6;
@@ -121,6 +125,30 @@ const GOALS = {
     const heroes = active(state, 'fold');
     return (8 - state.goal.buckles) * 26 - heroes.reduce((sum, h) => sum + Math.max(0, distance(h.cell, state.goal.at) - 2) * 3, 0) - caught(state) * (next(state).id === 'furrow' ? 7 : 5);
   },
+  // The lamp has to be near a dark post, in the hands of somebody it hasn't gone dim on.
+  'the-amber-wood'(state) {
+    const dark = POSTS.filter((p) => !state.goal.lit.includes(p)), at = bearer(state)?.cell ?? state.lantern.cell;
+    const heroes = active(state, 'fold'), next = lampSpent(state) ? heroes.filter((h) => h.id !== state.lantern.carrier) : [{ cell: at }];
+    const near = Math.min(...next.map((h) => Math.min(...dark.map((p) => steps(state, h.cell, p)), 20)), 20);
+    const loose = state.lantern.cell === null ? 0 : 10 + Math.min(...heroes.map((h) => distance(h.cell, at))) * 3;
+    // Someone to hand it to, and nobody on their own.
+    return state.goal.lit.length * 45 - near * 4 - loose - (lampSpent(state) ? 6 + Math.min(...next.map((h) => distance(h.cell, at)), 6) * 2 : 0) + state.lantern.held.length * 3 - exposed(state);
+  },
+  'the-open-gate'(state) {
+    const heroes = active(state, 'fold').filter((h) => h.kind !== 'boxer'), boxer = find(state, 'boxer');
+    return state.goal.turns * 45 + boxer.hp * 2 - Math.min(...heroes.map((h) => steps(state, h.cell, WINCH)), 20) * 3 - heroes.reduce((sum, h) => sum + steps(state, h.cell, WINCH), 0) * 0.6;
+  },
+  'the-last-furrow'(state) {
+    const up = state.props.filter((p) => p.kind === 'main' && p.hp > 0), { machine } = state;
+    const near = up.length ? Math.min(...up.map((p) => distance(p.cell, machine.cell))) : 0, spread = up.reduce((sum, p) => sum + distance(p.cell, machine.cell), 0);
+    const beside = active(state, 'fold').reduce((sum, h) => sum + Math.max(0, distance(h.cell, machine.cell) - 2), 0);
+    return -up.length * 90 - near * 5 - spread * 1.5 - beside * 1.5 - machine.chains.length * 6 - machine.strain * 1.5;
+  },
+  'the-farmhouse'(state) {
+    const both = active(state, 'humans').filter((u) => sheet(u).shares), heroes = active(state, 'fold');
+    // They have one Nerve, which `worth` has counted twice.
+    return -(both[0]?.hp ?? 0) * 3 + (state.goal.taken ? 25 : -Math.min(...heroes.map((h) => distance(h.cell, MANTEL))) * 1.5) - heroes.reduce((sum, h) => sum + Math.min(...both.map((m) => distance(h.cell, m.cell)), 9), 0) - exposed(state) * 0.5;
+  },
   'the-bill': (state) => -(find(state, 'slate1')?.hp ?? 0) * 4 - active(state, 'humans').filter((u) => u.kind === 'tractor').reduce((sum, u) => sum + 16 + u.hp, 0) - exposed(state),
 };
 
@@ -161,17 +189,27 @@ function pulls(state) {
   return out;
 }
 
+/** Hands the lamp on when that helps: to someone new, or to anyone when it has gone dim. */
+function passOn(state, care) {
+  const best = handsFor(state).map((u) => ({ type: 'hand', to: u.id })).map((action) => ({ action, score: worth(act(state, action).state, care) })).sort((a, b) => b.score - a.score)[0];
+  return best && best.score > worth(state, care) ? best.action : null;
+}
+
 /** The grafts a player has when they first reach a mission. */
 export function graftsBefore(mission) {
   const order = CAMPAIGNS.flatMap((c) => c.missions.map((m) => m.id));
   return order.slice(0, order.indexOf(mission)).filter((id) => GRAFTS[id]);
 }
 
+const campaignOf = (mission) => CAMPAIGNS.find((c) => c.missions.some((m) => m.id === mission));
+
 /** The animals' next orders: a list of actions for one hero or one lever, or the end of the turn. */
 export function decide(state, random, { care = 0.3, slip = 3, signatures = true, ring = 5 } = {}) {
   if (canRing(state) && state.round >= ring) return [{ type: 'ring' }];
-  if (canOpenStore(state) && state.round > 1 && state.light < 2) return [{ type: 'store' }];
+  if (canOpenStore(state) && (hooks(state).openStore ? state.machine.strain > STRAIN_SAFE + 1 && !active(state, 'fold').some((u) => !u.acted) : state.round > 1 && state.light < 2)) return [{ type: 'store' }];
   if (signatures && canDream(state)) return [{ type: 'dream' }];
+  const hand = passOn(state, care);
+  if (hand) return [hand];
   const ready = active(state, 'fold').filter((u) => !u.acted);
   // A lever is a choice, not a duty: with nobody left to act, only pull one that helps.
   let best = ready.length ? null : { actions: [{ type: 'end' }], score: worth(state, care) };
@@ -193,6 +231,8 @@ export function playBattle(seed, { mission = 'tool-yard', heroes = null, farm = 
       if (a.type === 'dream') tally.dream = state.round;
       if (a.type === 'signature') tally.signatures[a.unit] = (tally.signatures[a.unit] ?? 0) + 1;
       if (a.type === 'lever') tally.levers[a.lever] = (tally.levers[a.lever] ?? 0) + 1;
+      if (a.type === 'use' && a.job) tally.levers[a.job] = (tally.levers[a.job] ?? 0) + 1;
+      if (a.type === 'hand') tally.levers.hand = (tally.levers.hand ?? 0) + 1;
       if (a.type === 'cut') tally.levers.cut = (tally.levers.cut ?? 0) + 1;
       ({ state } = act(state, a));
     }
@@ -209,8 +249,11 @@ export function squadsFor(id) {
   const pick = (list, n) => (n === 0 ? [[]] : list.flatMap((x, i) => pick(list.slice(i + 1), n - 1).map((rest) => [x, ...rest])));
   return pick(from, choose).map((heroes) => [...fixed, ...heroes]);
 }
-/** The squads that lose every one of twelve careful battles, ringing in rounds 3 to 5 where they can. There should be none. */
-export const hopeless = (id) => squadsFor(id).filter((heroes) => ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].some((seed) => playBattle(seed, { mission: id, heroes, care: 0.6, slip: 2, ring: 3 + (seed % 3) }).result === 'won'));
+/**
+ * The squads that lose every one of twelve careful battles, ringing in rounds 3 to 5 where they can. There should be none.
+ * They wear only the grafts of their own campaign, because a player may skip ahead to it without the others.
+ */
+export const hopeless = (id) => squadsFor(id).filter((heroes) => ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].some((seed) => playBattle(seed, { mission: id, heroes, farm: { plan: 'share', grafts: graftsBefore(id).filter((from) => campaignOf(from) === campaignOf(id)) }, care: 0.6, slip: 2, ring: 3 + (seed % 3) }).result === 'won'));
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const battles = Number(process.argv[2] ?? 100), mission = process.argv[3] ?? 'tool-yard', heroes = process.argv[4] ? process.argv[4].split(',') : null, farm = { plan: process.argv[5] || 'share', grafts: process.argv[7] === 'none' ? [] : graftsBefore(mission) }, ring = Number(process.argv[6] ?? 5);

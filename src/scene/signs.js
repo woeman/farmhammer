@@ -4,7 +4,7 @@ import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CircleG
 import { ROWS, cellAt, spot } from '../battle/hex.js';
 import { wheel } from './places/pieces.js';
 import { JOB_THINGS } from './places/camp.js';
-import { Pile, floorAt } from './yard.js';
+import { Pile, fit, floorAt } from './yard.js';
 
 const beam = (height, radius, strength) => {
   const mesh = new Mesh(new CylinderGeometry(radius * 0.8, radius, height, 20, 1, true).translate(0, height / 2, 0), new MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: strength, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }));
@@ -200,6 +200,51 @@ const MAKE = {
     pile.add('soft', new BoxGeometry(0.34, 0.12, 0.44), '#2f4a3a', { at: [0.48, 0.97, -0.08], turn: [0, -0.2, 0] });
     pile.add('soft', new ConeGeometry(0.03, 0.4, 4), '#f4f0e6', { at: [0.12, 1.1, -0.2], turn: [0.3, 0, -0.4] });
   }),
+  /** An iron post on the old road, before and after somebody has lit it. */
+  post: (kit) => lampPost(kit, false),
+  postlit: (kit) => lampPost(kit, true),
+  /** The farm gate, seen from the road: shut and locked, or standing open. */
+  gate: (kit) => farmGate(kit, 0),
+  gateopen: (kit) => farmGate(kit, 1.45),
+  /** Where the plough could go first. */
+  way() {
+    const holder = new Group();
+    holder.add(flat(new RingGeometry(0.62, 0.76, 6, 1, Math.PI / 2), '#ffe2ad', 0.75));
+    const arrow = flat(new CircleGeometry(0.34, 3, Math.PI / 2), '#ffe2ad', 0.8);
+    holder.add(arrow);
+    return holder;
+  },
+  /** The deed on the table, one page after another, and the pen. */
+  deed(kit, { pages }) {
+    const holder = new Group(), pile = new Pile();
+    for (let i = 0; i < 7 - pages; i++) pile.add('soft', new BoxGeometry(0.42, 0.018, 0.56), i % 2 ? '#efe6cf' : '#e6dcc2', { at: [-0.18, 0.98 + i * 0.02, 0.05], turn: [0, 0.06 * (i % 3), 0] });
+    for (let i = 0; i < pages; i++) { pile.add('soft', new BoxGeometry(0.42, 0.018, 0.56), '#f4eedd', { at: [0.42, 0.98 + i * 0.02, 0.02], turn: [0, -0.07 * (i % 3), 0] }); pile.add('soft', new BoxGeometry(0.24, 0.02, 0.03), '#232a55', { at: [0.42, 0.981 + i * 0.02, 0.2], turn: [0, 0.1, 0] }); }
+    pile.add('iron', new CylinderGeometry(0.07, 0.09, 0.12, 8), '#1c1d24', { at: [0.1, 1.02, -0.3] });
+    pile.add('soft', new ConeGeometry(0.035, 0.5, 4), '#f4f0e6', { at: [0.14, 1.26, -0.28], turn: [0.25, 0, -0.35] });
+    pile.build(kit, holder);
+    return holder;
+  },
+  /** The skull in its glass case, burning white, and the case once it is broken. */
+  case(kit) {
+    const holder = new Group(), pile = new Pile(), skull = kit.model('skull'), glass = new Mesh(new BoxGeometry(0.98, 1.15, 0.98), new MeshBasicMaterial({ color: '#cfe0ff', transparent: true, opacity: 0.16, depthWrite: false }));
+    plinth(pile);
+    for (const x of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) pile.add('brass', new BoxGeometry(0.05, 1.2, 0.05), '#c9984a', { at: [x, 1.36, z] });
+    pile.add('brass', new BoxGeometry(1.06, 0.06, 1.06), '#c9984a', { at: [0, 1.98, 0] });
+    pile.build(kit, holder);
+    fit(skull, 0.95);
+    skull.position.y += 0.78;
+    skull.traverse((node) => { if (node.isMesh) node.material.emissive.set('#dfe8ff'); });
+    glass.position.y = 1.36;
+    holder.add(skull, glass, flat(new RingGeometry(0.78, 0.92, 6, 1, Math.PI / 2), '#ffd27a', 0.9));
+    return holder;
+  },
+  caseopen(kit) {
+    const holder = new Group(), pile = new Pile();
+    plinth(pile);
+    for (let i = 0; i < 12; i++) { const a = i * 2.4; pile.add('water', new ConeGeometry(0.09, 0.03, 3), '#c8d8f4', { at: [Math.cos(a) * (0.5 + (i % 4) * 0.14), 0.03 + (i % 3 ? 0 : 0.78), Math.sin(a) * (0.5 + (i % 4) * 0.14)], turn: [0, a, 0] }); }
+    pile.build(kit, holder);
+    return holder;
+  },
   /** The hole where one was, and the stake lying beside it. */
   pulled(kit) {
     const holder = new Group(), pile = new Pile();
@@ -290,6 +335,48 @@ const MAKE = {
   },
 };
 
+function lampPost(kit, lit) {
+  const holder = new Group(), pile = new Pile();
+  pile.add('stone', new CylinderGeometry(0.34, 0.44, 0.26, 8), '#6d6a62', { at: [0, 0.1, 0] });
+  pile.add('iron', new CylinderGeometry(0.07, 0.11, 2.2, 8), '#33363c', { at: [0, 1.2, 0] });
+  pile.add('iron', new TorusGeometry(0.13, 0.04, 6, 12), '#43464c', { at: [0, 0.7, 0], turn: [Math.PI / 2, 0, 0] });
+  pile.add('iron', new CylinderGeometry(0.24, 0.16, 0.09, 6), '#33363c', { at: [0, 2.32, 0] });
+  pile.add(lit ? 'glow' : 'iron', new CylinderGeometry(0.21, 0.15, 0.44, 6), lit ? '#ffb04a' : '#5a6472', { at: [0, 2.58, 0] });
+  pile.add('iron', new ConeGeometry(0.33, 0.34, 6), '#33363c', { at: [0, 2.96, 0] });
+  pile.build(kit, holder);
+  if (lit) holder.add(flat(new CircleGeometry(1.7, 24), '#ffb347', 0.16)); else holder.add(flat(new RingGeometry(0.76, 0.9, 6, 1, Math.PI / 2), '#ffd27a', 0.9), beam(3, 0.4, 0.07));
+  return holder;
+}
+
+/** Two leaves on their hinges, swung in by an angle. */
+function farmGate(kit, open) {
+  const holder = new Group();
+  for (const s of [-1, 1]) {
+    const leaf = new Group(), pile = new Pile();
+    for (const y of [0.3, 0.7, 1.1, 1.5]) pile.add('wood', new BoxGeometry(0.94, 0.17, 0.09), '#e9e4d6', { at: [-s * 0.5, y, 0] });
+    for (const x of [0.06, 0.92]) pile.add('wood', new BoxGeometry(0.12, 1.5, 0.12), '#dcd6c8', { at: [-s * x, 0.9, 0] });
+    pile.add('wood', new BoxGeometry(1.4, 0.12, 0.07), '#e9e4d6', { at: [-s * 0.5, 0.9, 0.05], turn: [0, 0, s * 0.95] });
+    pile.build(kit, leaf);
+    leaf.position.x = s * 0.99;
+    leaf.rotation.y = s * open;
+    holder.add(leaf);
+  }
+  if (!open) {
+    // A lock as big as a loaf.
+    const lock = new Pile();
+    lock.add('iron', new BoxGeometry(0.42, 0.36, 0.2), '#5b5f67', { at: [0, 0.86, 0.16] });
+    lock.add('iron', new TorusGeometry(0.14, 0.045, 6, 14, Math.PI), '#8a8f98', { at: [0, 1.04, 0.16] });
+    lock.add('cold', new BoxGeometry(0.07, 0.14, 0.03), '#ffffff', { at: [0, 0.86, 0.27] });
+    lock.build(kit, holder);
+  }
+  return holder;
+}
+
+function plinth(pile) {
+  pile.add('wood', new BoxGeometry(1.1, 0.66, 1.1), '#5f3a24', { at: [0, 0.33, 0] });
+  pile.add('wood', new BoxGeometry(1.24, 0.1, 1.24), '#83502f', { at: [0, 0.71, 0] });
+}
+
 export function createSigns(scene, kit) {
   const shown = new Map();
   const road = (at) => ({ x: (spot(cellAt(3, Math.min(at, ROWS - 1))).x + (at < ROWS - 1 ? spot(cellAt(3, at + 1)).x : spot(cellAt(3, at)).x)) / 2, z: spot(cellAt(3, Math.min(at, ROWS - 1))).z });
@@ -297,7 +384,7 @@ export function createSigns(scene, kit) {
   function put(sign) {
     let item = shown.get(sign.id);
     // The same sign is made again when it has to look different.
-    const as = [sign.kind, sign.off, sign.done, sign.cells, sign.kind === 'lamp' && Boolean(sign.by)].join();
+    const as = [sign.kind, sign.pages, sign.off, sign.done, sign.cells, sign.kind === 'lamp' && Boolean(sign.by)].join();
     if (item?.as !== as) {
       if (item) item.root.removeFromParent();
       item = { as, kind: sign.kind, root: MAKE[sign.kind](kit, sign) };

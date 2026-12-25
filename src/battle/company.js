@@ -6,11 +6,14 @@ import { active, sheet, unitAt } from './units.js';
 export const BLAST = 3;       // What a charge takes from everyone beside it, whatever their Guard.
 export const OVERTIME_REACH = 2;
 
-/** Things that can be broken. `charge` and `tractor` are what one blast or one blow takes off them, and `hand` what a man on foot does, if he can. */
+/** Things that can be broken. `charge` and `tractor` are what one blast or one blow takes off them, and `hand` what a man on foot does, if he can.
+ * Whatever has none of these can't be hurt that way. `stays` is for what the Thunderplough won't walk over; it treads the rest flat. */
 export const PROPS = {
   stone: { name: 'Stone stack', hp: 2, charge: 2, tractor: 1 },
   leg: { name: 'Mill leg', hp: 2, charge: 2, tractor: 1 },
-  mill: { name: 'The mill', hp: 4, charge: 3, tractor: 3, hand: 1 },
+  mill: { name: 'The mill', hp: 4, charge: 3, tractor: 3, hand: 1, stays: true },
+  main: { name: 'Iron main', hp: 1 },
+  oldmill: { name: 'The mill', hp: 1, stays: true },
 };
 
 /** Sets out a mission's things: [[kind, column, row, hp?], ...]. */
@@ -26,13 +29,15 @@ export const inBlast = (state, cell) => state.charges.some((c) => distance(c.cel
 export const chargeNear = (state, cell) => state.charges.find((c) => distance(c.cell, cell) <= 1) ?? null;
 
 /** Who breaks this: a tractor, a man by hand, or nobody. */
-export const smashCause = (unit, prop) => (sheet(unit).machine ? 'tractor' : PROPS[prop.kind].hand && !sheet(unit).lays ? 'hand' : null);
+export const smashCause = (unit, prop) => (sheet(unit).machine ? (PROPS[prop.kind].tractor ? 'tractor' : null) : PROPS[prop.kind].hand && !sheet(unit).lays ? 'hand' : null);
 /** Whether someone could hit this thing from `from`. */
 export const canSmash = (unit, prop, from = unit.cell) => smashCause(unit, prop) !== null && prop.hp > 0 && distance(from, prop.cell) === 1;
 
 /** Takes strength off something, and says so when it breaks. */
 export function hitProp(state, prop, cause, { say }, broke, holds) {
-  prop.hp = Math.max(0, prop.hp - PROPS[prop.kind][cause]);
+  const hit = PROPS[prop.kind][cause];
+  if (!hit) return;
+  prop.hp = Math.max(0, prop.hp - hit);
   say('crack', { prop: prop.id, hp: prop.hp, cause });
   if (prop.hp || holds?.(state, prop)) return;
   say('break', { prop: prop.id, kind: prop.kind, cell: prop.cell, cause });

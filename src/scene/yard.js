@@ -2,7 +2,7 @@
 // each surface is made of.
 import {
   BoxGeometry, Color, ConeGeometry, CylinderGeometry, Euler, ExtrudeGeometry, Float32BufferAttribute, Group, IcosahedronGeometry,
-  Matrix4, PlaneGeometry, CircleGeometry, Quaternion, Shape, SphereGeometry, TorusGeometry, Vector3, mergeGeometries,
+  Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry, CircleGeometry, Quaternion, Shape, SphereGeometry, TorusGeometry, Vector3, mergeGeometries,
 } from '../../vendor/three.js';
 import { COLS, ROWS, spot } from '../battle/hex.js';
 import { seeded } from '../battle/random.js';
@@ -117,7 +117,29 @@ export function makeLantern(kit) {
     light.color.copy(on ? COLD : own);
     lit.forEach((m, i) => { m.emissive.copy(on ? COLD : warm[i]); });
   };
-  return { crook, swing, chill };
+  const strong = lit.map((m) => m.emissiveIntensity);
+  /** How much light is left in it, from 0 to 1. */
+  const glow = (k) => lit.forEach((m, i) => { m.emissiveIntensity = strong[i] * k; });
+  return { crook, swing, chill, glow };
+}
+
+/** Damson's lamp: a stall lamp on a hazel stick, a good deal older than the farm. */
+export function makeLamp(kit) {
+  const crook = new Group(), swing = new Group(), stick = new Pile(), lamp = new Pile();
+  stick.add('wood', new CylinderGeometry(0.035, 0.05, 2.3, 6), '#7a5a34', { at: [0, 1.15, 0] });
+  stick.add('wood', new TorusGeometry(0.2, 0.035, 6, 12, Math.PI), '#7a5a34', { at: [-0.2, 2.28, 0] });
+  stick.build(kit, crook);
+  lamp.add('iron', new TorusGeometry(0.1, 0.02, 5, 10), '#8a7a5a', { at: [0, -0.08, 0] });
+  lamp.add('brass', new ConeGeometry(0.24, 0.22, 6), '#a87f3a', { at: [0, -0.26, 0] });
+  lamp.add('brass', new CylinderGeometry(0.21, 0.24, 0.09, 6), '#a87f3a', { at: [0, -0.86, 0] });
+  for (let i = 0; i < 6; i++) lamp.add('brass', new CylinderGeometry(0.014, 0.014, 0.5, 4), '#a87f3a', { at: [Math.cos(i * 1.047) * 0.2, -0.59, Math.sin(i * 1.047) * 0.2] });
+  lamp.build(kit, swing);
+  const flame = new Mesh(new CylinderGeometry(0.13, 0.17, 0.42, 6), new MeshStandardMaterial({ color: '#000', emissive: '#ffb04a', emissiveIntensity: 4.5 }));
+  flame.position.y = -0.59;
+  swing.add(flame);
+  swing.position.set(-0.4, 2.28, 0);
+  crook.add(swing);
+  return { crook, swing, chill() {}, glow(k) { flame.material.emissiveIntensity = 4.5 * k; } };
 }
 
 /** Quill's quick cover: planks and scrap iron, riveted together. */
@@ -276,7 +298,7 @@ export function backdrop(kit, between, { day = false, mill: standing = true } = 
   for (let i = 0; i < 16; i++) {
     const x = between(-44, 44), h = between(2.5, 5);
     if (Math.abs(x - mill[0]) < 4) continue;
-    far.add('far', new ConeGeometry(between(0.9, 1.6), h, 5), '#12131b', { at: [x, 2 + h / 2, -43] });
+    far.add('far', new ConeGeometry(between(0.9, 1.6), h, 5), day ? '#363d30' : '#12131b', { at: [x, 2 + h / 2, -43] });
   }
   const holder = new Group();
   far.build(kit, holder);

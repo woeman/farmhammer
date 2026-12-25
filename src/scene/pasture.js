@@ -64,6 +64,8 @@ function tile(pile, kind, cell, look) {
       const a = between(0, 6.3), r = between(0.55, 0.92);
       pile.add('mud', new IcosahedronGeometry(between(0.13, 0.26), 0), look.earth[i % 3 ? 0 : 1], { at: [x + Math.cos(a) * r, 0.12, z + Math.sin(a) * r], turn: [a, r, i], scale: [1.1, 0.75, 1] });
     }
+    // Light in the bottom of the cut, once it has somewhere to run.
+    if (look.lit) for (let i = 0; i < 5; i++) pile.add('glow', new CylinderGeometry(between(0.1, 0.2), between(0.12, 0.24), 0.06, 7), '#ffb04a', { at: [x + between(-0.3, 0.3), 0.055, z + (i - 2) * 0.34], scale: [1.2, 1, 1.5] });
     return;
   }
   if (kind === 'step') {

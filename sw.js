@@ -1,5 +1,5 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-const CACHE = 'farmhammer-v18';
+const CACHE = 'farmhammer-v19';
 const SHELL = [
   './',
   'src/battle/ai.js',
@@ -93,6 +93,21 @@ const SHELL = [
   'assets/map/masters-won.webp',
   'src/missions/the-bill.js',
   'src/missions/tool-yard.js',
+  'src/battle/lamp.js',
+  'src/missions/the-amber-wood.js',
+  'src/missions/the-open-gate.js',
+  'src/missions/the-last-furrow.js',
+  'src/missions/the-farmhouse.js',
+  'src/missions/the-door.js',
+  'src/scene/places/amberwood.js',
+  'src/scene/places/outergate.js',
+  'src/scene/places/lastfurrow.js',
+  'src/scene/places/diningroom.js',
+  'src/scene/places/morning.js',
+  'src/ui/door.js',
+  'assets/models/cast/damson.glb',
+  'assets/models/cast/calf.glb',
+  'assets/models/crowd.glb',
   'vendor/three.js',
   'assets/fonts/grenze-400.woff2',
   'assets/fonts/grenze-600.woff2',

@@ -39,6 +39,10 @@ export const ROSTER = {
   // Animals who don't fight. They only stand in scenes.
   gilt: { side: 'fold', story: true, name: 'Augusta Gilt', role: 'Sow, keeper of the figures', hp: 1, power: 0, guard: 0, stride: 3, reach: 1 },
   hasp: { side: 'fold', story: true, name: 'Hasp', role: 'Ferret, senior Latchkeeper', hp: 1, power: 0, guard: 0, stride: 3, reach: 1 },
+  damson: { side: 'fold', story: true, name: 'Damson', role: 'Mare, from the last farm', hp: 1, power: 0, guard: 0, stride: 3, reach: 1 },
+  tattle: { side: 'fold', story: true, name: 'Tattle', role: 'Magpie, the news', hp: 1, power: 0, guard: 0, stride: 3, reach: 1 },
+  deacon: { side: 'fold', story: true, name: 'Deacon', role: 'A ram who says grace over everything', hp: 1, power: 0, guard: 0, stride: 3, reach: 1 },
+  calf: { side: 'fold', story: true, name: 'Calf', role: 'Marrow\'s', hp: 1, power: 0, guard: 0, stride: 3, reach: 1 },
   hand: { side: 'humans', name: 'Hired Hand', role: 'Paid by the day', hp: 6, power: 4, guard: 0, stride: 3, reach: 1 },
   gateman: { side: 'humans', name: 'Gateman', role: 'Hides behind a hurdle', hp: 9, power: 4, guard: 2, stride: 2, reach: 1, trait: ['Hurdle', 'High Guard. Surround him, or push him into something.'] },
   fowler: { side: 'humans', name: 'Fowler', role: 'Fires rock salt', hp: 5, power: 4, guard: 0, stride: 2, reach: 4, trait: ['Long gun', 'Shoots from 4 hexes away.'] },
@@ -60,6 +64,9 @@ export const ROSTER = {
   treadmarrow: { side: 'humans', wintered: true, name: 'Marrow', role: 'Walking the wheel', hp: 36, power: 4, guard: 2, stride: 0, reach: 0, unmoved: true, yoked: true, trait: ['Round', 'She marks a hex and all six around it, and it lands a turn later. Others waking does nothing to her.'] },
   // Pigs who took the jobs. Their minds are their own, so they have Nerve, and they run.
   trustee: { side: 'humans', animal: true, name: 'Trustee', role: 'A pig with a job and a coat', hp: 8, power: 4, guard: 1, stride: 3, reach: 2, orders: true, trait: ['By Order', 'He and enemies next to him ignore Panic and Waking.'] },
+  // The two at the table. `shares` is one Nerve between them.
+  augusta: { side: 'humans', animal: true, shares: 'masters', name: 'Augusta Gilt', role: 'Sow. She has the key', hp: 32, power: 5, guard: 1, stride: 3, reach: 3, unmoved: true, levies: true, trait: ['Levy', 'When she hits a hero, the squad loses 1 Light. She and Slate share one Nerve, and others running does nothing to them.'] },
+  director: { side: 'humans', shares: 'masters', name: 'Director Slate', role: 'A tall woman with a folder', hp: 32, power: 4, guard: 1, stride: 3, reach: 3, unmoved: true, trait: ['Costs', 'Each Trustee who runs takes 3 off the Nerve she shares with Gilt. Nobody else running does anything to them.'] },
   // Figures in Old Major's dream. Nobody is in there, so nobody can panic.
   straw: { side: 'humans', hollow: true, name: 'Straw figure', role: 'Straw, and nothing else', hp: 5, power: 3, guard: 0, stride: 2, reach: 1 },
   tallstraw: { side: 'humans', hollow: true, name: 'Tall straw figure', role: 'In a landlord\'s hat', hp: 8, power: 4, guard: 1, stride: 2, reach: 1, trait: ['Stuffed', 'Guard takes 1 off each hit.'] },

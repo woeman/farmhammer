@@ -4,7 +4,7 @@ import { Color, Group, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera,
 import { COLS, ROWS, around, spot } from '../battle/hex.js';
 import { facing } from '../battle/ai.js';
 import { footprint } from '../battle/machine.js';
-import { active, find, hooks, sideOf, terrainAt, useBoard } from '../battle/rules.js';
+import { active, find, hasLamp, hooks, sideOf, terrainAt, useBoard } from '../battle/rules.js';
 import { createIron } from '../render/iron.js';
 import { pixelRatio } from '../render/pace.js';
 import { Actor } from './actors.js';
@@ -12,7 +12,7 @@ import { createEffects } from './effects.js';
 import { Plough } from './plough.js';
 import { createProps } from './props.js';
 import { createSigns } from './signs.js';
-import { floorAt, makeBarricade, makeLantern, setGround } from './yard.js';
+import { floorAt, makeBarricade, makeLamp, makeLantern, setGround } from './yard.js';
 
 const TITLE_FAR = 13;
 const VIEWS = {
@@ -85,12 +85,19 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   let clock = 0, tolled = 0; // Milliseconds, for keeping the arrival in time with its music.
   const engine = { choked: false, strain: 0, cold: false }; // How the machine feels, for its glow.
   const actors = new Map();
-  const lantern = makeLantern(kit);
+  const skull = makeLantern(kit);
+  let lamp = null, lantern = skull; // Whichever of the two this battle has.
   const barricades = new Map();
   scene.add(lantern.crook);
-  const SIDE = { boxer: [-1.0, 0.1], tallow: [-0.62, 0.32], nettle: [-0.66, 0.3], quill: [-0.72, 0.3], marrow: [0.95, 0.2] };
+  const SIDE = { boxer: [-1.0, 0.1], tallow: [-0.62, 0.32], nettle: [-0.66, 0.3], quill: [-0.72, 0.3], marrow: [0.95, 0.2], damson: [0.7, 0.3], pockets: [-0.55, 0.3] };
+
+  /** How bright the light is that somebody carries, from 0 to 1. */
+  function keep(k) { lantern.glow(k); look.keep = k; }
 
   function hangLantern(state) {
+    const right = hasLamp(state) ? lamp ??= makeLamp(kit) : skull;
+    if (right !== lantern) { lantern.crook.removeFromParent(); lantern = right; }
+    keep(state.lantern.dim ? 0.12 : 1);
     const { carrier, cell } = state.lantern;
     lantern.crook.visible = Boolean(carrier) || cell !== null;
     if (!lantern.crook.visible) return;
@@ -127,6 +134,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       actor.turn = actor.wanted;
       actor.ring.visible = false;
       if (state.lying?.includes(unit.kind)) actor.lie();
+      if (state.sitting?.includes(unit.kind)) actor.sit();
+      if (state.away?.includes(unit.kind)) actor.turn = actor.wanted = Math.PI;
       if (state.over === 'won') actor.wideAwake();
     }
   }
@@ -468,6 +477,90 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       surgeOnce(1100, 0.8);
       effects.motes(p.x, p.y - 1.4, p.z, 44);
       await effects.ring(p.x, 0.3, p.z, 5, 620);
+    },
+    /* The last four missions */
+    async hand({ unit, from, first }, state) {
+      const giver = actors.get(from), taker = actors.get(unit), a = lantern.crook.getWorldPosition(new Vector3());
+      giver.faceTo(taker.root.position.x, taker.root.position.z);
+      taker.faceTo(giver.root.position.x, giver.root.position.z);
+      const b = taker.root.position;
+      scene.add(lantern.crook);
+      await tween(420, (t) => lantern.crook.position.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t + Math.sin(Math.PI * t) * 0.6, a.z + (b.z - a.z) * t));
+      hangLantern(state);
+      taker.bounce(0.25);
+      effects.motes(b.x, 1.4, b.z, first ? 34 : 16);
+      if (first) surgeOnce(700, 0.12);
+      await effects.ring(b.x, b.y + 0.06, b.z, 1.6, 320, '#ffcf8a');
+    },
+    async post({ unit, cell }, state) {
+      const { x, z } = spot(cell);
+      actors.get(unit).faceTo(x, z);
+      actors.get(unit).bounce(0.3);
+      await wait(240);
+      syncSigns(state);
+      hangLantern(state);
+      surgeOnce(1500, 0.3);
+      effects.motes(x, 2.2, z, 50);
+      effects.sparks(x, 2.5, z, 26, [5, 3, 1]);
+      await effects.ring(x, 0.24, z, 8, 900, '#ffcf8a');
+    },
+    async knock({ cell, times }) {
+      const { x, z } = spot(cell), boxer = actors.get('boxer');
+      boxer.faceTo(x, z);
+      for (let i = 0; i < 3; i++) {
+        boxer.strike(false);
+        await wait(330);
+        effects.dust(x, z + 0.4, 7);
+        jar(0.5);
+        effects.ring(x, 0.24, z, 9 + times, 760, '#ffe2ad');
+        await wait(230);
+      }
+    },
+    async wind({ unit, cell }, state) {
+      const { x, z } = spot(cell);
+      actors.get(unit).faceTo(x, z);
+      await actors.get(unit).strike(false);
+      syncSigns(state);
+      jar(0.5);
+      effects.dust(spot(24).x, spot(24).z, 14);
+      await effects.ring(x, 0.24, z, 2.2, 420);
+    },
+    async heave({ unit, strain, all }) {
+      const actor = actors.get(unit), to = plough.point(0, 1.6, 0);
+      actor.faceTo(to.x, to.z);
+      effects.bolt(chest(actor), to, '#ffd27a', 260);
+      await actor.strike(false);
+      engine.strain = strain;
+      plough.jolt(0.5, 420);
+      const p = plough.point(0, 3.4, -0.4);
+      effects.motes(p.x, p.y, p.z, 20);
+      if (all) { surgeOnce(1200, 0.5); await effects.ring(to.x, 0.3, to.z, 8, 720); }
+    },
+    /** A main comes up out of the clay, and the light goes in the ground. */
+    async clay({ strain }, state) {
+      engine.strain = strain;
+      const { x, z } = plough.root.position;
+      state.props.forEach(props.set);
+      jar(1.4);
+      surgeOnce(1300, 0.6);
+      effects.sparks(x, 0.6, z, 50, [5, 3.2, 1.2]);
+      effects.motes(x, 0.4, z, 50);
+      await effects.ring(x, 0.3, z, 11, 900, '#ffd27a');
+    },
+    async getup({ units }) {
+      for (const id of units) { const p = actors.get(id).root.position; actors.get(id).bounce(0.4); effects.dust(p.x, p.z, 12); effects.ring(p.x, p.y + 0.06, p.z, 2.4, 460, '#dfe6ff'); }
+      jar(0.7);
+      await wait(520);
+    },
+    async page(event, state) { syncSigns(state); const { x, z } = spot(24); effects.motes(x, 1.3, z, 8, [1.5, 1.6, 2]); await wait(520); },
+    async glass({ unit, cell }, state) {
+      const { x, z } = spot(cell);
+      actors.get(unit).faceTo(x, z);
+      await actors.get(unit).strike(false);
+      syncSigns(state);
+      jar(0.9);
+      effects.sparks(x, 1.4, z, 60, [3.2, 3.6, 4.6]);
+      await wait(320);
     },
     async stake({ unit, cell }, state) {
       const { x, z } = spot(cell);
@@ -854,6 +947,10 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     VIEWS.board = spec;
   }
 
+  /** A camera of a scene's own: a function of the screen's shape and height. See ui/door.js. */
+  let own = null;
+  const ownView = () => own(box.width / box.height, box.height);
+
   const titleFar = () => TITLE_FAR * Math.max(1, 0.6 / (box.width / box.height));
   /** The title's camera, further off and looking lower, so that everyone in a scene stands above the words. */
   const sceneView = () => ({ ...VIEWS.title, x: 0.75, z: spot(COLS * 7 + 3).z, distance: titleFar() * 1.15, oy: box.height * 0.2 });
@@ -870,8 +967,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     if (view === 'title') {
       goal.distance = titleFar();
       Object.assign(now, goal);
-    } else if (view === 'scene' || view === 'walk') {
-      Object.assign(goal, view === 'walk' ? walkView() : sceneView());
+    } else if (['scene', 'walk', 'own'].includes(view)) {
+      Object.assign(goal, view === 'walk' ? walkView() : view === 'own' ? ownView() : sceneView());
       Object.assign(now, goal);
     } else { Object.assign(goal, VIEWS.board); Object.assign(now, goal); }
   }
@@ -964,7 +1061,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     for (const { ringPaint } of [looks.target, looks.power]) ringPaint.opacity = 0.75 + 0.25 * Math.sin(time * 5);
 
     if (view === 'walk') now.z = goal.z += (strollAt() - goal.z) * (1 - Math.exp(-dt / 700));
-    const sway = !['board', 'walk'].includes(view) && !calm.matches ? Math.sin(time * 0.3) * 5 : 0;
+    const sway = !['board', 'walk', 'own'].includes(view) && !calm.matches ? Math.sin(time * 0.3) * 5 : 0;
     const spec = { ...now, turn: now.turn + sway, x: now.x + pan.x, z: now.z + pan.z, distance: now.distance * (view === 'board' ? zoom : 1) };
     if (shake > 0.01) { spec.x += Math.sin(time * 90) * 0.09 * shake; spec.z += Math.cos(time * 77) * 0.07 * shake; shake *= Math.exp(-dt / 70); }
     aim(spec);
@@ -986,7 +1083,22 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   return {
     show, pose, play, labels,
     /** Whoever is talking gives a small hop. */
-    speak: (id) => actors.get(id)?.bounce(0.14), mark,
+    speak: (id) => actors.get(id)?.bounce(0.14), mark, keep,
+    /** Moves to a camera of the scene's own in `ms`, or at once. */
+    look(spec, ms) {
+      own = spec;
+      view = 'own';
+      zoom = 1; pan.x = pan.z = 0;
+      const from = { ...now };
+      Object.assign(goal, ownView());
+      if (!ms || calm.matches) { Object.assign(now, goal); return wait(1); }
+      return tween(ms, (t) => { const k = t * t * (3 - 2 * t); for (const key of Object.keys(goal)) now[key] = from[key] + (goal[key] - from[key]) * k; });
+    },
+    /** Where a point in the scene is on the screen. */
+    screen: (x, y, z) => toScreen(new Vector3(x, y, z)),
+    sit: (id, ms) => actors.get(id).sit(ms),
+    put: (id, x, y, z) => actors.get(id).root.position.set(x, y, z),
+    turnToPlayer: (id) => actors.get(id).face(0.1),
     /** For The Walk: whom the camera follows, someone going by [x, y, z] points, something to put round a neck, and the place itself. */
     stroll: (id) => { strolls = id; actors.get(id).arm.visible = false; },
     walk: (id, points, options) => actors.get(id).walk(points, options),

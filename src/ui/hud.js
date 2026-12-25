@@ -22,6 +22,7 @@ export const healthWord = (unit) => (sheet(unit).hollow ? 'Straw' : sheet(unit).
 export function createHud() {
   const tags = new Map();
   const layer = $('#tags'), signs = [];
+  let named = () => false; // Whose name the mission keeps over their head.
   const tips = [...$('#menu ul').children]; // For missions that bring no help of their own.
 
   /** Where the words now in the air are, so that new ones find a gap. */
@@ -49,6 +50,7 @@ export function createHud() {
       loss.style.left = `${(100 * Math.min(hp, after)) / most}%`;
       loss.style.width = `${(100 * Math.abs(hp - after)) / most}%`;
       label.textContent = note;
+      if (named(unit)) node.dataset.name = sheet(unit).name.split(' ').at(-1); else delete node.dataset.name;
       badge.textContent = [marked && 'Marked', hitched && (hitched === 'slow' ? 'Slowed' : 'Chained'), doubt && 'Doubting'].filter(Boolean).join(' ');
       node.classList.toggle('braced', unit.braced);
     },
@@ -104,7 +106,8 @@ export function createHud() {
     },
 
     /** Sets the menu and the board's name for a mission, and hides the Light where there is none yet. */
-    setting({ words = {}, light }, name) {
+    setting({ words = {}, light, rules }, name) {
+      named = rules?.named ?? (() => false);
       $('#menu-title').textContent = name ?? '';
       const more = [light === null ? null : ['Red triangles', 'mark hexes where somebody could hit your hero next turn. A solid one means they could bring your hero down.'], ['Hold a finger', 'on anyone to see their details and the hexes they threaten. Pinch to zoom.']].filter(Boolean);
       $('#menu ul').replaceChildren(...(words.help ? [...words.help, ...more].map(([strong, text]) => el('li', {}, el('b', {}, strong), ` ${text}`)) : tips));

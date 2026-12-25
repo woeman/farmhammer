@@ -15,6 +15,7 @@
 //            and `lamps: true` adds 1 for each leg saved in The Cap. `share`, `store` and `gives` change what each plan starts with
 //            and what the store holds
 //   skull:   false where Gilt has the skull. There is no lantern then, and no Major's Dream, but still 1 Light a round
+//   lamp:    who starts with Damson's lamp, or null when the lantern is somewhere on the board. See lamp.js
 //   worn:    { hero: { hp } }, what is different about a hero for this mission, such as Boxer's 12 Grit
 //   props:   things that can be broken, [[kind, column, row, hp?]], or a function of state.farm. See company.js
 //   choice:  something the farm decides after the first win: { id, ask, options, after }. See src/missions/timber-road.js
@@ -23,6 +24,10 @@
 //            { place, cast, stand, lying, scene, flicker }, where `place` is a name in SCENERY in src/render/lit.js)
 //            { place, before, after, lines, ... } the story, from src/missions/
 //   rules:   what makes it more than a plain fight. All optional. `tell` is { say, hurt, heal, end, join, clear, leave, wake, arrivals }:
+//     setUp(state, tell)         arranges the board before the player sees it
+//     openStore(state, tell)     what the farm's store does here, instead of giving Light; storeText says so on the button
+//     pullers(state)             who is on a rope
+//     named(unit)                someone whose name is always over their head
 //     settle(state, tell)        ends the battle when the goal is met; without it, the last human to run ends it
 //     moved(state, unit, tell, path)   someone ended a move          gone(state, unit, tell)   someone is leaving the board
 //     newRound / squadDone / humansTurn / roundOver (state, tell)   the clock. squadDone is before charges and waves
@@ -50,6 +55,10 @@ import { START, TERRAIN } from './toolyard.js';
 import { BLACK_SMOKE } from '../missions/black-smoke.js';
 import { COMPANY_CAMP } from '../missions/company-camp.js';
 import { THE_COUNT } from '../missions/count.js';
+import { THE_AMBER_WOOD } from '../missions/the-amber-wood.js';
+import { THE_FARMHOUSE } from '../missions/the-farmhouse.js';
+import { THE_LAST_FURROW } from '../missions/the-last-furrow.js';
+import { THE_OPEN_GATE } from '../missions/the-open-gate.js';
 import { THE_LAMP_ROUND } from '../missions/lamp-round.js';
 import { THE_LOW_ROAD } from '../missions/low-road.js';
 import { THE_TREADWHEEL } from '../missions/treadwheel.js';
@@ -88,6 +97,10 @@ export const MISSIONS = {
   'the-treadwheel': THE_TREADWHEEL,
   'the-count': THE_COUNT,
   'the-low-road': THE_LOW_ROAD,
+  'the-amber-wood': THE_AMBER_WOOD,
+  'the-open-gate': THE_OPEN_GATE,
+  'the-last-furrow': THE_LAST_FURROW,
+  'the-farmhouse': THE_FARMHOUSE,
 };
 
 /** The opening positions for a mission where the player picked these heroes. */

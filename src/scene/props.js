@@ -3,6 +3,7 @@ import { BoxGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, Group, Ico
 import { blastCells } from '../battle/company.js';
 import { cellAt, spot } from '../battle/hex.js';
 import { seeded } from '../battle/random.js';
+import { makeMill } from './places/winter.js';
 import { Pile, floorAt } from './yard.js';
 
 const CHALK = ['#e9e4d6', '#dcd6c6', '#f1ece0', '#d3ccbb'], TIMBER = ['#8a6a42', '#7a5c38', '#94734a'];
@@ -42,6 +43,21 @@ const LOOKS = {
   },
 };
 
+/** An iron main, white with the light of the whole farm, and what a plough leaves of it. */
+LOOKS.main = (pile, hp, between) => {
+  if (!hp) {
+    for (const s of [-1, 1]) pile.add('iron', new CylinderGeometry(0.27, 0.27, 0.5, 10), '#4a4d54', { at: [s * 0.72, 0.16, s * 0.12], turn: [between(-0.4, 0.4), 0, Math.PI / 2 + s * 0.35] });
+    for (let i = 0; i < 8; i++) { const a = i * 0.8; pile.add('glow', new CylinderGeometry(between(0.1, 0.24), between(0.12, 0.28), 0.05, 7), '#ffb04a', { at: [Math.cos(a) * between(0, 0.45), 0.05, Math.sin(a) * between(0.1, 0.8)] }); }
+    return;
+  }
+  pile.add('mud', new BoxGeometry(1.72, 0.14, 1.05), '#4d3a28', { at: [0, 0.04, 0] });
+  pile.add('iron', new CylinderGeometry(0.32, 0.32, 1.76, 12), '#565a63', { at: [0, 0.4, 0], turn: [0, 0, Math.PI / 2] });
+  for (const x of [-0.8, 0, 0.8]) { pile.add('iron', new CylinderGeometry(0.42, 0.42, 0.14, 12), '#6b707a', { at: [x, 0.4, 0], turn: [0, 0, Math.PI / 2] }); for (let i = 0; i < 6; i++) pile.add('brass', new CylinderGeometry(0.045, 0.045, 0.2, 6), '#b98a3e', { at: [x, 0.4 + Math.sin(i * 1.05) * 0.36, Math.cos(i * 1.05) * 0.36], turn: [0, 0, Math.PI / 2] }); }
+  for (const x of [-0.4, 0.4]) pile.add('cold', new CylinderGeometry(0.33, 0.33, 0.22, 12), '#ffffff', { at: [x, 0.4, 0], turn: [0, 0, Math.PI / 2] });
+};
+/** Quill's mill, cracked and pegged and full of light. It is a model, so `showProp` stands it up. */
+LOOKS.oldmill = () => {};
+
 const hot = new MeshBasicMaterial({ color: '#ff6a2e', transparent: true, opacity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
 /** A pale border on the hex, so that what must be saved is easy to find. */
 const edge = new MeshBasicMaterial({ color: '#ffe2ad', transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
@@ -70,6 +86,7 @@ function makeCharge(kit, cell) {
 }
 
 export function createProps(scene, kit) {
+  let mill = null;
   const shown = new Map(), charges = new Map();
 
   function showProp({ id, kind, cell, hp }) {
@@ -80,8 +97,9 @@ export function createProps(scene, kit) {
     const root = new Group(), pile = new Pile(), random = seeded(cell + hp * 40 + 3), { x, z } = spot(cell);
     LOOKS[kind](pile, hp, (a, b) => a + random() * (b - a));
     pile.build(kit, root);
+    if (kind === 'oldmill') { mill ??= makeMill(kit, 0, 0, { size: 0.95 }); mill.crack(true); mill.root.rotation.z = 0.05; root.add(mill.root); }
     root.position.set(x, floorAt(cell), z);
-    if (hp) {
+    if (hp && kind !== 'oldmill') {
       const ring = new Mesh(border, edge);
       ring.position.y = 0.03;
       ring.renderOrder = 1;
@@ -107,6 +125,7 @@ export function createProps(scene, kit) {
     get: (id) => shown.get(id)?.root,
     clear() { for (const { root } of shown.values()) root.removeFromParent(); for (const root of charges.values()) root.removeFromParent(); shown.clear(); charges.clear(); },
     update(time) {
+      mill?.turn(time * 0.5);
       hot.opacity = 0.24 + 0.1 * Math.sin(time * 6);
       for (const root of charges.values()) root.userData.tip.scale.setScalar(1 + 0.5 * Math.sin(time * 23) * Math.sin(time * 11));
     },
