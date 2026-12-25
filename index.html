@@ -80,7 +80,7 @@
   <header id="map-top">
     <button id="map-back" aria-label="Back to the title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
     <h1><button id="map-name" aria-haspopup="dialog"></button></h1>
-    <p id="map-count"></p>
+    <div id="map-found"><button id="open-grafts" aria-haspopup="dialog">Grafts</button><p id="map-count"></p></div>
   </header>
   <section id="mission" aria-live="polite" hidden></section>
 </section>
@@ -89,6 +89,13 @@
   <h2 id="campaigns-title">Campaigns</h2>
   <div id="campaign-list"></div>
   <div class="row"><button id="campaigns-close" class="main">Back to the map</button></div>
+</dialog>
+
+<dialog id="grafts" aria-labelledby="grafts-title">
+  <h2 id="grafts-title">Grafts</h2>
+  <p id="grafts-text"></p>
+  <div id="graft-list"></div>
+  <div class="row"><button id="grafts-close" class="main">Back to the map</button></div>
 </dialog>
 
 <section id="story" aria-live="polite">

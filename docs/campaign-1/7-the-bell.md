@@ -109,5 +109,5 @@ The levers, Strain and chains follow section 7 of the bible, with two costs chan
 - The moment the bell tolls is the campaign's best second. Cut the music. Hold for a breath before the machine appears.
 - The player can win faster by letting Strain hurt Boxer. Show the cost plainly each time: his Grit, his breathing, his lines. Never tell them off for it.
 - The furrow stays on the map in later scenes of the pasture.
-- Not built yet: the Bell Throat reward and the Glimpse.
+- Not built yet: the Glimpse.
 - In testing the usual way to lose was running out of rounds, so show "fire: 4 rounds" from the start.
