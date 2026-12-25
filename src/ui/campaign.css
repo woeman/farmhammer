@@ -1,11 +1,6 @@
 /* The title screen and the campaign map. Colours and fonts come from style.css. */
 
-/* ---------- Title ---------- */
-#title { background: linear-gradient(#0b0a14e0, #0b0a1430 34%, #0b0a1400 60%, #2a0a08f2); }
-#title h1 { font-size: min(27vw, 17vh, 170px); line-height: 0.76; font-weight: 800; }
-#title h1 span { display: block; background: linear-gradient(#fff8e4 18%, #f1d9a4 46%, #a3602a 60%, #ffcf7d 84%); background-clip: text; -webkit-background-clip: text; color: transparent; padding: 0.06em 0.1em 0.12em; margin: -0.06em -0.1em -0.12em; }
-#title h1 { filter: drop-shadow(0 2px 0 #2a0a08) drop-shadow(0 0 18px #0b0a14cc); }
-#title .words p { margin-top: 18px; font-size: 21px; }
+/* ---------- Title: see also gothic.css ---------- */
 #title .row { position: relative; z-index: 1; }
 .embers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .embers i { position: absolute; bottom: -8px; width: 5px; height: 5px; border-radius: 50%; background: #ffc46b; box-shadow: 0 0 9px 3px #ff8a2caa; opacity: 0; animation: ember 9s linear infinite; }
@@ -95,9 +90,6 @@
 @keyframes lift { from { transform: translateY(24px); opacity: 0; } }
 
 @media (min-aspect-ratio: 6/5) {
-  #title h1 span { display: inline; margin: 0; padding-inline: 0; }
-  #title h1 { font-size: min(15vw, 24vh, 170px); line-height: 1; white-space: nowrap; }
-  #title .words p { margin-top: 0; }
   #map-scroll { right: calc(340px + var(--r)); }
   #map-scroll::after { height: 20vh; }
   #map-top { right: calc(340px + var(--r)); padding-right: 14px; }
