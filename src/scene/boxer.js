@@ -23,7 +23,7 @@ function flesh(skin, bone) {
 
 export function poseBoxer(holder, kit) {
   const model = holder.userData.model;
-  const wardrobe = new Wardrobe(kit, 'boxer', model, { parts: boxerParts, flesh, dark: true }); // Before he moves: it is measured as he stands.
+  const wardrobe = new Wardrobe(kit, 'boxer', model, { parts: boxerParts, flesh, dark: true, coarse: 0.065 }); // Before he moves: it is measured as he stands.
   const bone = (name) => model.getObjectByName(name);
   const rest = {};
   for (const side of [['graftArm', 'graftForearm', 'graftFingers'], ['arm', 'forearm', 'fingers']]) {
