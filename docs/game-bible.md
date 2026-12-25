@@ -97,7 +97,7 @@ Four heroes go into each battle. Campaign 1 introduces seven.
 | **Gateman** | 9 | 4 | 2 | 2 | 1 | Carries a hurdle. Best beaten by surrounding him |
 | **Fowler** | 5 | 4 | 0 | 2 | 4 | Fires rock salt |
 | **Foreman** | 8 | 4 | 1 | 3 | 2 | He and humans next to him ignore Panic |
-| **Squire Thrale** (boss) | 20 | 6 | 2 | 3 | 2 | Calls 2 Hired Hands when he first drops below half Nerve |
+| **Squire Thrale** (boss) | 24 | 6 | 2 | 3 | 2 | Calls 2 Hired Hands when he first drops below 10 Nerve |
 
 ### Touch controls
 

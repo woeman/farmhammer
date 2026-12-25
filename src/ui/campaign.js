@@ -1,7 +1,9 @@
 // The campaign maps: each land in miniature, a seal on each mission, and a card for the chosen one.
 // The name at the top opens the list of campaigns.
 import { CAMPAIGNS, campaignOf } from '../campaign/missions.js';
-import { campaignStatus, choosePlan, farmFor, finished, nextUp, recordWin, restore, startOver, statusOf } from '../campaign/progress.js';
+import { GRAFTS } from '../battle/grafts.js';
+import { ROSTER } from '../battle/roster.js';
+import { campaignStatus, choosePlan, farmFor, finished, graftsFound, graftsUntold, nextUp, recordWin, restore, startOver, statusOf, tellGrafts } from '../campaign/progress.js';
 
 const $ = (selector) => document.querySelector(selector);
 const SPREAD = 48; // How far amber light reaches round a mission that is won, in hundredths of the map's width.
@@ -66,10 +68,10 @@ export function createCampaign({ saved, sound, calm, screen, onPlay, onForget, u
     const go = (c) => { $('#campaigns').close(); turnTo(c); };
     $('#campaign-list').replaceChildren(...CAMPAIGNS.map((c, i) => {
       const status = campaignStatus(progress, c), count = c.missions.filter((m) => progress.won[m.id]).length;
-      const note = { open: `${count} of ${c.missions.length} won`, locked: `Finish ${CAMPAIGNS[i - 1]?.name} to open it, or skip ahead.`, coming: 'Still being built.' }[status];
+      const note = { open: `${count} of ${c.missions.length} won`, locked: `Finish ${CAMPAIGNS[i - 1]?.name} to open it, or skip ahead without its grafts.`, coming: 'Still being built.' }[status];
       return el('section', { className: status }, el('h3', { textContent: `${i + 1}. ${c.name}` }), el('p', { textContent: c.about }), el('p', { className: 'note', textContent: note }),
         status !== 'coming' && el('div', { className: 'row' },
-          status === 'open' && count > 0 && press(unsure === c.id ? 'Forget these wins?' : 'Start it again', '', () => {
+          status === 'open' && count > 0 && press(unsure === c.id ? 'Forget wins and grafts?' : 'Start it again', '', () => {
             if (unsure !== c.id) { unsure = c.id; return list(); }
             progress = startOver(progress, c); unsure = null; save(); onForget(c); go(c);
           }),
@@ -78,6 +80,32 @@ export function createCampaign({ saved, sound, calm, screen, onPlay, onForget, u
   }
   $('#map-name').addEventListener('click', () => { sound.wake(); sound.play('tap'); unsure = null; list(); $('#campaigns').showModal(); });
   $('#campaigns-close').addEventListener('click', () => $('#campaigns').close());
+
+  /* ---------- The grafts the squad has found ---------- */
+
+  /** Lists every graft by who wears it. `untold` are the ones to point out. */
+  function showGrafts(untold = []) {
+    const found = graftsFound(progress), heroes = [...new Set(found.map((id) => GRAFTS[id].hero))];
+    $('#grafts-text').textContent = untold.length ? `The battles you have won left ${untold.length === 1 ? 'a graft' : `${untold.length} grafts`} behind. The squad wears ${untold.length === 1 ? 'it' : 'them'} from now on.`
+      : found.length ? 'Won in battle, and worn in every battle after it.' : 'None yet. The first ones fall in Falling Iron, and winning a battle after that brings another.';
+    $('#graft-list').replaceChildren(...heroes.map((hero) => el('section', {}, el('h3', { textContent: ROSTER[hero].name }), el('ul', {}, ...found.filter((id) => GRAFTS[id].hero === hero).map((id) => {
+      const { name, slot, text } = GRAFTS[id];
+      return el('li', {}, el('b', { textContent: name }), el('i', { textContent: untold.includes(id) ? `New, ${slot}` : slot }), el('span', { textContent: text }));
+    })))));
+    $('#grafts').showModal();
+    $('#grafts').scrollTop = 0;
+  }
+  $('#open-grafts').addEventListener('click', () => { sound.wake(); sound.play('tap'); showGrafts(); });
+  $('#grafts-close').addEventListener('click', () => $('#grafts').close());
+
+  /** Tells a player who won battles before there were grafts what those wins brought. */
+  function tellUntold() {
+    const untold = graftsUntold(progress);
+    if (!untold.length) return;
+    progress = tellGrafts(progress, untold);
+    save();
+    showGrafts(untold);
+  }
 
   /** Lights the land round every mission that is won. `growing` is one whose light is still spreading. */
   function light(growing = null, amount = 1) {
@@ -106,7 +134,7 @@ export function createCampaign({ saved, sound, calm, screen, onPlay, onForget, u
   function card(mission) {
     const status = statusOf(progress, mission.id), result = progress.won[mission.id], half = unfinished() === mission.id;
     const row = (label, value) => el('div', {}, el('dt', { textContent: label }), el('dd', { textContent: value }));
-    const n = missions.indexOf(mission);
+    const n = missions.indexOf(mission), graft = GRAFTS[mission.id];
     const before = missions.slice(0, n).find((m) => statusOf(progress, m.id) === 'open');
     const note = {
       won: result?.rounds ? `Won in ${result.rounds} ${result.rounds === 1 ? 'round' : 'rounds'}, with ${result.standing} ${result.standing === 1 ? 'hero' : 'heroes'} standing at best.` : 'Won.',
@@ -125,7 +153,7 @@ export function createCampaign({ saved, sound, calm, screen, onPlay, onForget, u
       el('p', { className: 'when', textContent: `${n + 1}. ${mission.when}` }),
       el('h2', { textContent: mission.name }),
       el('p', { className: 'about', textContent: mission.about }),
-      el('dl', {}, row('Goal', mission.goal), row('Squad', mission.squad), row(result?.extra ? 'Extra goal, done' : 'Extra goal', mission.extra), kept),
+      el('dl', {}, row('Goal', mission.goal), row('Squad', mission.squad), row(result?.extra ? 'Extra goal, done' : 'Extra goal', mission.extra), graft && row(result ? 'Graft, found' : 'Graft', `${graft.name}, for ${ROSTER[graft.hero].name}`), kept),
       note && el('p', { className: `note ${status}`, textContent: note }),
       (playable || half) && el('div', { className: 'row' },
         playable && half && button('Start again', false, false),
@@ -173,11 +201,13 @@ export function createCampaign({ saved, sound, calm, screen, onPlay, onForget, u
       screen('map');
       const half = unfinished();
       turnTo(campaignOf(fresh ?? half) ?? CAMPAIGNS.find((c) => c.id === progress.at), fresh);
+      tellUntold();
     },
     /** Records a win, and says whether it was the first one here. */
     win(id, result) {
       const first = !progress.won[id];
       progress = recordWin(progress, id, result);
+      if (first && GRAFTS[id]) progress = tellGrafts(progress, [id]); // The end of the battle says what it is.
       save();
       navigator.storage?.persist?.().catch(() => {}); // Asks the phone not to clear the save when space runs low.
       return first;

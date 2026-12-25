@@ -10,7 +10,7 @@ import { createPace } from './render/pace.js';
 import { loadModels } from './scene/models.js';
 import { createStage } from './scene/stage.js';
 import { makeTextures } from './scene/textures.js';
-import { GRAFTS } from './battle/grafts.js';
+import { GRAFTS, wornBy } from './battle/grafts.js';
 import { missionOf } from './campaign/missions.js';
 import { createCampaign } from './ui/campaign.js';
 import { choose } from './ui/choice.js';
@@ -245,7 +245,7 @@ function planCut(hero) {
 }
 
 const WHY = {
-  braces: 'No one is next to him.', dawn: 'No human is within 3 hexes.', warm: 'No one within 2 hexes needs it.', headlong: 'No human stands in a clear straight line within 5 hexes.', barricade: 'There is no empty hex within 3.', curdle: 'No human is 2 to 5 hexes away.' };
+  braces: 'No one is next to him.', dawn: 'No human is close enough.', warm: 'No one close enough needs it.', headlong: 'No human stands in a clear straight line within 5 hexes.', barricade: 'There is no empty hex within 3.', curdle: 'No human is 2 to 5 hexes away.' };
 
 function startSignature(hero, cells) {
   const { signature } = sheet(hero);
@@ -655,7 +655,8 @@ async function play(id, resume) {
   if (prologue && !(await tellElsewhere(id, prologue, { last: 'Tap to go on' }))) return;
   if (before && !(await tell(id, before, { last: squad ? 'Choose who goes' : 'To battle' }))) return;
   if (!squad) return begin(null, id);
-  const heroes = await pickSquad(squad, sound);
+  const { grafts = [] } = campaign.farm(id) ?? {};
+  const heroes = await pickSquad(squad, sound, (hero) => wornBy(hero, grafts));
   if (game !== now) return;
   if (!heroes) return toMap();
   begin(null, id, startWith(id, heroes));
