@@ -1,4 +1,6 @@
+import { facesIn, isNight } from '../battle/night.js';
 import { Box3, Group, GLTFLoader, MeshoptDecoder, TextureLoader, cloneSkinned } from '../../vendor/three.js';
+import { FIGURE } from './actors.js';
 
 const NAMES = ['boxer', 'shed', 'skull', 'props', 'chapel', 'cast/tallow', 'cast/nettle', 'cast/quill', 'cast/hand', 'cast/gateman', 'cast/foreman'];
 /** Models that only some missions use. They are fetched when one of those begins. */
@@ -91,6 +93,6 @@ export async function loadModels(onProgress) {
     return holder;
   };
   /** Fetches the models a mission needs beyond the usual ones. */
-  const loadFor = (mission) => Promise.all((EXTRA[mission] ?? []).map(fetchModel));
+  const loadFor = (mission) => Promise.all((isNight(mission) ? facesIn(mission).filter((kind) => kind !== 'boxer').map((kind) => `cast/${FIGURE[kind] ?? kind}`) : EXTRA[mission] ?? []).map(fetchModel));
   return { getModel, getFigure, getPiece, loadFor };
 }

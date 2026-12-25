@@ -1,5 +1,6 @@
 // Materials, lights and sky for the yard.
 import { BackSide, Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial, PointLight, Scene, ShaderMaterial, Vector3 } from '../../vendor/three.js';
+import { MISSIONS } from '../battle/missions.js';
 import { buildBarn } from '../scene/places/barn.js';
 import { buildCamp } from '../scene/places/camp.js';
 import { buildCap } from '../scene/places/cap.js';
@@ -22,6 +23,7 @@ import { buildLowerYard } from '../scene/places/loweryard.js';
 import { buildMillFloor } from '../scene/places/millfloor.js';
 import { buildQuarry } from '../scene/places/quarry.js';
 import { buildRoad } from '../scene/places/road.js';
+import { buildNight } from '../scene/places/night.js';
 import { buildPasture } from '../scene/pasture.js';
 import { buildYard } from '../scene/places/toolyard.js';
 
@@ -188,15 +190,22 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
     tint(scene.fog.color, from.fog, to.fog);
   }
 
+  /** Lets go of a place for good, and of the shapes nothing else uses. */
+  function forget(place) {
+    place.root.traverse(({ geometry }) => { if (geometry?.userData.own) geometry.dispose(); });
+    for (const [name, one] of Object.entries(places)) if (one === place) delete places[name];
+  }
+
   return {
     scene, kit, skull, furnace: shed, flame, finish,
     /** How much of its light the skull has left, from 0 to 1. */
     keep: 1,
     /** Shows the scenery for a state's mission, building it the first time, with its light as it should be by now. */
     setPlace(state) {
-      const place = places[state.place ?? state.mission] ??= SCENERY[state.place ?? state.mission](kit);
+      const name = state.place ?? state.mission, place = places[name] ??= SCENERY[name]?.(kit) ?? buildNight(kit, MISSIONS[name]);
       if (here !== place) {
         if (here) scene.remove(here.root);
+        if (here?.passing) forget(here); // No two hours on the rota share a place, so an old one is never wanted again.
         scene.add(place.root);
         here = place;
         shed.position.copy(place.lights.shed);
