@@ -18,16 +18,67 @@ This is the first playable battle. The game's own version of the map and numbers
 
 ## Scene 1: before the battle
 
-*Three nights later. The squad crouches behind the yard wall. Beyond it, lanterns, and the scrape of a man sharpening something that belongs to somebody else.*
+This scene is acted: people move, react and talk over each other, and the camera cuts between them. The staging is in `src/missions/tool-yard.js`, and `src/ui/play.js` explains how to write one.
 
-- **Quill:** Forty-one tools. I have used all of them. I have never been allowed to put one down.
-- **Nettle:** What does that mean?
-- **Quill:** It means that at the end of the day they are taken out of our hands and counted.
-- **Boxer:** They count the tools?
-- **Quill:** Every night.
-- **Tallow:** I count us. Nobody asked me to.
-- **Nettle:** Right. Now I'm cross. Which one do I hit?
-- **Tallow:** The one next to Boxer. Always the one next to Boxer. Stay close, all of you.
+*Three nights later. The tool yard. A foreman and two hired hands, under the moon.*
+
+- **Hired Hand:** It's quiet, guv. It's *too* quiet.
+- **Foreman:** It's a farm. That's what it's *for.*
+
+*The squad is hiding. Boxer stands behind one hay bale, which covers his knees.*
+
+- **Nettle:** Boxer. Get *down.*
+- **Boxer:** I *am* down.
+- **Nettle:** You're a carthorse. Behind a *bale.*
+- **Boxer:** It's a good bale.
+- **Quill:** He is hidden. Approximately. Eleven point four percent of him.
+- **Tallow:** Hush. One, two, three, four. All here. Let's keep it that way.
+
+*Quill unrolls the plan. Nobody else can read it.*
+
+- **Quill:** Now. The plan. I have drawn a *diagram.*
+- **Quill:** Six men. Forty-one tools. We go in from the north-nor–
+- **Nettle:** Is that me? Why am I *round?*
+- **Quill:** That is the well. *You* are the angry squiggle.
+- **Nettle:** Huh.
+- **Nettle:** It's a good squiggle.
+
+*Elsewhere, something crunches.*
+
+- **Boxer:** What's that crunching?
+
+*Nettle, chewing. The plan is gone.*
+
+- **Quill:** Nettle. Where is my diagram?
+- **Nettle:** What diagram?
+- **Quill:** YOU ATE THE *PLAN?*
+- **Foreman:** Oi! Who's *there?*
+
+*The men turn round. The whole squad stops moving, and breathing. A long silence.*
+
+- **Boxer:** ... Moo.
+- **Foreman:** Just a cow.
+- **Hired Hand:** It's wearing an *apron,* guv.
+- **Foreman:** Then it's a *clean* cow. Back to work.
+
+*The men go back to work. Everybody sags.*
+
+- **Nettle:** *Moo?*
+- **Boxer:** I panicked.
+- **Quill:** They count them, you know. The tools. Every night.
+- **Quill:** I have used all forty-one. I have never been allowed to put one *down.*
+- **Boxer:** Who counts us?
+- **Tallow:** I do, love. Nobody asked me to.
+- **Nettle:** Right. *Now* I'm cross. Which one do I hit?
+- **Quill:** There *was* a diagram.
+- **Tallow:** The one next to Boxer. *Always* the one next to Boxer.
+- **Boxer:** Can I stop being a cow now?
+- **Tallow:** Yes, love. You can stop being a cow.
+- **Boxer:** *Good.*
+
+*Boxer stands up straight.*
+
+- **Hired Hand:** Guv? The cow's got a *hammer.*
 
 ## In the battle
 
