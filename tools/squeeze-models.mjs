@@ -13,6 +13,7 @@ import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { dedup, joinPrimitives, prune, quantize, reorder } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { addLevels, dropLevels } from './far-shapes.mjs';
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 
@@ -37,6 +38,7 @@ function join(doc) {
 export async function squeeze(file) {
   await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready]);
   const doc = await io.read(file), root = doc.getRoot();
+  dropLevels(doc); // They are made afresh below.
   // Whole-number positions need their own scale and place. The game moves these nodes by name, so
   // that goes on a child of its own and the named node keeps the place it had.
   for (const node of root.listNodes()) {
@@ -50,6 +52,7 @@ export async function squeeze(file) {
     quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeTexcoord: 12, quantizeColor: 8, quantizeWeight: 8 }),
     prune({ keepLeaves: true, keepAttributes: true }),
   );
+  await addLevels(doc);
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   await io.write(file, doc);
 }

@@ -56,10 +56,10 @@ const task = (kind, done) => (kit) => {
   return holder;
 };
 
-/** One flat mesh over several hexes, which are placed around the sign's own hex. */
-function spread(shape, cells, from) {
+/** One flat mesh over several hexes, which are placed around the sign's own hex. `rise` lifts each one to the height of its own floor. */
+function spread(shape, cells, from, rise = false) {
   const at = spot(from);
-  return mergeGeometries(cells.map((cell) => { const { x, z } = spot(cell); return shape.clone().translate(x - at.x, -(z - at.z), 0); }));
+  return mergeGeometries(cells.map((cell) => { const { x, z } = spot(cell); return shape.clone().translate(x - at.x, -(z - at.z), rise ? floorAt(cell) - floorAt(from) : 0); }));
 }
 /** A thing to search, with a ring round it until somebody has. */
 const thing = (draw) => (kit, { done }) => {
@@ -115,10 +115,11 @@ const MAKE = {
     return holder;
   },
   ...Object.fromEntries(Object.keys(JOB_THINGS).flatMap((kind) => [[kind, task(kind, false)], [`${kind}-done`, task(kind, true)]])),
-  /** A pool of light to stay out of. */
-  lamplight() {
-    const holder = new Group();
-    holder.add(flat(new CircleGeometry(0.88, 6, Math.PI / 2), '#ffb347', 0.2), flat(stripes(), '#ffd27a', 0.5), beam(2.6, 0.7, 0.05));
+  /** Pools of light to stay out of, all drawn together. */
+  lamplight(kit, { cells, cell }) {
+    const holder = new Group(), light = beam(2.6, 0.7, 0.05), at = spot(cell);
+    light.geometry = mergeGeometries(cells.map((c) => { const { x, z } = spot(c); return light.geometry.clone().translate(x - at.x, floorAt(c) - floorAt(cell), z - at.z); }));
+    holder.add(flat(spread(new CircleGeometry(0.88, 6, Math.PI / 2), cells, cell, true), '#ffb347', 0.2), flat(spread(stripes(), cells, cell, true), '#ffd27a', 0.5), light);
     return holder;
   },
   /** Under the mill, for its label. */
