@@ -90,6 +90,9 @@ export class Actor {
     this.bones[bone].attach(this.lock.root); // So it goes where the graft goes.
   }
 
+  /** In a scene after the battle, nobody's graft has hold of them. */
+  wideAwake() { this.awake = true; this.lock?.open(1); }
+
   /** Puts everything back where the rules say it is, with no movement. */
   snap(unit) {
     this.lying = this.awake = false;

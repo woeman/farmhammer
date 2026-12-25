@@ -461,6 +461,8 @@ function machineEvent(event) {
   if (type === 'lever' && event.strain > STRAIN_SAFE) speak('strain');
 }
 
+/** When somebody last said something on waking, so that a yard full of them doesn't talk at once. */
+let spokeAt = -9999;
 async function playBack(events) {
   for (const event of events) {
     machineEvent(event);
@@ -485,7 +487,7 @@ async function playBack(events) {
     }
     if (event.type === 'run') { hud.hideTag(event.unit); const line = fresh(RUNNING[unit.kind]); if (line) hud.float(stage.above(event.unit), line, { words: true }); }
     if (event.type === 'heap') hud.hideTag(event.unit);
-    if (event.type === 'wake') { hud.hideTag(event.unit); const line = fresh(WAKING[unit.kind]); if (line) hud.float(stage.above(event.unit), line, { words: true }); }
+    if (event.type === 'wake') { hud.hideTag(event.unit); const line = performance.now() - spokeAt > 2200 && fresh(WAKING[unit.kind]); if (line) spokeAt = performance.now(), hud.float(stage.above(event.unit), line, { words: true }); }
     if (event.type === 'slip') { hud.hideTag(event.unit); hud.float(stage.above(event.unit), 'Gone with a lamp', { words: true }); }
     if (event.type === 'lift' && sheet(unit).wintered) hud.float(stage.above(event.unit), 'Takes the lamp', { words: true });
     if (event.type === 'levy') hud.float(stage.above(event.unit), fresh(LEVIED[unit.kind]) ?? '−1 Light', { words: true });

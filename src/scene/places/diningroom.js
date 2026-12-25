@@ -57,7 +57,7 @@ function candle(pile, x, y, z, tall) {
 function table(pile, between) {
   const a = spot(cellAt(2, 3)), b = spot(cellAt(3, 3)), x = (a.x + b.x) / 2, z = a.z, wide = b.x - a.x + 1.5;
   pile.add('wood', new BoxGeometry(wide, 0.12, 1.25), '#6b3a22', { at: [x, FLOOR + 0.88, z] });
-  pile.add('soft', new BoxGeometry(wide * 0.94, 0.02, 0.86), '#dcd6c8', { at: [x, FLOOR + 0.95, z] });
+  pile.add('soft', new BoxGeometry(wide * 0.94, 0.02, 0.86), '#34503f', { at: [x, FLOOR + 0.95, z] });
   for (const s of [-1, 1]) for (const t of [-0.45, 0.45]) pile.add('wood', new CylinderGeometry(0.08, 0.06, 0.86, 7), '#5a2f1c', { at: [x + s * (wide / 2 - 0.2), FLOOR + 0.43, z + t] });
   for (const dx of [-1.25, 0.2]) candle(pile, x + dx, FLOOR + 0.96, z - 0.3, between(0.16, 0.24));
   // Tea for two, and nobody has touched it.

@@ -93,6 +93,7 @@ export const THE_LAMP_ROUND = {
       ['Mind your Light.', 'A Latchkeeper\'s hit takes 1. The squad can hold only 4 this winter.'],
     ],
     cast: ['tallow', 'nettle', 'marrow', 'hasp'],
+    stand: [[3, 5], [2, 7], [4, 7], [3, 6]], // So that nobody hides behind the last to come.
     before: [
       'A bright, cold morning, six weeks after Quill left. Tattle is on the barn roof. Every line of the news is a number, and every number has gone up.',
       ['Tattle', 'Good morning, Coldharrow! Light is up a tenth! Warmth is up a fifth! All sixty-three are well!'],

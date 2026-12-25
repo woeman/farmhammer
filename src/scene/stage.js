@@ -136,6 +136,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       if (state.lying?.includes(unit.kind)) actor.lie();
       if (state.sitting?.includes(unit.kind)) actor.sit();
       if (state.away?.includes(unit.kind)) actor.turn = actor.wanted = Math.PI;
+      if (state.over === 'won') actor.wideAwake();
     }
   }
 

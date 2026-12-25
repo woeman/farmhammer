@@ -22,7 +22,7 @@ export function buildLowRoad(kit) {
       tufts(pile, between, s * 7.2, z, { count: 4, y: 0.1, tall: 0.45, color: '#9a9776' });
     }
     for (let z = -11; z < foot - 1; z += 2.7) fir(pile, s * between(9.8, 11.6), z, between(2.8, 4.2), between, false);
-    for (const [z, k] of [[-9, 0.95], [-1.6, 0.85], [5.8, 0.9]]) pile.put('tree', s * (9.4 + (z % 1)), 0.2, z + s, z + s, k);
+    for (const z of [-10, -5.6, 1, 6.6]) fir(pile, s * between(8.8, 9.6), z, between(1.6, 2.4), between, false);
     stones(pile, between, s * 7, s * 3 + 2, { count: 6, size: [0.15, 0.35], color: '#77776f' });
   }
   // The bridge, with nothing on the other side of it but road.

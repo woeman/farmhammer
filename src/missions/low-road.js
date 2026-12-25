@@ -180,7 +180,7 @@ export const THE_LOW_ROAD = {
       { on: (e, s) => e.type === 'over' && s.why === 'bridge', always: true, say: ['Boxer', 'It\'s all right. Go home. It\'s all right.'] },
     ],
     castAfter: ['boxer', 'tallow', 'nettle', 'quill', 'marrow'],
-    stand: [[3, 10], [2, 11], [4, 11], [3, 12], [5, 10]],
+    stand: [[4, 10], [5, 10], [4, 12], [5, 12], [4, 9]], // Beside the machine, where the scene's camera can see them.
     after: [
       'The last buckle falls. The white light goes out. The stable door swings open.',
       'The Company\'s men have gone up the road, at speed. Mr Penny is last. He takes off his hat to the machine, puts it on again, and runs.',
