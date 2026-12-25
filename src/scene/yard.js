@@ -7,6 +7,7 @@ import {
 import { COLS, ROWS, spot } from '../battle/hex.js';
 import { seeded } from '../battle/random.js';
 import { TERRAIN } from '../battle/toolyard.js';
+import { Plants } from './plants.js';
 
 export const FLOOR = 0.16;
 /** The hay cart's own length runs front to back, so it is turned to lie along a row. */
@@ -23,6 +24,11 @@ export const floorAt = (cell) => FLOOR + (HEIGHTS[underfoot[cell]] ?? 0);
 export class Pile {
   parts = {};
   pieces = [];
+  /** Leaves and grass, which bend in the wind. */
+  plants = new Plants();
+  /** Where its lamps and fires burn, [x, y, z], so that weather.js can light the air round them. */
+  lamps = [];
+  fires = [];
 
   /** Stands a detailed piece from the props among the shapes. */
   put(name, x, y, z, turn = 0, scale = 1, tilt = 0) {
@@ -42,12 +48,19 @@ export class Pile {
     return this;
   }
 
+  /** Moves everything of one surface to another, so that they are drawn together. `bright` makes up for how light the first one was. */
+  join(from, to, bright = 1) {
+    for (const g of this.parts[from] ?? []) { const { array } = g.attributes.color; for (let i = 0; i < array.length; i++) array[i] *= bright; (this.parts[to] ??= []).push(g); }
+    delete this.parts[from];
+  }
+
   build(kit, parent) {
     for (const [surface, list] of Object.entries(this.parts)) {
       const joined = mergeGeometries(list);
       joined.userData.own = true; // Nothing else uses it, so it can go when the place does.
       parent.add(kit.surface(surface, joined));
     }
+    if (this.plants.at.length) parent.add(this.plants.build(kit.clock));
     for (const { name, at, turn, scale } of this.pieces) {
       const piece = kit.piece('props', name);
       piece.position.set(...at);
@@ -150,7 +163,18 @@ export function place(model, height, x, z, turn) {
  */
 export function backdrop(kit, between, { day = false, mill: standing = true } = {}) {
   const far = new Pile();
-  if (!day) far.add('moon', new CircleGeometry(8, 48), '#ff9a3e', { at: [-5, 10.5, -62] });
+  if (!day) far.add('moon', new CircleGeometry(11, 48), '#ff9a3e', { at: [-5, 12.5, -66] });
+  // A ring of black iron as wide as the sky, long broken, and older than the farm.
+  for (const [r, from, long] of [[21, 0.35, 1.5], [21, 2.15, 0.62], [23.5, 0.9, 0.7], [23.5, 2.05, 0.9]]) far.add('far', new TorusGeometry(r, 0.42, 4, 24, long), day ? '#8d8f98' : '#0c0d13', { at: [-5, 10, -64], turn: [0, 0, from], scale: [1, 1, 0.4] });
+  for (let i = 0; i < 16; i++) { const a = 0.4 + i * 0.09; if (i % 5 !== 3) far.add('far', new BoxGeometry(0.35, 2.6, 0.3), day ? '#8d8f98' : '#0c0d13', { at: [-5 + Math.cos(a) * 22.2, 10 + Math.sin(a) * 22.2, -64], turn: [0, 0, a - Math.PI / 2] }); }
+  // The great silos on the skyline, built like churches, with their fires lit.
+  for (const [x, high, wide] of [[-34, 15, 5], [-27, 21, 4], [-20, 13, 4.4], [24, 24, 5], [30.5, 17, 4], [38, 20, 5]]) {
+    const tone = day ? '#5a5c64' : '#0e0f16', z = -52 + (x % 3);
+    far.add('far', new BoxGeometry(wide, high * 0.6, 2.4), tone, { at: [x, high * 0.3, z] });
+    far.add('far', new ConeGeometry(wide * 0.62, high * 0.46, 4), tone, { at: [x, high * 0.82, z], turn: [0, Math.PI / 4, 0] });
+    for (const s of [-1, 1]) far.add('far', new ConeGeometry(wide * 0.2, high * 0.42, 4), tone, { at: [x + s * wide * 0.52, high * 0.56, z + 0.6] });
+    for (const y of [0.2, 0.42]) far.add('glow', new BoxGeometry(0.34, high * 0.12, 0.1), '#ffb04a', { at: [x + (y > 0.3 ? 0.5 : -0.6), high * y, z + 1.25] });
+  }
   const hill = (z, base, rise, color, step) => {
     const shape = new Shape();
     shape.moveTo(-90, -6);

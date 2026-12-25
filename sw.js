@@ -1,5 +1,5 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-const CACHE = 'farmhammer-v20';
+const CACHE = 'farmhammer-v22';
 const SHELL = [
   './',
   'src/battle/ai.js',
@@ -41,6 +41,7 @@ const SHELL = [
   'src/scene/stage.js',
   'src/scene/textures.js',
   'src/scene/yard.js',
+  'src/scene/floors.js',
   'src/scene/ground.js',
   'src/scene/plants.js',
   'src/scene/weather.js',
@@ -69,6 +70,7 @@ const SHELL = [
   'src/scene/places/gateroad.js',
   'src/scene/places/millhill.js',
   'src/scene/places/quarry.js',
+  'src/scene/places/setting.js',
   'src/scene/places/road.js',
   'src/scene/props.js',
   'src/ui/choice.css',
@@ -129,8 +131,12 @@ const SHELL = [
   'assets/models/chapel.glb',
   'assets/surfaces/cobbles-color.webp',
   'assets/surfaces/cobbles-shape.webp',
+  'assets/surfaces/grass-color.webp',
+  'assets/surfaces/grass-shape.webp',
   'assets/surfaces/mud-color.webp',
   'assets/surfaces/mud-shape.webp',
+  'assets/surfaces/planks-color.webp',
+  'assets/surfaces/planks-shape.webp',
   'assets/surfaces/rock-color.webp',
   'assets/surfaces/rock-shape.webp',
   'assets/models/livestock.glb',

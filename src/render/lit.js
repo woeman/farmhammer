@@ -29,7 +29,7 @@ import { buildYard } from '../scene/places/toolyard.js';
  * What each mission is played on, by its id, and places that only scenes use (a state's `place`). A builder returns { root, lights: { shed, lamps }, wayOut },
  * and can add `air` to change any part of AIR below, and `warmer` with `warmth(state)`, from 0 to 1, to let the light change during a battle.
  * `dress(state)` hears whenever something has happened, and `tick(dt, time)` keeps things moving, such as rain.
- * `lights.colors` is [shed, lamp, lamp], for lamps that aren't amber.
+ * `lights.colors` is [shed, lamp, lamp], for lamps that aren't amber. `lights.sun` is where the moon or sun stands, [x, y, z]: low for long shadows.
  * `exits` lists several ways out: [{ cell, points }]. It is called once, when the board already has the mission's size. If the ground can change in battle,
  * it also returns lay(terrain, added), rise(t) and reset(): see pasture.js.
  */
@@ -47,9 +47,12 @@ const SCENERY = { 'long-barn': buildBarn, 'falling-iron': buildField, 'tool-yard
 const AIR = { sky: ['#0c1222', '#26283f', '#5a3524'], stars: 1, moon: ['#a9bfff', 3.3], rim: ['#ffad5c', 1.6], fill: ['#7d8fc4', '#4a3420', 1.1], fog: '#1b1d2c', clouds: 0, rift: 0,
   finish: { haze: 1, light: 1.25, contrast: 1, color: 1, shade: '#000000', glow: 0.55 } };
 
+/** Where the moon or sun stands unless a place says otherwise. */
+const SUN = [9, 15, 11];
+
 const SURFACES = {
-  stone: { texture: 'stone', roughness: 0.86, bump: 2.2 },
-  mud: { texture: 'mud', roughness: 0.72, bump: 2.4 },
+  stone: { close: 'rock', roughness: 0.85, bright: 1.7 },
+  mud: { close: 'mud', roughness: 0.85, bright: 2.6 },
   snow: { bumps: 'mud', roughness: 0.94, bump: 0.7 }, // Smooth to look at, but not flat.
   wood: { texture: 'wood', roughness: 0.82, bump: 1.6 },
   hay: { texture: 'hay', roughness: 0.95, bump: 3 },
@@ -66,8 +69,8 @@ const BRIGHT = { tallow: 1.35, nettle: 2.1, quill: 1.7, pockets: 2.3, clarion: 2
 const brighter = (base, shade, power) => { const material = base.clone(); material.color.set(shade).multiplyScalar(power); return material; };
 
 /** A surface whose shape comes from a picture by tools/make-surfaces.mjs, where blue is height and not part of the lean. */
-function closeUp(map, shape, { roughness }) {
-  const material = new MeshStandardMaterial({ vertexColors: true, map, normalMap: shape, roughness });
+function closeUp(map, shape, { roughness, bright = 1 }) {
+  const material = new MeshStandardMaterial({ vertexColors: true, map, normalMap: shape, roughness, color: new Color().setScalar(bright) });
   material.onBeforeCompile = (shader) => { shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', 'normal = normalize(tbn * vec3((texture2D(normalMap, vNormalMapUv).rg - 0.5) * 2.2, 1.0));'); };
   return material;
 }
@@ -75,11 +78,13 @@ function closeUp(map, shape, { roughness }) {
 export function buildLitScene({ getModel, getFigure, getPiece, textures, settings }) {
   const s = { glow: 5, ...settings };
   const skyColors = { top: { value: new Color() }, middle: { value: new Color() }, low: { value: new Color() } };
-  const stars = { value: 1 }, clouds = { value: 0 }, rift = { value: 0 }, clock = { value: 0 }, finish = { ...AIR.finish, shade: new Color() }, mixer = new Color();
+  const stars = { value: 1 }, warmthNow = { value: 0 }, moonNow = { value: new Color() }, clouds = { value: 0 }, rift = { value: 0 }, clock = { value: 0 }, finish = { ...AIR.finish, shade: new Color() }, mixer = new Color();
   const scene = new Scene();
   const cache = {};
   const kit = {
     textures, clock,
+    /** For shaders that follow the light of a place as it changes: its sky, its moon or sun, the colour of its far air, and how far it is towards its warmer light. */
+    heavens: { ...skyColors, moon: moonNow }, warmth: warmthNow, get haze() { return scene.fog.color; },
     /** Someone from the cast. `shade` tints their clothes, so that a row of Hired Hands is not one man six times. */
     figure: (name, shade = '#ffffff') => getFigure(name, (base) => (STUFF.has(base.name) ? kit.stuff(base.name) : cache[`${name} ${base.name} ${shade}`] ??= brighter(base, shade, BRIGHT[name] ?? 2.1))),
     /** A piece of scenery or an animal from a file that holds several. */
@@ -151,7 +156,7 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
   };
 
   const moon = new DirectionalLight();
-  moon.position.set(9, 15, 11);
+  moon.position.set(...SUN);
   moon.castShadow = true;
   moon.shadow.mapSize.set(2048, 2048);
   Object.assign(moon.shadow.camera, { left: -13, right: 13, top: 14, bottom: -13, near: 1, far: 50 }); // Wide enough for 13 rows too.
@@ -186,6 +191,8 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
     for (const [light, key] of [[moon, 'moon'], [rim, 'rim']]) { tint(light.color, from[key][0], to[key][0]); light.intensity = blend(from[key][1], to[key][1]); }
     tint(fill.color, from.fill[0], to.fill[0]); tint(fill.groundColor, from.fill[1], to.fill[1]); fill.intensity = blend(from.fill[2], to.fill[2]);
     tint(scene.fog.color, from.fog, to.fog);
+    warmthNow.value = warmth;
+    moonNow.value.copy(moon.color).multiplyScalar(moon.intensity * 0.22);
   }
 
   return {
@@ -199,6 +206,7 @@ export function buildLitScene({ getModel, getFigure, getPiece, textures, setting
         if (here) scene.remove(here.root);
         scene.add(place.root);
         here = place;
+        moon.position.set(...(place.lights.sun ?? SUN));
         shed.position.copy(place.lights.shed);
         lamps.forEach((lamp, i) => { lamp.position.copy(place.lights.lamps[i]); lamp.color.set(place.lights.colors?.[i + 1] ?? '#ff9a3c'); });
         flame.set(place.lights.colors?.[0] ?? '#ff9a3c');

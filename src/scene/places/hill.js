@@ -4,32 +4,23 @@ import { spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { STAKES } from '../../missions/stakes-in-the-hill.js';
 import { Pile, backdrop } from '../yard.js';
-import { FLOOR, board, land, pickFrom, stones, tufts } from './pieces.js';
+import { front, rib, sentinel } from './gothic.js';
+import { FLOOR, pickFrom, risers, stones, tufts } from './pieces.js';
+import { setUp } from './setting.js';
 
 const GRASS = ['#6d7a42', '#7b8449', '#5f6f3b'];
 
 export function buildHill(kit) {
   const root = new Group(), pile = new Pile(), random = seeded(44), between = (a, b) => a + random() * (b - a);
   const { terrain } = STAKES;
-  land(pile, '#39422a', -1.4);
-  // The hill itself, falling away on every side.
-  pile.add('mud', new CylinderGeometry(11.5, 24, 1.4, 28), '#48532f', { at: [0, -0.72, 0] });
-  board(pile, between, terrain, {
-    surface: 'mud', tones: ['#66733f', '#5e6b3a', '#6f7a45', '#626f3c'], rise: '#858b56', rough: '#4a4a30',
-    lie(cell, kind, x, z) {
-      if (kind !== 'rough') return false;
-      pile.add('mud', new CylinderGeometry(0.93, 0.98, 0.1, 6), '#565337', { at: [x, 0.04, z] });
-      tufts(pile, between, x, z, { count: 16, spread: 0.85, tall: 0.62, y: 0.08, color: '#9a9358' });
-      stones(pile, between, x, z, { count: 3, color: '#cfc9b8' });
-      return true;
-    },
-  });
+  risers(pile, between, terrain, { surface: 'mud', tones: ['#4a4a30'] });
   terrain.forEach((kind, cell) => {
     const { x, z } = spot(cell);
     if (kind === 'bale') {
       // Weathered boulders, about as high as a man's chest.
       pile.add('stone', new IcosahedronGeometry(0.72, 1), '#8f897b', { at: [x, 0.55, z], scale: [1.05, 0.95, 0.85], turn: [0.2, between(0, 3), 0.1] });
       stones(pile, between, x, z, { count: 4, spread: 0.85, color: '#7d776b' });
+    } else if (kind === 'rough') { tufts(pile, between, x, z, { count: 12, spread: 0.85, tall: 0.5, y: 0.08, color: '#7d7a52' }); stones(pile, between, x, z, { count: 3, color: '#a9a494' });
     } else if (kind !== 'rough') tufts(pile, between, x, z, { count: kind === 'step' ? 8 : 5, color: pickFrom(GRASS, between), y: kind === 'step' ? 0.58 : FLOOR });
   });
   // An old ring in the grass, just the size of a mill. Nobody has asked about it yet.
@@ -49,19 +40,27 @@ export function buildHill(kit) {
   for (let k = 0; k < 5; k++) pile.add('wood', new CylinderGeometry(0.06, 0.06, 0.5, 6), k % 2 ? '#e8e2d2' : '#b8402c', { at: [6.9, 0.25 + k * 0.5, -6.8] });
   pile.put('crates', -6.9, 0, -8.2, 0.5, 0.7);
   pile.put('tree', 8.8, -0.2, -8.6, 1.2, 0.8);
+  // What the hill was for, before it was grass: a ring of iron ribs round the top, and a temple front with nothing behind it.
+  for (const s of [-1, 1]) for (const [z, high] of [[-6.8, 7], [-2.2, 8.2], [2.6, 7.6], [7, 6.4]]) rib(pile, s * 9, z, s, { high, light: 'cold' });
+  front(pile, 0.4, -11, { wide: 7, high: 9, door: true });
+  for (const s of [-1, 1]) sentinel(pile, s * 5.6, -9, { turn: -s * 0.25, k: 0.9 });
   // The farm far below, with a few lamps still lit.
   for (const [x, z, w, d, h] of [[-15, -26, 4, 7, 3], [-6, -31, 3, 3, 2.4], [9, -28, 5, 4, 3], [17, -35, 6, 4, 4]]) {
     pile.add('wood', new BoxGeometry(w, h, d), '#2f2a28', { at: [x, h / 2 - 1.4, z] });
     pile.add('stone', new ConeGeometry(w * 0.75, h * 0.8, 4), '#262733', { at: [x, h * 1.4 - 1.4, z], turn: [0, Math.PI / 4, 0] });
     pile.add('glow', new BoxGeometry(0.4, 0.6, 0.1), '#ffb04a', { at: [x + 0.4, h * 0.4 - 1.4, z + d / 2 + 0.05] });
   }
-  pile.build(kit, root);
+  setUp(kit, root, pile, between, {
+    floor: { terrain, land: { is: 'grass', colors: ['#20262c', '#3a3f38'] }, tile: { is: 'grass', colors: ['#2f3a34', '#565a40'] }, other: { is: 'chalk', colors: ['#57555a', '#807b74'] }, cover: (cell, kind) => (kind === 'rough' ? 'other' : 'tile'), fall: { from: 10, most: 7 }, joint: 0.95, frames: 0.35, wet: 0.35, outside: 0.8,
+      places: { other: [[0.4, -10, 3, 2.4, 1], [-7, 4, 1.4, 2, 0.8], [7.4, -4, 1.2, 2, 0.8]] } },
+    mist: 0.9, drift: ['seeds', { is: 'light', count: 40 }], halos: [[0.4, 3.4, -11.4, 5]],
+  });
   root.add(...backdrop(kit, between, { mill: false }));
   return {
     root,
     lights: { shed: new Vector3(0, 5, -9), lamps: [new Vector3(-6.5, 3, 2), new Vector3(6.5, 3, -4)] },
     wayOut: [[0.6, -8.8], [2, -13], [5, -22], [9, -36]],
-    air: { sky: ['#0c1326', '#28304c', '#5c3f42'], moon: ['#a9bfff', 3.6], rim: ['#c08a7a', 1.4], fill: ['#8494c8', '#4a4028', 1.35], fog: '#1f2438' },
+    air: { sky: ['#0a0a24', '#352a5c', '#a04a5c'], clouds: 1, rift: 0.6, moon: ['#b4b0ec', 3.3], rim: ['#ff7a70', 2.2], fill: ['#565880', '#30282a', 1], fog: '#1c1a30', finish: { haze: 1.5, light: 1.35, contrast: 1.2, color: 1.05, shade: '#060312', glow: 0.7 } },
     // It gets light, whether the stakes are out or not.
     warmer: { sky: ['#4d6a94', '#d59a7a', '#ffc98a'], stars: 0, moon: ['#ffd9a8', 4], rim: ['#ff9f5a', 2.8], fill: ['#b9c6e6', '#7a6040', 1.8], fog: '#c99a7c' },
     warmth: ({ round, over }) => (over === 'won' ? 1 : Math.max(0, Math.min(1, (round - 1) / 5)) ** 1.5),

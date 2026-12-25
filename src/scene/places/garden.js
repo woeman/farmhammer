@@ -3,9 +3,11 @@ import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, IcosahedronGeometry
 import { cellAt, colRow, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { THE_DEED } from '../../missions/the-deed.js';
-import { FLOOR, board, hedge, land, pickFrom, stones, tufts, wall } from './pieces.js';
+import { banner, main, sentinel, spire } from './gothic.js';
+import { FLOOR, hedge, pickFrom, risers, stones, tufts, wall } from './pieces.js';
+import { setUp } from './setting.js';
 import { Pile, backdrop } from '../yard.js';
-import { SNOW, snowfall } from './winter.js';
+import { SNOW } from './winter.js';
 
 const WHITE = '#e9e2d2';
 
@@ -13,24 +15,13 @@ const WHITE = '#e9e2d2';
 export function buildGarden(kit, { snow = false } = {}) {
   const root = new Group(), pile = new Pile(), random = seeded(88), between = (a, b) => a + random() * (b - a);
   const { terrain } = THE_DEED, middle = spot(3).x;
-  land(pile, snow ? '#76839a' : '#3c4a2b', -0.02, snow ? 'snow' : 'mud');
-  board(pile, between, terrain, {
-    tones: snow ? SNOW.tones : ['#6d8049', '#647742', '#758850', '#5d7040'], surface: snow ? 'snow' : 'mud', rise: '#b3a994', riseSurface: 'stone',
-    lie(cell, kind, x, z) {
-      const [col, row] = colRow(cell);
-      if (kind === 'rough') {
-        // A flower bed nobody has weeded.
-        pile.add('mud', new CylinderGeometry(0.93, 0.98, 0.12, 6), '#4a3322', { at: [x, 0.04, z] });
-        tufts(pile, between, x, z, { count: 8, tall: 0.5, y: 0.08, ...(snow && { color: '#8d8566' }) });
-        if (snow) return true;
-        for (let i = 0; i < 9; i++) { const a = between(0, 6.3), r = between(0.1, 0.75); pile.add('hay', new IcosahedronGeometry(0.1, 0), pickFrom(['#c9503a', '#e0b95a', '#d8cfe0'], between), { at: [x + Math.cos(a) * r, between(0.4, 0.58), z + Math.sin(a) * r] }); }
-        return true;
-      }
-      // A gravel path runs down the middle to the gate.
-      if (kind === 'step' || col !== 3 || row < 2) return false;
-      pile.add('stone', new CylinderGeometry(0.93, 0.98, 0.18, 6), pickFrom(snow ? ['#aeb0b2', '#a3a5a9'] : ['#a79c86', '#9c917c', '#b0a58f'], between), { at: [x, 0.07, z] });
-      return true;
-    },
+  risers(pile, between, terrain);
+  terrain.forEach((kind, cell) => {
+    if (kind !== 'rough') return;
+    // A flower bed nobody has weeded.
+    const { x, z } = spot(cell);
+    tufts(pile, between, x, z, { count: 8, tall: 0.5, y: 0.08, ...(snow && { color: '#8d8566' }) });
+    if (!snow) for (let i = 0; i < 9; i++) { const a = between(0, 6.3), r = between(0.1, 0.75); pile.add('hay', new IcosahedronGeometry(0.1, 0), pickFrom(['#a81f1c', '#c9503a', '#d8cfe0'], between), { at: [x + Math.cos(a) * r, between(0.4, 0.58), z + Math.sin(a) * r] }); }
   });
   terrain.forEach((kind, cell) => {
     const { x, z } = spot(cell), [, row] = colRow(cell);
@@ -52,19 +43,24 @@ export function buildGarden(kit, { snow = false } = {}) {
   pile.put('crates', -6.6, 0, -4.4, 0.7, 0.75);
   pile.put('cart', 6.4, 0, 9.4, 1.2, 0.8);
   stones(pile, between, 6.7, -5.2, { count: 5, size: [0.1, 0.24] });
-  pile.build(kit, root);
+  // The Thrales liked to be looked at: pipes from the old mains up both sides of the house, and stone beasts made to bow to it.
+  for (const s of [-1, 1]) { spire(pile, middle + s * 6.4, -10.6, 11, { wide: 1.7 }); sentinel(pile, s * 6.9, -5.6, { turn: -s * 0.8, k: 0.8, horns: false }); main(pile, s * 9.2, -9, s * 9.2, 9, { r: 0.45, y: 0.6 }); banner(pile, between, middle + s * 4.3, -8.2, 6.4, { long: 3.4 }); }
+  setUp(kit, root, pile, between, {
+    floor: { terrain, land: snow ? 'snow' : { is: 'grass', colors: ['#1f3324', '#3d5230'] }, tile: snow ? { is: 'snow', colors: ['#566074', '#8590a4'] } : { is: 'grass', colors: ['#35502f', '#587040'] }, other: { is: 'gravel', colors: snow ? ['#6d7280', '#8f94a0'] : ['#7a6a58', '#a08c70'] },
+      cover: (cell, kind, col, row) => (col === 3 && row > 1 && kind === 'open' ? 'other' : 'tile'), joint: 0.9, frames: 0.35, wet: 0.35, glitter: snow ? 1 : 0, dapple: snow ? 0 : 0.5, windows: snow ? [[middle, -6.2, 1.4, 6]] : [], windowColors: ['#ffa552', '#ffa552'],
+      places: { other: [[middle, 10, 1.6, 5, 1]], dark: [[middle, -7.6, 6, 1.5, 0.6], [-8, 0, 1.4, 9, 0.5], [8, 0, 1.4, 9, 0.5]] } },
+    mist: snow ? 0.4 : 0.5, drift: snow ? ['snow'] : ['petals', 'pollen'], rays: snow ? null : { places: [[-3.6, -2, 1.6], [0.6, 1.6, 1.9], [4, -3.4, 1.5]], from: [0.4, 0.62, -0.55], color: '#ff9a58', strength: 0.13 }, halos: [-1, 1].map((s) => [middle + s * 1.35, 2.5, -6.85, 1.5]),
+  });
   root.add(...backdrop(kit, between, { day: true }));
-  const flurry = snow ? snowfall(random, { count: 220 }) : null;
-  if (flurry) root.add(flurry.flakes);
   const wallAt = spot(cellAt(6, 4)).z;
   return {
     root,
-    lights: { shed: new Vector3(middle, 2.6, -5.6), lamps: [new Vector3(-4.6, 2.6, -6.2), new Vector3(4, 2.6, -6.2)] },
+    lights: { sun: snow ? [9, 12, 8] : [8, 11, -13], shed: new Vector3(middle, 2.6, -5.6), lamps: [new Vector3(-4.6, 2.6, -6.2), new Vector3(4, 2.6, -6.2)] },
     // Over the garden wall. The last `beyond` points are on the far side of it.
     exits: [{ cell: cellAt(6, 4), points: [[6.5, wallAt], [7.8, wallAt, 1.3], [9, wallAt - 0.4], [16, wallAt - 3], [34, wallAt - 12]] }],
     beyond: 4,
-    ...(snow && { tick: flurry.fall }),
-    air: snow ? { sky: ['#7d92b4', '#b9bccb', '#e8d2bd'], stars: 0, moon: ['#e6e8f2', 2.6], rim: ['#ffd3a0', 1.6], fill: ['#b9c4dc', '#83848e', 1.1], fog: '#a4a9b8' } : { sky: ['#5f7fb0', '#e8b48e', '#ffdca4'], stars: 0, moon: ['#ffdcae', 3.6], rim: ['#ffbe70', 3], fill: ['#b9c4dc', '#6a6040', 1.5], fog: '#b69478' },
+    air: snow ? { sky: ['#1a2440', '#5a6484', '#d8a088'], clouds: 1, stars: 0, moon: ['#b8c8f0', 2.3], rim: ['#ffb070', 2.2], fill: ['#7f90bc', '#5a5a6c', 0.95], fog: '#525c78', finish: { haze: 1.3, light: 1.2, contrast: 1.18, color: 1.05, shade: '#04060e', glow: 0.7 } }
+      : { sky: ['#1a1c3c', '#a0405a', '#ffb070'], clouds: 1, rift: 0.3, stars: 0, moon: ['#ffa878', 4.6], rim: ['#8fb0f0', 2.2], fill: ['#7a78a8', '#4a3a2c', 1.25], fog: '#5c3044', finish: { haze: 1.3, light: 1.3, contrast: 1.2, color: 1.05, shade: '#0a0410', glow: 0.75 } },
   };
 }
 
@@ -89,11 +85,14 @@ function house(kit, root, pile, x) {
 
 /** A box hedge, cut square by somebody paid to do it. */
 function clipped(pile, between, x, z, high) {
-  pile.add('mud', new BoxGeometry(1.5, high, 1.2), '#33452a', { at: [x, high / 2, z] });
-  for (let i = 0; i < 90; i++) {
-    const top = i % 3 === 0, side = between(0, 1) < 0.6;
-    const at = top ? [x + between(-0.75, 0.75), high, z + between(-0.6, 0.6)] : side ? [x + between(-0.75, 0.75), between(0.1, high), z + 0.6] : [x + (i % 2 ? 0.75 : -0.75), between(0.1, high), z + between(-0.6, 0.6)];
-    pile.add('hay', new IcosahedronGeometry(between(0.09, 0.15), 0), pickFrom(top ? ['#7b9150', '#8b9c56', '#6d8649'] : ['#4c6336', '#57703d', '#435a32'], between), { at, turn: [i, i * 2, 0] });
+  pile.add('mud', new BoxGeometry(1.42, high, 1.12), '#1d2a18', { at: [x, high / 2, z] });
+  const { plants } = pile, tones = (top) => pickFrom(top ? ['#5c7034', '#6d8240', '#4f6430'] : ['#26351d', '#31431f', '#3a4d26'], between);
+  for (let i = 0; i < 150; i++) {
+    const top = i % 3 === 0, side = between(0, 1) < 0.6, s = i % 2 ? 1 : -1;
+    const at = top ? [x + between(-0.74, 0.74), high, z + between(-0.58, 0.58)] : side ? [x + between(-0.74, 0.74), between(0.1, high), z + 0.57] : [x + s * 0.72, between(0.1, high), z + between(-0.58, 0.58)];
+    const n = top ? [0, 1, 0] : side ? [0, 0.3, 1] : [s, 0.3, 0], a = between(0, 6.3), r = between(0.1, 0.18), tone = tones(top);
+    const p = (k, lift) => { const u = Math.cos(a + k) * r, v = Math.sin(a + k) * r; return top ? [at[0] + u, at[1] + lift, at[2] + v] : side ? [at[0] + u, at[1] + v, at[2] + lift] : [at[0] + s * lift, at[1] + v, at[2] + u]; };
+    plants.triangle([p(0, 0.12), p(2.2, 0), p(4.1, 0)], n, [tone, tone, tone], [0.02, 0, 0]);
   }
   pile.add('hay', new SphereGeometry(0.42, 9, 7), '#6d8649', { at: [x, high + 0.36, z] });
 }
