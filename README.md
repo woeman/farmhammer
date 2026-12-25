@@ -37,7 +37,18 @@ The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill agains
 - Tallow can use Warm Light on herself. Two barricades can stand at once.
 - The edge of the board counts as something that blocks Nettle's push.
 
-`node tools/autoplay.js` plays the battle many times and prints how often the squad wins.
+`node tools/autoplay.js` plays the battle many times and prints how often the squad wins. Add a number of battles and a mission to choose: `node tools/autoplay.js 40 the-bell`.
+
+## The Bell, and the Thunderplough
+
+Campaign 1's seventh mission. The squad holds the pasture against more men than it can beat. When the farm bell tolls, after round 3 or once a hero falls from the end of round 2, the field opens up, Boxer is harnessed to the Thunderplough, and the battle changes:
+
+- Boxer stops taking normal turns. Pull two different levers each round. Drive walks up to 4 hexes and leaves a trench, Thresh clears the ground in front, Toll reaches every man on the map, and Stand eases the Strain and halves the harm.
+- Strain above 5 at the end of a round costs Boxer 2 Grit. Above 8 the furnace chokes and the next round has no levers.
+- Men chain the machine's legs. Each chain takes 1 hex off Drive until a hero beside the machine cuts it.
+- The fire lasts four rounds. Win by driving every man off, or by leaving 3 or fewer when it goes out. Lose if Boxer's Grit runs out.
+
+The machine lives in its own files: `src/battle/machine.js` (levers, chains and Strain), `src/battle/machine-ai.js` (what the men do about it), `src/battle/bell.js` (the mission), `src/scene/plough.js` and `src/ui/machine.css`. Another mission can use it by giving itself a `bell` like the one in `bell.js`.
 
 ## Layout
 
@@ -57,7 +68,7 @@ The Tool Yard, from `docs/game-bible.md`: Boxer, Tallow, Nettle and Quill agains
 
 ## Art
 
-The look is realistic 3D at night. Boxer, the shed, the skull and the war machine (`engine.glb`, not in this battle) were generated with Meshy from our own written designs. Everyone else is a stand-in sculpted by `tools/sculpt-figures.js` until they get a detailed model. The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
+The look is realistic 3D at night. Boxer, the shed, the skull and the war machine (`engine.glb`) were generated with Meshy from our own written designs. Everyone else is a stand-in sculpted by `tools/sculpt-figures.js` until they get a detailed model. The fonts are Grenze and Grenze Gotisch, under the SIL Open Font License.
 
 ## Music and sound
 
