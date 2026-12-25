@@ -3,6 +3,7 @@
 import { cellAt, distance } from '../battle/hex.js';
 import { readPlan } from '../battle/plan.js';
 import { active, find } from '../battle/units.js';
+import { GATE_INTRO } from './intros-3.js';
 
 const terrain = readPlan(`
   . . . . . . .
@@ -83,18 +84,7 @@ export const THE_OPEN_GATE = {
     ],
     cast: ['boxer', 'nettle', 'tallow', 'pockets', 'clarion'],
     stand: [[3, 6], [2, 7], [4, 7], [3, 8], [4, 5]],
-    before: [
-      'The road, still dark. Nineteen animals, a few woken friends, and one lamp. In front of them is the gate, freshly painted, with a lock on it as big as a loaf.',
-      ['Nettle', 'We could go over it. Marrow could go THROUGH it.'],
-      ['Pockets', 'I could have that lock off before you\'ve finished being angry.'],
-      ['Boxer', 'I\'d like to knock.'],
-      ['Nettle', '...To KNOCK?'],
-      ['Boxer', 'It\'s their gate as well. If you break it, they\'ll be frightened. If you knock, they can open it.'],
-      ['Tallow', 'And if they don\'t?'],
-      ['Boxer', 'Then I\'ll knock again.'],
-      'On top of the wall, Clarion has found the place where he stood last time. He looks at the sky.',
-      ['Clarion', 'Not yet. I\'ll tell you when. On time. Not a minute before.'],
-    ],
+    before: GATE_INTRO,
     lines: [
       { on: (e) => e.type === 'knock' && e.times === 1, say: ['Boxer', 'Morning. It\'s only me.'] },
       { on: (e) => e.type === 'knock' && e.times === 1, say: ['Latchkeeper', 'The gate is closed. The gate is... I know that knock.'] },

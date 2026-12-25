@@ -48,7 +48,7 @@ All eight of campaign 1's missions can be played, from The Long Barn to The Deed
 
 - **To change the words,** edit `words` in the mission's file. In a scene, a plain string is what we see and a pair is `[who speaks, what they say]`. `lines` are said during the battle, each once, the first time its `on` is true. A line marked `teaches` passes to another hero when its speaker isn't there.
 - **To change the map or the men,** edit the drawing at the top, `start` and `waves`. `src/battle/plan.js` explains the letters.
-- **Acted scenes:** `before` can be `{ cast, stand, beats }` in place of a list. People then move, look at each other and interrupt, in speech balloons, while the camera cuts between them. The top of `src/ui/play.js` lists what a beat can ask for, and `src/scene/acting.js` holds the poses and gestures. The Tool Yard has its own; the rest are in `src/missions/intros-1.js` and `intros-2.js`, one file for each campaign. The voices are made on the spot by `src/ui/voice.js`.
+- **Acted scenes:** `before` can be `{ cast, stand, beats }` in place of a list. People then move, look at each other and interrupt, in speech balloons, while the camera cuts between them. The top of `src/ui/play.js` lists what a beat can ask for, and `src/scene/acting.js` holds the poses and gestures. The Tool Yard has its own; the rest are in `src/missions/intros-1.js`, `intros-2.js` and `intros-3.js`, one file for each campaign. The voices are made on the spot by `src/ui/voice.js`.
 - **Scenes in another place:** `prologue` and `epilogue` play before `before` and after `after`, in the scenery named by their `place`. `lying` says who is lying down.
 - **To teach something,** give a mission `lesson`, `point` and `skip`, explained at the top of `src/battle/missions.js`. The Long Barn is the example: each entry in its `STEPS` is one lesson.
 - **To add a mission,** write its file, list it in `src/battle/missions.js`, add its scenery to `SCENERY` in `src/render/lit.js`, set `built: true` in `src/campaign/missions.js`, and add the new files to `sw.js`. The rules a mission can bend are listed at the top of `src/battle/missions.js`.
@@ -169,7 +169,7 @@ Every battlefield is drawn this way. The files are in `src/scene/places/`, and t
 
 ## Music and sound
 
-Everything heard in the game is our own, written as code in `tools/audio/` and rendered by `node tools/make-audio.mjs` (needs ffmpeg). No samples, existing tunes or paid generators are used. One melody, the Furrow Theme, runs through the title, the battle, the war machine and the victory.
+The music and effects are our own, written as code in `tools/audio/` and rendered by `node tools/make-audio.mjs` (needs ffmpeg). No samples, existing tunes or paid generators are used for them. The farmers' voices are the one exception: see below. One melody, the Furrow Theme, runs through the title, the battle, the war machine and the victory.
 
 Game code only needs `src/ui/sound.js`:
 
@@ -182,6 +182,14 @@ sound.play('stomp');           // any effect named in src/ui/audio-list.js
 - `sound.music('thunderplough')` plays the 13-second arrival first, with footfalls at 6.7, 8.3, 10, 10.8, 11.7 and 12.5 seconds, then the war machine's theme. Pass `{ arrive: false }` to skip the arrival.
 - `sound.play('won')` and `sound.play('lost')` play the endings.
 - Any button with `data-sound="all"` or `data-sound="music"` works as a switch.
+
+### The farmers' taunts
+
+The farmers shout as their turn starts, when they land a blow, when they take one, when the player is slow, and as they run. The words are ours. The voices are computer-made (ElevenLabs, through Creative Claw, with paid credits), and every voice has an accent of its own: two from Yorkshire, and Cornish, Scouse, Geordie, Cockney, Scots, Welsh and Brummie. Hired Hands are dealt a different one each battle.
+
+- `src/missions/taunts.js` has every line, when it is said and the gesture that goes with it. `src/scene/gestures.js` has the gestures, and `src/ui/taunter.js` picks who shouts and when. The story's own lines always come first.
+- `node tools/make-voices.mjs <folder of recordings>` cuts the recordings into `assets/audio/voices/`, one small file per voice, and writes `src/ui/voice-list.js`. A battle only fetches the voices of the men in it. The recordings are not kept here.
+- To add a line: record it, add its times to the tool and its words to `taunts.js` under the same id. A test checks that they match.
 
 ## House rules
 

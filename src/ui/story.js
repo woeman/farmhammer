@@ -79,5 +79,7 @@ export function createStory({ sound }) {
     /** Says something over the battle without stopping it. */
     line(name, text) { queue.push([name, text]); if (!showing) speakNext(); },
     hush,
+    /** Whether somebody is saying something over the battle. */
+    get talking() { return showing !== null; },
   };
 }
