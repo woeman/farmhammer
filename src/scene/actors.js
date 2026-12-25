@@ -1,0 +1,180 @@
+// The people and animals on the board: how they stand, walk, swing, flinch, run and fall.
+import { Group, Mesh, MeshBasicMaterial, RingGeometry, ShapeGeometry, Shape } from '../../vendor/three.js';
+import { spot } from '../battle/hex.js';
+import { floorAt, place } from './yard.js';
+import { poseBoxer } from './boxer.js';
+
+const SIZE = { tallow: 1.12, nettle: 1.12, quill: 1.08, hand: 1.08, gateman: 1.12, fowler: 1.08, foreman: 1.12 };
+const TURN = Math.PI * 2;
+const ease = (t) => t * t * (3 - 2 * t);
+const arc = (t) => Math.sin(Math.PI * t);
+/** Rises to 1 slowly, then snaps through: wind up, strike, settle. */
+const swing = (t) => (t < 0.45 ? -0.55 * ease(t / 0.45) : t < 0.62 ? -0.55 + 1.55 * ((t - 0.45) / 0.17) : 1 - ease((t - 0.62) / 0.38));
+
+/** Animals stand on a plain hexagon, humans on a ring of four notched pieces, so the sides differ by shape too. */
+function base(side) {
+  if (side === 'fold') return new RingGeometry(0.66, 0.78, 6, 1, Math.PI / 2);
+  const pieces = [0, 1, 2, 3].map((i) => {
+    const a = (i * Math.PI) / 2 + 0.22, b = a + Math.PI / 2 - 0.44, shape = new Shape();
+    shape.absarc(0, 0, 0.74, a, b, false);
+    shape.lineTo(Math.cos((a + b) / 2) * 0.5, Math.sin((a + b) / 2) * 0.5);
+    return shape;
+  });
+  return new ShapeGeometry(pieces, 6);
+}
+
+export class Actor {
+  constructor(kit, unit, side, tween) {
+    this.id = unit.id;
+    this.kind = unit.kind;
+    this.side = side;
+    this.tween = tween;
+    this.phase = [...unit.id].reduce((n, c) => n + c.charCodeAt(0), 0);
+    this.root = new Group();
+    this.lean = new Group();
+    this.root.add(this.lean);
+    if (unit.kind === 'boxer') {
+      const holder = place(kit.model('boxer'), 3.5, 0, 0, 0);
+      holder.position.y = 0;
+      const { update, hammer } = poseBoxer(holder, kit);
+      holder.scale.setScalar(0.84);
+      this.breathe = update;
+      this.arm = hammer;
+      this.lean.add(holder);
+      this.height = 3;
+    } else {
+      const { holder, arm } = kit.figure(unit.kind);
+      holder.scale.setScalar(SIZE[unit.kind]);
+      this.body = holder;
+      this.arm = arm ?? holder.add(new Group()).children.at(-1); // Tallow's hands are full of lantern.
+      this.lean.add(holder);
+      this.height = unit.kind === 'foreman' ? 2.4 : 2.15;
+    }
+    this.rest = { position: this.arm.position.clone(), rotation: this.arm.rotation.clone(), parent: this.arm.parent };
+    this.ring = new Mesh(base(side), new MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+    this.ring.rotation.x = -Math.PI / 2;
+    this.ring.position.y = 0.035;
+    this.ring.renderOrder = 2;
+    this.root.add(this.ring);
+    this.turn = this.wanted = side === 'fold' ? Math.PI * 0.72 : Math.PI * 0.1;
+    this.glow(true);
+  }
+
+  /** Puts everything back where the rules say it is, with no movement. */
+  snap(unit) {
+    this.root.visible = !unit.out;
+    this.lean.rotation.set(0, 0, 0);
+    this.lean.position.set(0, 0, 0);
+    this.lean.scale.setScalar(1);
+    this.pickUpTool();
+    this.ring.visible = true;
+    this.stand(unit.cell);
+  }
+
+  stand(cell) {
+    const { x, z } = spot(cell);
+    this.root.position.set(x, floorAt(cell), z);
+  }
+
+  glow(ready) {
+    this.ring.material.color.set(this.side === 'fold' ? '#ffb347' : '#ff5a3c').multiplyScalar(ready ? 1.3 : 0.3);
+    this.ring.material.opacity = ready ? 0.95 : 0.6;
+  }
+
+  face(angle) { if (angle !== null) this.wanted = angle; }
+  faceTo(x, z) { this.face(Math.atan2(x - this.root.position.x, z - this.root.position.z)); }
+
+  update(time, dt) {
+    const off = ((this.wanted - this.turn + Math.PI * 3) % TURN) - Math.PI;
+    this.turn += off * (1 - Math.exp(-dt / 90));
+    this.lean.rotation.y = this.turn;
+    this.breathe?.(time + this.phase);
+    if (this.body) {
+      const b = Math.sin(time * 1.7 + this.phase);
+      this.body.scale.y = SIZE[this.kind] * (1 + b * 0.008);
+      this.body.rotation.z = Math.sin(time * 0.8 + this.phase) * 0.014;
+    }
+  }
+
+  /** Walks through a list of [x, y, z] points. */
+  async walk(points, { pace = 190, hop = 0.16, look = true } = {}) {
+    for (const [x, y, z] of points) {
+      const from = this.root.position.clone();
+      const far = Math.hypot(x - from.x, z - from.z);
+      if (far < 0.01) continue;
+      if (look) this.faceTo(x, z);
+      await this.tween((pace * far) / 1.73, (t) => {
+        this.root.position.set(from.x + (x - from.x) * t, from.y + (y - from.y) * ease(t) + arc(t) * hop, from.z + (z - from.z) * t);
+        this.lean.rotation.x = arc(t) * 0.12;
+      });
+    }
+  }
+
+  /** Swings, stabs or fires. Resolves at the moment it lands; the follow-through carries on. */
+  strike(far) {
+    const gun = this.kind === 'quill' || this.kind === 'fowler';
+    const shove = far ? (gun ? -0.14 : 0.16) : 0.55;
+    return new Promise((landed) => {
+      let hit = false;
+      this.tween(gun ? 460 : 560, (t) => {
+        const s = swing(t);
+        const push = s * shove;
+        this.lean.position.set(Math.sin(this.turn) * push, 0, Math.cos(this.turn) * push);
+        this.lean.rotation.x = gun ? -Math.max(0, s) * 0.1 : s * 0.22;
+        if (gun) this.arm.rotation.x = -Math.max(0, s) * 0.35;
+        else if (this.kind === 'boxer') { this.arm.position.y = Math.max(0, -s) * 1.1 + Math.max(0, s) * 0.25; this.arm.rotation.x = this.rest.rotation.x + s * 0.95; }
+        else if (this.kind === 'gateman') this.arm.position.z = this.rest.position.z + s * 0.32;
+        else if (this.arm) this.arm.rotation.x = s * 0.95;
+        if (t >= 0.6 && !hit) { hit = true; landed(); }
+      }).then(() => { this.pickUpTool(); this.lean.position.set(0, 0, 0); this.lean.rotation.x = 0; });
+    });
+  }
+
+  flinch(fromX, fromZ, power = 1) {
+    const angle = Math.atan2(this.root.position.x - fromX, this.root.position.z - fromZ);
+    return this.tween(300, (t) => {
+      const k = arc(Math.min(1, t * 1.05)) * 0.24 * power;
+      this.lean.position.set(Math.sin(angle) * k, 0, Math.cos(angle) * k);
+      this.lean.rotation.z = Math.sin(t * 22) * 0.1 * (1 - t) * power;
+    });
+  }
+
+  shake() {
+    return this.tween(380, (t) => { this.lean.position.x = Math.sin(t * 46) * 0.07 * (1 - t); });
+  }
+
+  bounce(high = 0.35) {
+    return this.tween(420, (t) => { this.lean.position.y = arc(t) * high; });
+  }
+
+  /** Lets go of the tool, throws both hands up and leaves by the given points. */
+  async runAway(points, scene) {
+    this.ring.visible = false;
+    const { arm } = this;
+    scene.attach(arm);
+    const from = arm.position.clone(), tilt = arm.rotation.clone();
+    this.tween(420, (t) => {
+      arm.position.set(from.x + 0.35 * t, from.y + arc(t) * 0.5 - (from.y - 0.26) * t * t, from.z + 0.25 * t);
+      arm.rotation.set(tilt.x + 1.45 * t, tilt.y + t, tilt.z + 0.3 * t);
+    });
+    await this.tween(260, (t) => { this.lean.position.y = arc(t) * 0.5; });
+    await this.walk(points, { pace: 135, hop: 0.24 });
+    this.root.visible = false;
+  }
+
+  /** Falls, and is gone from the board: the others carry them to the barn. */
+  async fall() {
+    this.ring.visible = false;
+    await this.tween(520, (t) => { this.lean.rotation.z = ease(t) * 1.45; this.lean.position.y = arc(t) * 0.2; });
+    await this.tween(700, () => {});
+    await this.tween(500, (t) => { this.lean.scale.setScalar(Math.max(0.001, 1 - ease(t))); });
+    this.root.visible = false;
+  }
+
+  pickUpTool() {
+    const { position, rotation, parent } = this.rest;
+    if (this.arm.parent !== parent) { parent.add(this.arm); this.arm.scale.setScalar(1); }
+    this.arm.position.copy(position);
+    this.arm.rotation.copy(rotation);
+  }
+}

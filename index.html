@@ -2,88 +2,77 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Farmhammer art styles</title>
-<meta name="claude:search" content="Four art styles for Farmhammer, a turn-based squad tactics game about farm animals taking over the farm. The same night-time farmyard, horse hero and walking war machine are drawn live in realistic 3D, chunky pixel art, three-ink woodcut and stained glass. Switch camera views, drag to turn all four together, and enlarge one to look closer.">
+<title>Farmhammer</title>
+<meta name="claude:search" content="Farmhammer, a turn-based squad tactics game on a hex board in 3D, played by touch or mouse. Four farm animals with iron and brass grafts, led by a carthorse with a sledgehammer, drive the farm's hired men out of a walled yard at night. Humans lose their nerve and run, and panic spreads. Realistic look: moonlight, wet stone and amber lamps.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Turn-based squad tactics on a farm that has had enough.">
-<meta name="theme-color" content="#5c1712">
+<meta name="theme-color" content="#0b0a10">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Farmhammer">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest-iron.webmanifest">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/icons/iron-180.png">
 <link rel="icon" type="image/png" href="assets/icons/iron-192.png">
 <link rel="stylesheet" href="src/style.css">
 </head>
-<body>
-<header>
-  <h1>Farmhammer</h1>
-  <nav aria-label="Camera">
-    <button data-view="yard" aria-pressed="true">Yard</button>
-    <button data-view="board" aria-pressed="false">Game board</button>
-    <button data-view="boxer" aria-pressed="false">Boxer</button>
-    <button data-view="plough" aria-pressed="false">War machine</button>
-  </nav>
+<body data-screen="loading">
+<canvas id="view" aria-label="The Tool Yard, a hex board at night. Tap a hero, then tap where to go or whom to hit."></canvas>
+<div id="tags" aria-hidden="true"></div>
+
+<header id="top">
+  <p id="round"></p>
+  <div id="light" role="img"></div>
+  <button id="open-menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </header>
-<main id="stage">
-  <canvas id="view" aria-label="The same farmyard battlefield drawn in four art styles. Drag to turn the camera."></canvas>
-    <section class="pane" id="iron" aria-labelledby="iron-name">
-      <div class="window"></div>
-      <div class="plate">
-        <img src="assets/icons/iron-192.png" width="56" height="56" alt="Iron Cathedral phone icon">
-        <div>
-          <h2 id="iron-name">Iron Cathedral</h2>
-          <p class="kind">Realistic 3D</p>
-        </div>
-        <button class="size" data-open="iron"><span class="more">Enlarge</span><span class="less">Show all four</span><span class="sr"> Iron Cathedral</span></button>
-        <p class="note">The most epic up close. It asks the most of a phone, and every new unit needs a detailed model.</p>
-        <button class="icon" data-icon="iron" aria-pressed="false"><span>Use as phone icon</span></button>
-      </div>
-    </section>
-    <section class="pane" id="pixel" aria-labelledby="pixel-name">
-      <div class="window"></div>
-      <div class="plate">
-        <img src="assets/icons/pixel-192.png" width="56" height="56" alt="Pixel Uprising phone icon">
-        <div>
-          <h2 id="pixel-name">Pixel Uprising</h2>
-          <p class="kind">Highly pixelated 3D</p>
-        </div>
-        <button class="size" data-open="pixel"><span class="more">Enlarge</span><span class="less">Show all four</span><span class="sr"> Pixel Uprising</span></button>
-        <p class="note">Chunky, moody and the fewest pixels to draw. Small units turn to mush on the game board, so they would need extra outlines.</p>
-        <button class="icon" data-icon="pixel" aria-pressed="false"><span>Use as phone icon</span></button>
-      </div>
-    </section>
-    <section class="pane" id="ink" aria-labelledby="ink-name">
-      <div class="window"></div>
-      <div class="plate">
-        <img src="assets/icons/ink-192.png" width="56" height="56" alt="Red Woodcut phone icon">
-        <div>
-          <h2 id="ink-name">Red Woodcut</h2>
-          <p class="kind">Three-ink print in 3D</p>
-        </div>
-        <button class="size" data-open="ink"><span class="more">Enlarge</span><span class="less">Show all four</span><span class="sr"> Red Woodcut</span></button>
-        <p class="note">Looks like a rebel poster, and like no other tactics game. With only three inks, teams must be told apart by shape.</p>
-        <button class="icon" data-icon="ink" aria-pressed="false"><span>Use as phone icon</span></button>
-      </div>
-    </section>
-    <section class="pane" id="glass" aria-labelledby="glass-name">
-      <div class="window"></div>
-      <div class="plate">
-        <img src="assets/icons/glass-192.png" width="56" height="56" alt="Stained Glass phone icon">
-        <div>
-          <h2 id="glass-name">Stained Glass</h2>
-          <p class="kind">Cut-glass panes in 3D</p>
-        </div>
-        <button class="size" data-open="glass"><span class="more">Enlarge</span><span class="less">Show all four</span><span class="sr"> Stained Glass</span></button>
-        <p class="note">The boldest colour, so Boxer stands out best on the game board. The cut panes blur faces and fine detail.</p>
-        <button class="icon" data-icon="glass" aria-pressed="false"><span>Use as phone icon</span></button>
-      </div>
-    </section>
-  <div id="loading" role="status">
-    <p>Opening the yard</p>
-    <progress id="progress" max="1" value="0" aria-label="Loading"></progress>
+
+<p id="banner" role="status"></p>
+
+<section id="panel" aria-label="Orders">
+  <div id="card" aria-live="polite"></div>
+  <div id="buttons"></div>
+</section>
+
+<section id="title">
+  <div class="words">
+    <h1>Farmhammer</h1>
+    <h2>The Tool Yard</h2>
+    <p>Squire Thrale's men lock the tools away at night. Tonight, the farm takes them back.</p>
   </div>
-</main>
+  <div class="row">
+    <button id="resume" class="main" hidden>Carry on</button>
+    <button id="start" class="main">Take the yard</button>
+  </div>
+</section>
+
+<section id="end">
+  <div class="words">
+    <h2 id="end-title"></h2>
+    <p id="end-text"></p>
+    <dl id="end-facts"></dl>
+  </div>
+  <div class="row"><button id="again" class="main">Play again</button></div>
+</section>
+
+<dialog id="menu" aria-labelledby="menu-title">
+  <h2 id="menu-title">The Tool Yard</h2>
+  <ul>
+    <li><b>Make them run.</b> At 0 Nerve a human bolts, and every human within 2 hexes loses 1 Nerve. A Foreman stops that for himself and whoever is next to him.</li>
+    <li><b>Stand together.</b> Each other animal next to your target adds 1 damage, up to 2.</li>
+    <li><b>Use the yard.</b> Bales, the cart and the trough take 2 off shots from beyond them. The raised step adds 1 to hits downhill. Broken ground is slow.</li>
+    <li><b>Mind the Light.</b> It pays for signatures. You gain some each round, and 1 for each human who runs. If the lantern's keeper falls, walk someone onto that hex to pick it up.</li>
+    <li><b>Hold a finger</b> on anyone to see their details and the hexes they threaten. Pinch to zoom.</li>
+  </ul>
+  <div class="row">
+    <button id="mute"></button>
+    <button id="restart">Start again</button>
+    <button id="close-menu" class="main">Back to the yard</button>
+  </div>
+</dialog>
+
+<div id="loading" role="status">
+  <p>Opening the yard</p>
+  <progress id="progress" max="1" value="0" aria-label="Loading"></progress>
+</div>
 <script type="module" src="src/main.js"></script>
 <script type="module" src="src/install.js"></script>
 </body>

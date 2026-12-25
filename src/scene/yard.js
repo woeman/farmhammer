@@ -1,18 +1,18 @@
-// The walled tool yard at night. Every art style builds this same yard; each one
-// passes its own `kit`, which decides what the surfaces are made of.
+// The walled tool yard at night, laid out from the battle map. The `kit` decides what
+// each surface is made of.
 import {
   BoxGeometry, Color, ConeGeometry, CylinderGeometry, Euler, ExtrudeGeometry, Float32BufferAttribute, Group, IcosahedronGeometry,
-  Matrix4, PlaneGeometry, CircleGeometry, Quaternion, RingGeometry, Shape, SphereGeometry, TorusGeometry, Vector3, mergeGeometries,
+  Matrix4, PlaneGeometry, CircleGeometry, Quaternion, Shape, SphereGeometry, TorusGeometry, Vector3, mergeGeometries,
 } from '../../vendor/three.js';
-import { allHexes, hexAt, neighbours } from './hex.js';
-import { seeded } from './textures.js';
-import { poseBoxer } from './boxer.js';
+import { COLS, ROWS, spot } from '../battle/hex.js';
+import { seeded } from '../battle/random.js';
+import { TERRAIN } from '../battle/toolyard.js';
 
-export const BOXER_HEX = [4, 6];
-export const PLOUGH_AT = { x: -1.7, z: -1.6, turn: 0.32 };
-const BOXER_HEIGHT = 3.5;
-const PLOUGH_HEIGHT = 6.4;
-
+const FLOOR = 0.16;
+/** How high someone's feet are on a hex. */
+export const floorAt = (cell) => FLOOR + (TERRAIN[cell] === 'step' ? 0.42 : TERRAIN[cell] === 'rough' ? -0.07 : 0);
+/** Where people run to: the gap in the wall beside the shed, then the dark road. */
+export const WAY_OUT = [[1.5, -8.4], [1.1, -13], [-3, -24], [-9, -40]];
 
 /** Collects small shapes and joins the ones that share a surface, so the yard draws quickly. */
 class Pile {
@@ -57,61 +57,58 @@ export function buildYard(kit) {
   props(pile, between);
   pile.build(kit, root);
   root.add(...backdrop(kit, between));
-  root.add(...marks(kit));
-
-  const shed = place(kit.model('shed'), 7.4, 5.1, -10.6, -0.42);
-  const plough = place(kit.model('engine'), PLOUGH_HEIGHT, PLOUGH_AT.x, PLOUGH_AT.z, PLOUGH_AT.turn);
-  const stand = hexAt(...BOXER_HEX);
-  const boxer = place(kit.model('boxer'), BOXER_HEIGHT, stand.x, stand.z, 0.02);
-  const boxerPose = poseBoxer(boxer, kit);
-  root.add(shed, plough, boxer);
-
-  // Old Major's skull, in its lantern, hung from an iron crook beside Boxer.
-  const crook = hexAt(2, 7);
-  const lantern = new Group();
-  lantern.position.set(crook.x + 0.62, 3.46, crook.z);
-  const skull = kit.model('skull');
-  fit(skull, 1.9);
-  skull.position.y -= 1.9;
-  skull.rotation.y = 0.35;
-  lantern.add(skull);
-  root.add(lantern);
-
-  const smoke = kit.smoke?.(root, { x: PLOUGH_AT.x - 0.9, y: PLOUGH_HEIGHT - 0.7, z: PLOUGH_AT.z - 1.6 });
+  root.add(place(kit.model('shed'), 7.4, 5.1, -10.6, -0.42));
 
   return {
     root,
     lights: {
-      furnace: new Vector3(PLOUGH_AT.x + 0.9, 3.1, PLOUGH_AT.z + 3),
-      skull: new Vector3(crook.x + 0.62, 2.1, crook.z),
       shed: new Vector3(4.2, 5, -7.4),
-      lamps: [new Vector3(-6.7, 3.4, 4.4), new Vector3(6.9, 3.4, -3.6)],
-    },
-    /** `time` is in seconds. */
-    update(time) {
-      boxerPose(time);
-      const step = Math.sin(time * 1.7);
-      plough.position.y = 0.16 + step * 0.03;
-      plough.rotation.z = Math.sin(time * 0.85) * 0.006;
-      lantern.rotation.z = Math.sin(time * 1.2) * 0.07;
-      lantern.rotation.x = Math.sin(time * 0.9 + 1) * 0.04;
-      smoke?.(time);
+      lamps: LAMPS.map(([x, z]) => new Vector3(x, 3.4, z)),
     },
   };
 }
 
+const LAMPS = [[-6.95, 4.4], [7.5, -3.6]];
+
+/** The crook that carries Old Major's skull. It stands on the ground beside whoever keeps it. */
+export function makeLantern(kit) {
+  const crook = new Group(), swing = new Group(), pile = new Pile();
+  pile.add('iron', new CylinderGeometry(0.04, 0.055, 2.5, 6), '#2d2f34', { at: [0, 1.25, 0] });
+  pile.add('iron', new TorusGeometry(0.24, 0.04, 6, 14, Math.PI), '#2d2f34', { at: [-0.24, 2.48, 0] });
+  pile.build(kit, crook);
+  const skull = kit.model('skull');
+  fit(skull, 1.3);
+  skull.position.y -= 1.3;
+  swing.add(skull);
+  swing.position.set(-0.48, 2.5, 0);
+  crook.add(swing);
+  return { crook, swing };
+}
+
+/** Quill's quick cover: planks and scrap iron, riveted together. */
+export function makeBarricade(kit) {
+  const holder = new Group(), pile = new Pile();
+  for (const [x, turn] of [[-0.42, 0.1], [0, -0.05], [0.42, 0.08]]) pile.add('wood', new BoxGeometry(0.36, 1.2, 0.09), '#7d5c33', { at: [x, 0.58, 0], turn: [-0.12, 0, turn] });
+  pile.add('iron', new BoxGeometry(1.35, 0.17, 0.07), '#4a4d54', { at: [0, 0.82, 0.05], turn: [-0.12, 0, 0.1] });
+  pile.add('iron', new BoxGeometry(1.35, 0.17, 0.07), '#4a4d54', { at: [0, 0.36, 0.1], turn: [-0.12, 0, -0.07] });
+  for (const x of [-0.45, 0.45]) pile.add('wood', new BoxGeometry(0.1, 1.05, 0.1), '#5f4526', { at: [x, 0.42, -0.34], turn: [0.75, 0, 0] });
+  for (const [x, y] of [[-0.42, 0.79], [0, 0.83], [0.42, 0.87], [-0.42, 0.39], [0, 0.36], [0.42, 0.33]]) pile.add('glow', new CylinderGeometry(0.035, 0.035, 0.05, 6), '#ffb04a', { at: [x, y, 0.13], turn: [Math.PI / 2, 0, 0] });
+  pile.build(kit, holder);
+  return holder;
+}
+
 /** Scales a model to a height and stands it on the ground. Raw models are about 1.9 tall, centred. */
-function fit(model, height) {
+export function fit(model, height) {
   const { min, max } = model.userData.bounds;
   model.scale.setScalar(height / (max.y - min.y));
   model.position.y = -min.y * model.scale.y;
 }
 
-function place(model, height, x, z, turn) {
+export function place(model, height, x, z, turn) {
   const holder = new Group();
   fit(model, height);
   holder.add(model);
-  holder.position.set(x, 0.16, z);
+  holder.position.set(x, FLOOR, z);
   holder.rotation.y = turn;
   holder.userData.model = model;
   return holder;
@@ -121,9 +118,24 @@ function ground(pile, between) {
   pile.add('mud', new PlaneGeometry(90, 90, 26, 26), '#3a332c', { turn: [-Math.PI / 2, 0, 0], at: [0, -0.02, -14] });
   const slab = new CylinderGeometry(0.93, 0.98, 0.18, 6);
   const tones = ['#7a7468', '#6e6a62', '#857c6c', '#66645f', '#776c5b'];
-  for (const [col, row] of allHexes()) {
-    const { x, z } = hexAt(col, row);
-    pile.add('stone', slab, tones[Math.floor(between(0, tones.length))], { at: [x, 0.07 + between(-0.02, 0.02), z], turn: [between(-0.012, 0.012), 0, between(-0.012, 0.012)] });
+  for (let cell = 0; cell < COLS * ROWS; cell++) {
+    const { x, z } = spot(cell), kind = TERRAIN[cell];
+    const turn = [between(-0.012, 0.012), 0, between(-0.012, 0.012)], tone = tones[Math.floor(between(0, tones.length))];
+    if (kind === 'step') {
+      pile.add('stone', new CylinderGeometry(0.94, 0.98, 0.6, 6), '#958c7c', { at: [x, 0.28, z] });
+      continue;
+    }
+    if (kind !== 'rough') {
+      pile.add('stone', slab, tone, { at: [x, 0.07 + between(-0.02, 0.02), z], turn });
+      continue;
+    }
+    // Broken paving and wet ruts.
+    pile.add('mud', new CylinderGeometry(0.93, 0.98, 0.1, 6), '#4a3b2b', { at: [x, 0.04, z] });
+    for (let i = 0; i < 9; i++) {
+      const a = between(0, 6.3), r = between(0.25, 0.75);
+      pile.add('stone', new IcosahedronGeometry(between(0.1, 0.22), 0), tone, { at: [x + Math.cos(a) * r, 0.1, z + Math.sin(a) * r], turn: [a, r, 0], scale: [1, 0.6, 1] });
+    }
+    for (const o of [-0.28, 0.3]) pile.add('water', new BoxGeometry(0.16, 0.02, 1.1), '#1d2b36', { at: [x + o, 0.095, z], turn: [0, 0.3, 0] });
   }
 }
 
@@ -161,45 +173,45 @@ function props(pile, between) {
     pile.add('hay', new BoxGeometry(1.7, 0.85, 1), '#c79a45', { at: [x, y + 0.42, z], turn: [0, turn, 0] });
     for (const o of [-0.45, 0.45]) pile.add('wood', new BoxGeometry(0.06, 0.89, 1.04), '#5a4326', { at: [x + Math.cos(turn) * o, y + 0.42, z - Math.sin(turn) * o], turn: [0, turn, 0] });
   };
-  const spot = (c, r) => { const { x, z } = hexAt(c, r); return [x, z]; };
-  // Cover on the board.
-  const [ax, az] = spot(5, 3); bale(ax, 0.16, az, 0.25); bale(ax + 0.1, 1.01, az, 0.6);
-  const [bx, bz] = spot(6, 3); bale(bx, 0.16, bz, 0.1);
-  const [dx, dz] = spot(0, 5); bale(dx, 0.16, dz, 1.3);
+  // Cover on the board. A cart or trough fills two hexes side by side.
+  const pairs = (kind) => TERRAIN.flatMap((k, cell) => (k === kind && TERRAIN[cell - 1] !== kind ? [{ x: (spot(cell).x + spot(cell + 1).x) / 2, z: spot(cell).z }] : []));
+  TERRAIN.forEach((kind, cell) => {
+    const { x, z } = spot(cell);
+    if (kind === 'bale') bale(x, FLOOR, z, between(-0.3, 0.3));
+    if (kind === 'wall') well(pile, x, z);
+  });
   // Stacked against the walls.
   bale(-6.9, 0, -7.8, 0.1); bale(-5.1, 0, -8, -0.1); bale(-6, 0.85, -7.9, 0.05);
 
   // Water trough, across two hexes.
-  const [tx, tz] = spot(5, 7), [ux] = spot(6, 7), mid = (tx + ux) / 2;
-  pile.add('stone', new BoxGeometry(2.9, 0.75, 0.16), '#7d786d', { at: [mid, 0.53, tz - 0.5] });
-  pile.add('stone', new BoxGeometry(2.9, 0.75, 0.16), '#7d786d', { at: [mid, 0.53, tz + 0.5] });
-  for (const s of [-1, 1]) pile.add('stone', new BoxGeometry(0.16, 0.75, 1.1), '#7d786d', { at: [mid + s * 1.4, 0.53, tz] });
-  pile.add('water', new BoxGeometry(2.66, 0.05, 0.9), '#1d2b36', { at: [mid, 0.74, tz] });
+  for (const { x: mid, z: tz } of pairs('trough')) {
+    pile.add('stone', new BoxGeometry(2.9, 0.75, 0.16), '#7d786d', { at: [mid, 0.53, tz - 0.5] });
+    pile.add('stone', new BoxGeometry(2.9, 0.75, 0.16), '#7d786d', { at: [mid, 0.53, tz + 0.5] });
+    for (const s of [-1, 1]) pile.add('stone', new BoxGeometry(0.16, 0.75, 1.1), '#7d786d', { at: [mid + s * 1.4, 0.53, tz] });
+    pile.add('water', new BoxGeometry(2.66, 0.05, 0.9), '#1d2b36', { at: [mid, 0.74, tz] });
+  }
 
   // Hay cart, left where it stopped.
-  const [cx, cz] = spot(5, 1), tilt = 0.14;
-  pile.add('wood', new BoxGeometry(3, 0.16, 1.7), '#70522f', { at: [cx, 1.16, cz], turn: [0, 0.2, tilt] });
-  for (const s of [-1, 1]) {
-    for (let i = -2; i <= 2; i++) pile.add('wood', new BoxGeometry(0.12, 0.8, 0.1), '#5f4526', { at: [cx + i * 0.66 + s * 0.16, 1.62 + i * 0.09, cz + s * 0.8 - i * 0.13], turn: [0, 0.2, tilt] });
-    pile.add('wood', new BoxGeometry(3, 0.14, 0.09), '#7a5a34', { at: [cx + s * 0.16, 2, cz + s * 0.8], turn: [0, 0.2, tilt] });
-    const wx = cx + s * 0.2 - 0.3, wz = cz + s * 1.02;
-    pile.add('wood', new TorusGeometry(0.82, 0.09, 5, 16), '#4d3820', { at: [wx, 1, wz], turn: [0, 0.2, 0] });
-    for (let k = 0; k < 4; k++) pile.add('wood', new BoxGeometry(1.6, 0.08, 0.07), '#6a4c2a', { at: [wx, 1, wz], turn: [0, 0.2, (k * Math.PI) / 4] });
-    pile.add('iron', new CylinderGeometry(0.15, 0.15, 0.26, 8), '#33353a', { at: [wx, 1, wz], turn: [Math.PI / 2, 0, 0.2] });
+  for (const { x: cx, z: cz } of pairs('cart')) {
+    const tilt = 0.14;
+    pile.add('wood', new BoxGeometry(3, 0.16, 1.7), '#70522f', { at: [cx, 1.16, cz], turn: [0, 0.06, tilt] });
+    for (const s of [-1, 1]) {
+      for (let i = -2; i <= 2; i++) pile.add('wood', new BoxGeometry(0.12, 0.8, 0.1), '#5f4526', { at: [cx + i * 0.66 + s * 0.16, 1.62 + i * 0.09, cz + s * 0.8 - i * 0.13], turn: [0, 0.06, tilt] });
+      pile.add('wood', new BoxGeometry(3, 0.14, 0.09), '#7a5a34', { at: [cx + s * 0.16, 2, cz + s * 0.8], turn: [0, 0.06, tilt] });
+      const wx = cx + s * 0.2 - 0.3, wz = cz + s * 1.02;
+      pile.add('wood', new TorusGeometry(0.82, 0.09, 5, 16), '#4d3820', { at: [wx, 1, wz], turn: [0, 0.06, 0] });
+      for (let k = 0; k < 4; k++) pile.add('wood', new BoxGeometry(1.6, 0.08, 0.07), '#6a4c2a', { at: [wx, 1, wz], turn: [0, 0.06, (k * Math.PI) / 4] });
+      pile.add('iron', new CylinderGeometry(0.15, 0.15, 0.26, 8), '#33353a', { at: [wx, 1, wz], turn: [Math.PI / 2, 0, 0.2] });
+    }
+    pile.add('hay', new IcosahedronGeometry(1, 1), '#b98c3d', { at: [cx, 1.6, cz], scale: [1.35, 0.7, 0.72] });
   }
-  pile.add('hay', new IcosahedronGeometry(1, 1), '#b98c3d', { at: [cx, 1.6, cz], scale: [1.35, 0.7, 0.72] });
 
-  // Lamp posts, and the crook that carries the skull lantern.
-  for (const [x, z] of [[-6.7, 4.4], [6.9, -3.6]]) {
+  for (const [x, z] of LAMPS) {
     pile.add('iron', new CylinderGeometry(0.07, 0.12, 3.2, 6), '#2d2f34', { at: [x, 1.6, z] });
     pile.add('glow', new CylinderGeometry(0.17, 0.12, 0.42, 6), '#ffb04a', { at: [x, 3.42, z] });
     pile.add('iron', new ConeGeometry(0.34, 0.4, 6), '#2d2f34', { at: [x, 3.84, z] });
     pile.add('iron', new CylinderGeometry(0.24, 0.18, 0.09, 6), '#2d2f34', { at: [x, 3.2, z] });
   }
-  const { x, z } = hexAt(2, 7);
-  pile.add('iron', new CylinderGeometry(0.055, 0.08, 3.5, 6), '#2d2f34', { at: [x, 1.8, z] });
-  pile.add('iron', new TorusGeometry(0.31, 0.055, 6, 14, Math.PI), '#2d2f34', { at: [x + 0.31, 3.52, z] });
-  pile.add('stone', new CylinderGeometry(0.34, 0.44, 0.34, 7), '#5f5b54', { at: [x, 0.3, z] });
 
   // Tools dropped in the mud.
   for (const [tx2, tz2, turn] of [[-7.2, -2.4, 0.2], [-7.3, 0.4, -0.15], [7.6, 1.8, 0.1]]) {
@@ -211,6 +223,20 @@ function props(pile, between) {
     const side = between(0, 1) < 0.5 ? -1 : 1;
     pile.add('stone', new IcosahedronGeometry(between(0.08, 0.26), 0), '#5b564e', { at: [side * between(6.9, 7.8), 0.05, between(-8.5, 9)], turn: [between(0, 3), between(0, 3), 0] });
   }
+}
+
+/** The old well in the middle of the yard. Nothing gets past it. */
+function well(pile, x, z) {
+  pile.add('stone', new CylinderGeometry(0.78, 0.84, 1.05, 10), '#807868', { at: [x, 0.6, z] });
+  pile.add('water', new CylinderGeometry(0.6, 0.6, 0.04, 12), '#0d141b', { at: [x, 1.12, z] });
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    pile.add('stone', new BoxGeometry(0.42, 0.2, 0.26), i % 2 ? '#958c7c' : '#857c6c', { at: [x + Math.cos(a) * 0.72, 1.2, z + Math.sin(a) * 0.72], turn: [0, -a + Math.PI / 2, 0] });
+  }
+  for (const s of [-1, 1]) pile.add('wood', new BoxGeometry(0.13, 1.7, 0.13), '#5f4526', { at: [x + s * 0.68, 1.9, z] });
+  pile.add('wood', new CylinderGeometry(0.11, 0.11, 1.4, 8), '#7a5a34', { at: [x, 2.1, z], turn: [0, 0, Math.PI / 2] });
+  pile.add('iron', new CylinderGeometry(0.17, 0.13, 0.3, 8), '#43464c', { at: [x + 0.1, 1.6, z] });
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) pile.add('wood', new BoxGeometry(1.8, 0.05, 0.36), ['#5a4a3a', '#66543f', '#4d3f31'][i], { at: [x, 3.06 - i * 0.17, z + s * (0.14 + i * 0.27)], turn: [s * 0.62, 0, 0] });
 }
 
 /** Harvest moon, hills and the old windmill, for the low camera angles. */
@@ -243,21 +269,3 @@ function backdrop(kit, between) {
   far.build(kit, holder);
   return [holder, kit.sky(new SphereGeometry(85, 32, 20))];
 }
-
-/** Where Boxer can move, and the lane the war machine is about to plough. */
-function marks(kit) {
-  const outline = (inner, outer) => new RingGeometry(inner, outer, 6, 1, Math.PI / 2);
-  const list = (hexes, geometry, y) => mergeGeometries(hexes.map(([c, r]) => {
-    const { x, z } = hexAt(c, r);
-    return geometry.clone().rotateX(-Math.PI / 2).translate(x, y, z);
-  }));
-  const lane = [[3, 5], [3, 6], [4, 7], [4, 8]];
-  const taken = new Set([...lane, [5, 7]].map(String));
-  const moves = neighbours(...BOXER_HEX).filter((h) => !taken.has(String(h)));
-  return [
-    kit.mark('select', list([BOXER_HEX], outline(0.72, 0.9), 0.2)),
-    kit.mark('move', list(moves, outline(0.78, 0.88), 0.2)),
-    kit.mark('danger', list(lane, outline(0.7, 0.88), 0.2)),
-  ];
-}
-
