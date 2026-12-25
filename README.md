@@ -75,6 +75,15 @@ Campaign 1's seventh mission. The squad holds the pasture against more men than 
 
 The machine lives in its own files: `src/battle/machine.js` (levers, chains and Strain), `src/battle/machine-ai.js` (what the men do about it), `src/battle/bell.js` (the mission), `src/scene/plough.js` and `src/ui/machine.css`. Another mission can use it by giving itself a `bell` like the one in `bell.js`.
 
+## The Night Rota
+
+An endless mode, opened from the title or the list of campaigns, or with `#rota` in the address. Each night is a run of hours: every hour is a battle on a new map, and it goes on until the squad falls. Nobody drew these battles. They are dealt from the date, so everybody playing on one day gets the same night with no server, and it all works offline. "Any other night" deals from a random number instead.
+
+- `src/battle/night.js` deals a night: the map, who turns up, the goal, who has the night off and what the barn offers. Each hour becomes an entry in `MISSIONS`, so the rest of the game treats it like any other battle. **If a change there would deal different battles for the same date, add 1 to `DEALT`.** Battles saved half done are then dropped instead of broken.
+- `src/battle/twists.js` lists the twists. One lasts all night, and another joins it in hours 4, 8 and 12. To add one, write its entry there; the rules it can bend are the ones at the top of `src/battle/missions.js`.
+- `src/scene/places/night.js` dresses a map as one of five kinds of ground, in the night's weather. `src/ui/rota.js` is the page, and `src/campaign/rota.js` keeps the results.
+- `node tools/night-watch.js [nights] [first number]` plays whole nights and prints how long three kinds of player last. An average player holds about 4 or 5 hours.
+
 ## Making a hit feel heavy
 
 Everything a blow looks and sounds like is in four files, made to be used again for new moves. None of it touches the rules.

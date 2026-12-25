@@ -4,10 +4,11 @@ import { ROSTER } from '../battle/roster.js';
 const $ = (selector) => document.querySelector(selector);
 
 /** `absent` is [kind, why], for a hero who has to stay behind. `wears(kind)` gives the grafts a hero has. Resolves with the heroes picked, fixed ones first, or null if the player went back. */
-export function pickSquad({ fixed, choose, from, suggest, note = '', absent = null }, sound, wears = () => []) {
+export function pickSquad({ fixed, choose, from, suggest, note = '', absent = null, back = 'Back to the map' }, sound, wears = () => []) {
   const picked = new Set(suggest);
   const list = $('#pick-list'), go = $('#pick-go');
   document.body.dataset.screen = 'pick';
+  $('#pick-back').textContent = back;
   const row = (kind, always) => {
     const { name, role, signature } = ROSTER[kind], button = document.createElement('button'), small = document.createElement('small');
     small.textContent = always ? 'Always goes on this one' : `${role}. ${signature.name}`;

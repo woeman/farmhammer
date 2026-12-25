@@ -3,6 +3,7 @@ import { nextHumanAction } from './battle/ai.js';
 import { COLS, DIRECTIONS, ROWS, cellAt, distance, spot } from './battle/hex.js';
 import { LEVERS, STRAIN_CHOKE, STRAIN_COST, STRAIN_SAFE, canPull, canRing, driveLine, driveSweep, pullsLeft, restedGrit, stillHere, threshCells } from './battle/machine.js';
 import { MISSIONS, startWith } from './battle/missions.js';
+import { isNight } from './battle/night.js';
 import { ROSTER } from './battle/roster.js';
 import { BLAST, DREAM_COST, SAVE_VERSION, act, active, approach, approachMachine, canAttack, canDream, canOpenStore, createBattle, danger, find, hasSkull, hooks, jobsFor, movesFor, pathTo, sheet, sideOf, signatureCells, terrainAt, threat, unitAt } from './battle/rules.js';
 import { bearer, handsFor, hasLamp } from './battle/lamp.js';
@@ -19,6 +20,7 @@ import { createCampaign } from './ui/campaign.js';
 import { choose } from './ui/choice.js';
 import { createDoor, theEnd } from './ui/door.js';
 import { createHud, healthWord } from './ui/hud.js';
+import { createRota } from './ui/rota.js';
 import { pickSquad } from './ui/squad.js';
 import { sound } from './ui/sound.js';
 import { createStory } from './ui/story.js';
@@ -74,8 +76,11 @@ function listen(event) {
   if (!lines) return;
   const present = new Set([...HEROES].filter(([, kind]) => active(state, 'fold').some((u) => u.kind === kind)).map(([name]) => name));
   for (const [who, text] of cues(lines, event, state, { said, names: HEROES, present })) story.line(who, text);
-  saved.set('said', [...said]);
+  saved.set(slot('said'), [...said]);
 }
+
+/** Nights on the rota are saved beside the campaigns' battle, not over it. */
+const slot = (key) => (isNight(state.mission) ? `night-${key}` : key);
 
 /* ---------- Showing where things stand ---------- */
 
@@ -396,7 +401,7 @@ async function order(actions) {
     if (action.type === 'move' && state.turn === 'fold') undo.push(state); else undo = [];
     const result = act(state, action);
     state = result.state;
-    saved.set('battle', state);
+    saved.set(slot('battle'), state);
     await playBack(result.events);
     if (game !== now) return;
   }
@@ -419,7 +424,7 @@ async function humansTurn() {
     const action = nextHumanAction(state);
     const result = act(state, action);
     state = result.state;
-    saved.set('battle', state);
+    saved.set(slot('battle'), state);
     await playBack(result.events);
     if (game !== now) return;
     if (['attack', 'batter', 'chain', 'smash', 'meddle'].includes(action.type)) await stage.wait(260);
@@ -436,7 +441,7 @@ function speak(moment) {
   const lines = MISSIONS[state.mission].lines?.[moment];
   if (!lines || said.has(moment)) return;
   said.add(moment);
-  saved.set('said', [...said]);
+  saved.set(slot('said'), [...said]);
   const standing = new Set(active(state).map((u) => sheet(u).name)).add('Squire Thrale').add('Boxer').add('Hired Hand');
   for (const [who, line] of lines) if (standing.has(who)) story.line(who, line);
 }
@@ -542,7 +547,8 @@ async function playBack(events) {
 async function finish() {
   const now = game, won = state.over === 'won', { mission } = state, words = wordsFor(mission);
   const result = { rounds: state.round, standing: active(state, 'fold').length, down: state.units.filter((u) => sideOf(u) === 'fold' && u.out).length, goal: state.goal, eased: state.machine?.strained === false, lamp: state.lantern, kept: hooks(state).kept?.(state) };
-  saved.set('battle', null);
+  saved.set(slot('battle'), null);
+  if (isNight(mission)) return endHour(won, now);
   justWon = won && campaign.win(mission, result) ? mission : null;
   clear();
   stage.mark([]);
@@ -571,6 +577,20 @@ async function finish() {
   $('#again').classList.toggle('main', !won);
   $('#again').textContent = won ? 'Play again' : 'Try again';
   hud.screen('end');
+}
+
+/** An hour on the rota is over. The rota says what comes next. */
+async function endHour(won, now) {
+  const end = state;
+  rota.record(end, won);
+  clear();
+  stage.mark([]);
+  hud.top(end);
+  sound.play(end.over);
+  await stage.wait(1500);
+  if (game !== now) return;
+  story.hush();
+  rota.next(end, won);
 }
 
 /** Lets the farm choose, where a mission ends with a choice that hasn't been made. Says no if the player left. */
@@ -703,21 +723,22 @@ async function begin(from, id = from?.mission ?? 'tool-yard', start = MISSIONS[i
   story.hush();
   document.body.toggleAttribute('data-watch', false);
   if (!(await fetchFor(id, now))) return;
-  state = from ?? createBattle(id, start, campaign.farm(id));
+  state = from ?? createBattle(id, start, isNight(id) ? rota.farm() : campaign.farm(id));
   lastStart = start;
   document.body.dataset.mission = id;
+  $('#leave').textContent = isNight(id) ? 'Back to the rota' : 'Leave for the map';
   hud.engine(state);
   justWon = null;
   undo = [];
-  said = new Set(from ? saved.get('said') : []);
-  saved.set('said', [...said]);
+  said = new Set(from ? saved.get(slot('said')) : []);
+  saved.set(slot('said'), [...said]);
   chatter = new Set();
   clear();
   busy = true;
-  saved.set('battle', state);
+  saved.set(slot('battle'), state);
   hud.clear();
   stage.show(state);
-  hud.setting(MISSIONS[state.mission], missionOf(state.mission)?.name);
+  hud.setting(MISSIONS[state.mission], missionOf(state.mission)?.name ?? MISSIONS[state.mission].name);
   hud.screen('battle');
   hud.top(state);
   measure();
@@ -766,6 +787,11 @@ const halfDone = () => { const old = saved.get('battle'); return old?.version ==
 const campaign = createCampaign({ saved, sound, calm, screen: hud.screen, onPlay: play, unfinished: () => halfDone()?.mission ?? null,
   onForget: (c) => { if (c.missions.some((m) => m.id === halfDone()?.mission)) saved.set('battle', null); } });
 
+const rota = createRota({ saved, sound, screen: hud.screen, version: SAVE_VERSION,
+  pick: async (squad, wears) => { const now = ++game, heroes = await pickSquad(squad, sound, wears); return game === now ? heroes : null; },
+  begin: (id, heroes) => begin(null, id, startWith(id, heroes)), resume: (battle, heroes) => begin(battle, battle.mission, startWith(battle.mission, heroes)),
+  farmStarted: () => campaign.started });
+
 /** Starts a mission from the map. Every mission with `built: true` needs a battle in battle/missions.js. */
 async function play(id, resume) {
   if (resume) return begin(halfDone());
@@ -800,6 +826,7 @@ function putDown() {
 
 function toMap() {
   putDown();
+  if (isNight(state.mission) || rota.atBarn) return rota.open();
   campaign.open(justWon);
   justWon = null;
 }
@@ -810,6 +837,7 @@ function toTitle() {
   $('#resume').hidden = !half;
   $('#start').textContent = half ? 'Farm map' : campaign.started ? 'Continue' : 'Begin the Rebellion';
   $('#start').classList.toggle('main', !half);
+  $('#open-rota').textContent = rota.label;
   undo = [];
   state = createBattle('tool-yard', LINE_UP);
   hud.engine(state);
@@ -927,10 +955,13 @@ addEventListener('keydown', (event) => {
 $('#start').addEventListener('click', () => { sound.wake(); sound.play('tap'); toMap(); });
 $('#resume').addEventListener('click', () => { sound.wake(); play(halfDone()?.mission, true); });
 $('#map-back').addEventListener('click', toTitle);
+$('#open-rota').addEventListener('click', () => { sound.wake(); sound.play('tap'); rota.open(); });
+$('#campaigns-rota').addEventListener('click', () => { sound.wake(); sound.play('tap'); $('#campaigns').close(); toTitle(); rota.open(); });
+$('#rota-back').addEventListener('click', toTitle);
 $('#choice-back').addEventListener('click', toMap);
 $('#to-map').addEventListener('click', toMap);
 $('#leave').addEventListener('click', toMap);
-$('#again').addEventListener('click', () => begin(null, state.mission, lastStart ?? undefined));
+$('#again').addEventListener('click', () => (isNight(state.mission) ? rota.again() : begin(null, state.mission, lastStart ?? undefined)));
 $('#open-menu').addEventListener('click', () => $('#menu').showModal());
 $('#close-menu').addEventListener('click', () => $('#menu').close());
 $('#restart').addEventListener('click', () => { $('#menu').close(); begin(null, state.mission, lastStart ?? undefined); });
@@ -964,7 +995,7 @@ function loop(ms) {
   if (!running) return;
   requestAnimationFrame(loop);
   const step = Math.min(100, ms - last);
-  if (document.body.dataset.screen === 'map') { last = ms; return; } // The map is a picture, so the 3D can rest.
+  if (['map', 'rota'].includes(document.body.dataset.screen)) { last = ms; return; } // These cover the whole screen, so the 3D can rest.
   // With nothing going on, half the frames are plenty, and kinder to the battery.
   if (!stage.moving && !fingers.size && step < 30) return;
   last = ms;
@@ -986,6 +1017,7 @@ async function start() {
   const asked = location.hash.slice(1);
   if (asked === 'the-door') { if (await fetchFor('the-farmhouse', game)) { await tellElsewhere('the-farmhouse', wordsFor('the-farmhouse').epilogue, { last: 'Tap to go on' }); await doorOut('the-farmhouse', wordsFor('the-farmhouse').glimpse); toTitle(); } }
   else if (asked === 'the-walk') { if (await fetchFor('the-bill', game)) { await tellElsewhere('the-bill', wordsFor('the-bill').epilogue[0], { last: 'Tap to go on' }); await walkOut('the-bill'); for (const scene of wordsFor('the-bill').epilogue.slice(2)) await tellElsewhere('the-bill', scene, { last: 'Tap to go on' }); toTitle(); } }
+  else if (asked === 'rota') rota.open();
   else if (missionOf(asked)?.built) play(asked);
 }
 
