@@ -376,7 +376,7 @@ export function act(before, action) {
       state.dreamed = true;
       say('dream', { unit: state.lantern.carrier });
       for (const u of active(state, 'fold')) heal(u, 3);
-      hurt(active(state, 'humans').map((unit) => ({ unit, amount: 2 })), 'dream');
+      hurt(active(state, 'humans').map((unit) => ({ unit, amount: 1 })), 'dream');
     },
     end() {
       if (state.turn === 'fold') {

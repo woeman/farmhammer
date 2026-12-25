@@ -123,7 +123,7 @@ test('Major\'s Dream works once', () => {
   state.units[0].hp = 5;
   const after = act(state, { type: 'dream' }).state;
   assert.equal(find(after, 'boxer').hp, 8);
-  assert.equal(find(after, 'gateman1').hp, 7);
+  assert.equal(find(after, 'gateman1').hp, 8);
   after.light = 6;
   assert.equal(canDream(after), false);
 });

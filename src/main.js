@@ -289,7 +289,7 @@ function forecast(actions, hero) {
     hud.forecast(`${name} cuts a chain.`, chains ? `${chains} left.` : 'The legs are free.', `Drive can go ${4 - chains} ${chains === 3 ? 'hex' : 'hexes'}.`);
     hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: 'Cut it', main: true, onClick: confirm }]);
   } else if (last.type === 'dream') {
-    hud.forecast('Major\'s Dream.', running.length ? `${running.length} will run.` : '', 'Every ally recovers 3 Grit and every human loses 2 Nerve. Once a battle.');
+    hud.forecast('Major\'s Dream.', running.length ? `${running.length} will run.` : '', 'Every ally recovers 3 Grit and every human loses 1 Nerve. Once a battle.');
     hud.buttons([{ text: 'Back', narrow: true, onClick: back }, { text: 'Wake the skull', small: `${DREAM_COST} Light`, main: true, onClick: confirm }]);
   } else {
     const { signature } = sheet(hero);
