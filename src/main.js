@@ -477,13 +477,12 @@ async function playBack(events) {
       hand: 'heal', post: 'dream', wind: 'chain', heave: 'chain', clay: 'dream', getup: 'heavy', page: 'tap', glass: 'hit',
     }[event.type];
     if (noise) sound.play(noise);
-    if (event.type === 'strike') setTimeout(() => sound.play(event.heavy || unit.kind === 'boxer' ? 'heavy' : ['quill', 'fowler', 'marrow'].includes(unit.kind) ? 'shot' : 'hit'), 380);
     if (event.type === 'knock') for (const i of [0, 1, 2]) setTimeout(() => sound.play('heavy'), 300 + i * 560);
     if (event.type === 'shared') hud.tag(unit, { hp: event.hp, out: false });
     if (event.type === 'light') hud.top({ ...state, light: event.value });
     if (event.type === 'hurt' || event.type === 'heal') {
       hud.tag(unit, { hp: event.hp, out: false });
-      hud.float(stage.above(event.unit), `${event.type === 'heal' ? '+' : '−'}${event.amount}`, { color: event.type === 'heal' ? '#ffd27a' : sideOf(unit) === 'humans' ? '#dfe6ff' : '#ff8a6b' });
+      hud.float(stage.above(event.unit), `${event.type === 'heal' ? '+' : '−'}${event.amount}`, { color: event.type === 'heal' ? '#ffd27a' : sideOf(unit) === 'humans' ? '#dfe6ff' : '#ff8a6b', size: event.type === 'hurt' && event.cause === 'strike' ? event.amount : 0 });
       if (event.type === 'hurt' && event.cause === 'strike') navigator.vibrate?.(18);
     }
     if (event.type === 'run') { hud.hideTag(event.unit); const line = fresh(RUNNING[unit.kind]); if (line) hud.float(stage.above(event.unit), line, { words: true }); }
@@ -959,7 +958,7 @@ async function start() {
   const bar = $('#progress');
   const models = await loadModels((done) => { bar.value = done; });
   loadFor = models.loadFor;
-  stage = createStage({ canvas, ...models, textures: makeTextures(), calm });
+  stage = createStage({ canvas, ...models, textures: makeTextures(), calm, hear: sound.play });
   stage.quality = pace.quality;
   measure();
   toTitle();
@@ -984,6 +983,7 @@ globalThis.farmhammer = {
   get busy() { return busy; },
   begin, play, tap, tick, frame, order,
   get scenery() { return stage.scenery; },
+  get stage() { return stage; },
   put: (next) => { state = next; clear(); busy = false; stage.show(state); measure(); refresh(); },
   stop: () => { running = false; },
   go: () => { running = true; requestAnimationFrame(loop); },

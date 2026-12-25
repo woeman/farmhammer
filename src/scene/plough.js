@@ -90,22 +90,33 @@ export class Plough {
     for (const chain of this.chains.values()) this.hang(chain);
   }
 
-  /** Walks from hex to hex. `onStep` hears about each one as the machine reaches it. */
-  async walk(cells, { pace = 520, onStep = () => {} } = {}) {
+  /** Rocks back on its heels before it goes. */
+  brace(ms = 320) {
+    const back = new Vector3(-Math.sin(this.turn), 0, -Math.cos(this.turn));
+    return this.tween(ms, (t) => { const k = ease(t); this.sway.position.set(back.x * 0.5 * k, 0, back.z * 0.5 * k); this.sway.rotation.order = 'YXZ'; this.sway.rotation.x = -0.09 * k; });
+  }
+
+  /** Walks from hex to hex. `pace` can be a function of how many it has done. `onStep` hears about each one as the machine reaches it, and `onMove` all the way. */
+  async walk(cells, { pace = 520, onStep = () => {}, onMove = () => {} } = {}) {
     this.step.value = 1;
+    const { x: heldX, z: heldZ } = this.sway.position;
     for (const [i, cell] of cells.entries()) {
       const from = this.root.position.clone(), { x, z } = spot(cell), beat = this.stride.value;
-      await this.tween(pace, (t) => {
+      await this.tween(typeof pace === 'function' ? pace(i) : pace, (t) => {
         this.root.position.x = from.x + (x - from.x) * t;
         this.root.position.z = from.z + (z - from.z) * t;
         this.stride.value = beat + t * Math.PI;
         this.sway.rotation.z = Math.sin(this.stride.value) * 0.035;
         this.sway.position.y = Math.abs(Math.sin(this.stride.value)) * 0.09;
+        if (!i) { const k = Math.max(0, 1 - t * 2.5); this.sway.position.x = heldX * k; this.sway.position.z = heldZ * k; }
+        this.sway.rotation.x = 0.07 * Math.min(1, i + t); // Leaning into it.
+        onMove(t, i);
       });
       onStep(cell, i);
     }
     this.step.value = 0;
-    this.sway.rotation.z = 0;
+    this.sway.rotation.x = this.sway.rotation.z = 0;
+    this.sway.position.x = this.sway.position.z = 0;
   }
 
   /** Rocks on its feet, for a lever or a hit. */

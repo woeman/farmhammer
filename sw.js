@@ -1,5 +1,5 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-const CACHE = 'farmhammer-v19';
+const CACHE = 'farmhammer-v20';
 const SHELL = [
   './',
   'src/battle/ai.js',
@@ -24,7 +24,9 @@ const SHELL = [
   'src/render/pace.js',
   'src/render/passes.js',
   'src/scene/actors.js',
+  'src/scene/blows.js',
   'src/scene/boxer.js',
+  'src/scene/camerawork.js',
   'src/scene/effects.js',
   'src/scene/models.js',
   'src/scene/signs.js',
