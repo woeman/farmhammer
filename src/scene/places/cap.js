@@ -4,25 +4,16 @@ import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { THE_CAP } from '../../missions/the-cap.js';
 import { Pile, backdrop } from '../yard.js';
-import { FLOOR, board, lamp, land, pickFrom, stones, tufts } from './pieces.js';
+import { banner, front, rib, stack } from './gothic.js';
+import { FLOOR, lamp, pickFrom, risers, stones, tufts } from './pieces.js';
+import { setUp } from './setting.js';
 
 const CHALK = ['#c9c2b1', '#bdb5a3', '#d5cebd'];
 
 export function buildCap(kit) {
   const root = new Group(), pile = new Pile(), random = seeded(29), between = (a, b) => a + random() * (b - a);
   const { terrain } = THE_CAP, mill = spot(cellAt(3, 4));
-  land(pile, '#333c28', -1.4);
-  pile.add('mud', new CylinderGeometry(11.5, 24, 1.4, 28), '#434d2e', { at: [0, -0.72, 0] });
-  board(pile, between, terrain, {
-    surface: 'mud', tones: ['#6a6a46', '#605f3e', '#71704b'], rough: '#4a4231',
-    lie(cell, kind, x, z) {
-      // Trodden chalk round the mill.
-      const far = Math.hypot(x - mill.x, z - mill.z);
-      if (far > 3.6 || kind === 'rough') return false;
-      pile.add('stone', new CylinderGeometry(0.93, 0.98, 0.18, 6), pickFrom(CHALK, between), { at: [x, 0.07 + between(-0.02, 0.02), z] });
-      return true;
-    },
-  });
+  risers(pile, between, terrain);
   terrain.forEach((kind, cell) => {
     const { x, z } = spot(cell), far = Math.hypot(x - mill.x, z - mill.z);
     if (kind === 'bale') pile.put('crates', x, FLOOR, z, between(-0.4, 0.4), 0.85);
@@ -44,13 +35,21 @@ export function buildCap(kit) {
   pile.add('stone', new IcosahedronGeometry(0.9, 1), '#8b8577', { at: [8, 0.3, 6.4], scale: [1.2, 0.8, 1] });
   pile.add('stone', new ConeGeometry(0.5, 0.5, 6), '#8b8577', { at: [-7.9, 0.2, 7.2] });
   lamp(pile, -6.9, -7.4); lamp(pile, 6.9, 7.4);
-  pile.build(kit, root);
+  // The iron for the top came out of this: half a cathedral of scaffold, and the stacks that fed it.
+  front(pile, 0.4, -11.4, { wide: 7, high: 9.4, door: true });
+  for (const s of [-1, 1]) { stack(pile, s * 8.8, -7.6, 8.6); rib(pile, s * 9, 0.4, s, { high: 7.6 }); rib(pile, s * 9, 5, s, { high: 7 }); banner(pile, between, s * 5, -9.2, 5.8, { long: 3.2 }); }
+  const chalk = (cell) => Math.hypot(spot(cell).x - mill.x, spot(cell).z - mill.z) < 3.6;
+  setUp(kit, root, pile, between, {
+    floor: { terrain, land: { is: 'grass', colors: ['#1c2438', '#333a40'] }, tile: { is: 'grass', colors: ['#2e3a4c', '#4b5350'] }, other: { is: 'chalk', colors: ['#6d6a74', '#9c968e'] }, cover: (cell) => (chalk(cell) ? 'other' : 'tile'), fall: { from: 11, most: 6 }, joint: 0.95, frames: 0.6, seal: 0.9, wet: 0.35, outside: 0.8,
+      windows: [[0.4, -10.8, 1.7, 8]], windowColors: ['#ff9d45', '#ff9d45'], places: { dark: [[mill.x, mill.z, 1.3, 1.2, 0.6], [-8.6, 0, 1.4, 9, 0.5], [8.6, 0, 1.4, 9, 0.5]], other: [[0.4, -10, 2.4, 2.4, 1]] } },
+    mist: 0.7, drift: [{ is: 'gold', count: 110 }, 'seeds'], halos: [[mill.x, 1.2, mill.z, 2.6], [0.4, 3.5, -11.8, 6]], shafts: { windows: [[0.4, 0.6, 5.6, -11.6, 1.6, 9]], color: '#ff9a45', strength: 0.1 },
+  });
   root.add(...backdrop(kit, between, { mill: false }));
   return {
     root,
     lights: { shed: new Vector3(mill.x, 2.2, mill.z + 1), lamps: [new Vector3(-6.9, 3.4, -7.4), new Vector3(6.9, 3.4, 7.4)] },
     wayOut: [[0.9, -8.6], [2, -13], [5, -22], [9, -36]],
-    air: { sky: ['#0b1020', '#252b46', '#4a3a3c'], moon: ['#a9bfff', 3.8], rim: ['#ffad5c', 1.8], fill: ['#7d8fc4', '#4a3a24', 1.2], fog: '#1c2034' },
+    air: { sky: ['#050918', '#16264e', '#6a4030'], clouds: 1, rift: 1, moon: ['#8fb4ff', 3.8], rim: ['#ff9a48', 2.4], fill: ['#4a62ac', '#302418', 1], fog: '#101a34', finish: { haze: 1.4, light: 1.4, contrast: 1.2, color: 1.06, shade: '#02040e', glow: 0.8 } },
     // One bare arm turns, and for a moment the whole hill is gold.
     warmer: { sky: ['#2a2238', '#8a5a3a', '#ffb45a'], stars: 0.4, moon: ['#ffd9a0', 3.4], rim: ['#ffb56a', 4.2], fill: ['#c9b090', '#8a6030', 2], fog: '#6a4a34' },
     warmth: ({ goal, over }) => (over === 'won' ? 1 : (goal.hauls ?? 0) * 0.015),

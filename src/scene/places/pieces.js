@@ -1,24 +1,29 @@
 // Shapes that several places are built from. Each adds to a Pile, so a place still draws in a few calls.
-import { BoxGeometry, ConeGeometry, CylinderGeometry, IcosahedronGeometry, OctahedronGeometry, PlaneGeometry, TorusGeometry } from '../../../vendor/three.js';
+import { BoxGeometry, Color, ConeGeometry, CylinderGeometry, IcosahedronGeometry, TorusGeometry } from '../../../vendor/three.js';
 import { spot } from '../../battle/hex.js';
 
 export const FLOOR = 0.16;
 export const pickFrom = (list, between) => list[Math.floor(between(0, list.length))];
 
-export function land(pile, color, y = -0.02, surface = 'mud') {
-  pile.add(surface, new PlaneGeometry(90, 90, 26, 26), color, { turn: [-Math.PI / 2, 0, 0], at: [0, y, -14] });
+/** The sides of every raised hex. Its top is part of the floor. `surface` is 'rock' for dressed blocks, or anything else for one bank. */
+export function risers(pile, between, terrain, { tones = ['#8a857b', '#77736c', '#97907f'], surface = 'rock' } = {}) {
+  terrain.forEach((kind, cell) => {
+    if (kind !== 'step') return;
+    const { x, z } = spot(cell);
+    if (surface !== 'rock') { pile.add(surface, new CylinderGeometry(0.95, 1.02, 0.56, 6, 1, true), pickFrom(tones, between), { at: [x, 0.295, z] }); return; }
+    for (let i = 0; i < 6; i++) { const a = (i + 0.5) * (Math.PI / 3); pile.add('rock', new BoxGeometry(0.94, 0.5, 0.2), tones[(i + cell) % tones.length], { at: [x + Math.sin(a) * 0.745, 0.32, z + Math.cos(a) * 0.745], turn: [0, a, 0] }); }
+  });
 }
 
-/** Lays the board. `tones` colours each hex, and `lie` can treat a hex its own way by returning true. */
-export function board(pile, between, terrain, { tones, surface = 'stone', rise = '#958c7c', riseSurface = surface, rough = '#4a3b2b', lie = () => false }) {
-  const slab = new CylinderGeometry(0.93, 0.98, 0.18, 6);
-  terrain.forEach((kind, cell) => {
-    const { x, z } = spot(cell), turn = [between(-0.012, 0.012), 0, between(-0.012, 0.012)];
-    if (lie(cell, kind, x, z)) return;
-    if (kind === 'step') pile.add(riseSurface, new CylinderGeometry(0.94, 0.98, 0.6, 6), rise, { at: [x, 0.28, z] });
-    else if (kind === 'rough') pile.add('mud', new CylinderGeometry(0.93, 0.98, 0.1, 6), rough, { at: [x, 0.04, z] });
-    else pile.add(surface, slab, pickFrom(tones, between), { at: [x, 0.07 + between(-0.02, 0.02), z], turn });
-  });
+/** A stone chest, panelled like a tomb and strapped with iron. It fills a hex that nothing gets past. */
+export function tomb(pile, x, z, { high = 1.3, tones = ['#5f5d60', '#77736c'], lamp: lit = true } = {}) {
+  pile.add('rock', new BoxGeometry(1.62, 0.3, 1.4), tones[0], { at: [x, 0.25, z] });
+  pile.add('rock', new BoxGeometry(1.36, high - 0.3, 1.12), tones[1], { at: [x, high / 2 + 0.1, z] });
+  pile.add('rock', new BoxGeometry(1.62, 0.2, 1.36), tones[0], { at: [x, high + 0.05, z] });
+  pile.add('rock', new CylinderGeometry(0.12, 0.5, 1.5, 4).rotateY(Math.PI / 4).rotateZ(Math.PI / 2), tones[1], { at: [x, high + 0.18, z], scale: [1, 0.5, 1.15] });
+  for (const o of [-0.45, 0.45]) pile.add('iron', new BoxGeometry(0.09, 0.06, 1.42), '#26282e', { at: [x + o, high + 0.18, z] });
+  for (const o of [-0.45, 0, 0.45]) { pile.add('iron', new BoxGeometry(0.24, high * 0.4, 0.05), '#15161b', { at: [x + o, high * 0.48, z + 0.56] }); pile.add('iron', new ConeGeometry(0.17, 0.2, 4).rotateY(Math.PI / 4), '#15161b', { at: [x + o, high * 0.68 + 0.09, z + 0.56], scale: [1, 1, 0.3] }); }
+  if (lit) pile.add('glow', new ConeGeometry(0.07, 0.2, 5), '#ffb04a', { at: [x, high + 0.45, z] });
 }
 
 /** A round bale, on its side. */
@@ -29,29 +34,40 @@ export function lamp(pile, x, z) {
   pile.add('glow', new CylinderGeometry(0.17, 0.12, 0.42, 6), '#ffb04a', { at: [x, 3.42, z] });
   pile.add('iron', new ConeGeometry(0.34, 0.4, 6), '#2d2f34', { at: [x, 3.84, z] });
   pile.add('iron', new CylinderGeometry(0.24, 0.18, 0.09, 6), '#2d2f34', { at: [x, 3.2, z] });
+  pile.lamps.push([x, 3.42, z]);
 }
 
-/** Blades of grass, or stubble in another colour. */
+/** A fire in an iron basket on a post. The flames themselves come from weather.js. */
+export function basket(pile, x, z, high) {
+  const iron = (shape, at, turn) => pile.add('iron', shape, '#2f3136', { at: [x + at[0], at[1], z + at[2]], turn });
+  iron(new CylinderGeometry(0.32, 0.42, 0.18, 8), [0, 0.09, 0]);
+  iron(new CylinderGeometry(0.06, 0.09, high, 8), [0, high / 2, 0]);
+  for (const y of [0.9, 1.8]) iron(new TorusGeometry(0.1, 0.035, 5, 10), [0, y, 0], [Math.PI / 2, 0, 0]);
+  iron(new CylinderGeometry(0.3, 0.12, 0.14, 8), [0, high + 0.05, 0]);
+  for (const [y, r] of [[high + 0.18, 0.31], [high + 0.5, 0.4]]) iron(new TorusGeometry(r, 0.028, 5, 14), [0, y, 0], [Math.PI / 2, 0, 0]);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; iron(new ConeGeometry(0.035, 0.72, 4), [Math.cos(a) * 0.37, high + 0.42, Math.sin(a) * 0.37], [Math.sin(a) * 0.22, 0, -Math.cos(a) * 0.22]); }
+  for (let i = 0; i < 7; i++) pile.add('glow', new IcosahedronGeometry(0.11, 0), '#ffb04a', { at: [x + Math.cos(i * 0.9) * 0.16, high + 0.18, z + Math.sin(i * 0.9) * 0.16], turn: [i, i, 0] });
+  pile.fires.push([x, high + 0.45, z]);
+}
+
+const shades = new Map();
+/** A darker or a lighter version of a colour. */
+const shade = (tone, k) => { const key = tone + k; if (!shades.has(key)) shades.set(key, `#${new Color(tone).multiplyScalar(k).getHexString()}`); return shades.get(key); };
+
+/** Blades of grass, or stubble in another colour. They bend in the wind. */
 export function tufts(pile, between, x, z, { count = 5, spread = 0.75, color = '#5d6b38', tall = 0.34, y = FLOOR } = {}) {
-  for (let i = 0; i < count; i++) {
-    const a = between(0, 6.3), r = between(0.1, spread), h = between(0.6, 1) * tall;
-    pile.add('far', new ConeGeometry(0.05, h, 3), color, { at: [x + Math.cos(a) * r, y + h / 2 - 0.03, z + Math.sin(a) * r], turn: [between(-0.35, 0.35), a, between(-0.35, 0.35)] });
-  }
+  const root = shade(color, 0.35), tip = shade(color, 1.5);
+  for (let i = 0; i < count; i++) { const a = between(0, 6.3), r = between(0.1, spread); pile.plants.tuft(between, x + Math.cos(a) * r, y - 0.02, z + Math.sin(a) * r, { count: 3, tall, spread: 0.07, root, tip }); }
 }
 
 /** A thorny hedge, from one point to another. */
-export function hedge(pile, between, x0, z0, x1, z1, { high = 1.25, thick = 0.62 } = {}) {
-  const far = Math.hypot(x1 - x0, z1 - z0), steps = Math.max(1, Math.round(far / 0.62));
+export function hedge(pile, between, x0, z0, x1, z1, { high = 1.25, thick = 0.62, count = 84, tones = {} } = {}) {
+  const far = Math.hypot(x1 - x0, z1 - z0), steps = Math.max(1, Math.round(far / 0.7));
   for (let i = 0; i <= steps; i++) {
     const t = i / steps, h = high * between(0.8, 1.1);
     const x = x0 + (x1 - x0) * t + between(-0.1, 0.1), z = z0 + (z1 - z0) * t + between(-0.1, 0.1);
-    pile.add('mud', new IcosahedronGeometry(1, 0), '#2a3520', { at: [x, h * 0.45, z], turn: [between(0, 3), between(0, 3), 0], scale: [thick * 0.8, h * 0.52, thick * 0.8] });
-    // Leaves: small clumps over the top and sides, paler where the sky would reach them.
-    for (let n = 0; n < 13; n++) {
-      const a = between(0, 6.3), up = between(0.05, 1), out = thick * Math.sqrt(1 - up * up * 0.75);
-      const tone = pickFrom(up > 0.6 ? ['#7b9150', '#8b9c56', '#6d8649'] : ['#4c6336', '#57703d', '#435a32'], between);
-      pile.add('hay', new OctahedronGeometry(between(0.17, 0.3), 0), tone, { at: [x + Math.cos(a) * out, h * (0.12 + up * 0.88), z + Math.sin(a) * out], turn: [a, up * 5, n], scale: [1.25, 0.75, 1] });
-    }
+    pile.add('mud', new IcosahedronGeometry(1, 0), '#0b1007', { at: [x, h * 0.45, z], turn: [between(0, 3), between(0, 3), 0], scale: [thick * 0.85, h * 0.5, thick * 0.85] });
+    pile.plants.clump(between, x, h * 0.46, z, [thick, h * 0.56, thick], { count, leaf: 0.15, ...tones });
     if (between(0, 1) < 0.4) pile.add('wood', new CylinderGeometry(0.02, 0.035, h * 0.8, 4), '#4a3a2a', { at: [x0 + (x1 - x0) * t, h * 0.95, z0 + (z1 - z0) * t], turn: [between(-0.6, 0.6), 0, between(-0.6, 0.6)] });
   }
 }

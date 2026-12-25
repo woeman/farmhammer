@@ -1,24 +1,18 @@
 // The farm road from the barn door to the gate. Quill walks it at dusk, in snow, at the end of campaign 2, and Gilt leaves
 // by it at first light, with the snow gone, at the end of campaign 3.
-import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, PlaneGeometry, SphereGeometry, TorusGeometry, Vector3 } from '../../../vendor/three.js';
+import { BoxGeometry, ConeGeometry, CylinderGeometry, Group, SphereGeometry, TorusGeometry, Vector3 } from '../../../vendor/three.js';
 import { cellAt, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { Pile, backdrop } from '../yard.js';
-import { FLOOR, pickFrom, tufts, wall } from './pieces.js';
-import { SNOW, snowfall } from './winter.js';
+import { banner, main, rib, sentinel, spire } from './gothic.js';
+import { tufts, wall } from './pieces.js';
+import { setUp } from './setting.js';
 
 const ROWS = 9;
 
 export function buildGateRoad(kit, { thawed = false } = {}) {
   const root = new Group(), pile = new Pile(), random = seeded(119), between = (a, b) => a + random() * (b - a);
-  pile.add(thawed ? 'mud' : 'snow', new PlaneGeometry(110, 110, 20, 20), thawed ? '#54583e' : '#707c92', { turn: [-Math.PI / 2, 0, 0], at: [0, -0.06, -10] });
-  for (let row = 0; row < ROWS; row++) for (let col = 0; col < 7; col++) {
-    const { x, z } = spot(cellAt(col, row)), road = col > 1 && col < 5;
-    pile.add(thawed ? 'mud' : 'snow', new CylinderGeometry(0.94, 0.98, 0.18, 6), pickFrom(road ? ['#6d6562', '#746b68', '#665f5c'] : thawed ? ['#5f6a40', '#667146', '#59633c'] : SNOW.tones, between), { at: [x, road ? 0.07 : 0.1, z] });
-    if (!road) tufts(pile, between, x, z, { count: 2, tall: 0.3, color: thawed ? '#8f9c5a' : '#a9a88c' });
-  }
-  // Two ruts, all the way down, where the wagon came home.
-  for (const s of [-0.55, 0.55]) for (let z = -7; z < 11; z += 1.1) pile.add('mud', new BoxGeometry(0.17, 0.03, 1.12), '#6f625c', { at: [spot(3).x + 0.43 + s, FLOOR + 0.005, z], turn: [0, between(-0.05, 0.05), 0] });
+  for (let row = 0; row < ROWS; row++) for (const col of [0, 1, 5, 6]) { const { x, z } = spot(cellAt(col, row)); tufts(pile, between, x, z, { count: 2, tall: 0.3, color: thawed ? '#7a8650' : '#8d8f86' }); }
   const gateZ = spot(cellAt(3, 0)).z - 1.4, gateX = spot(3).x + 0.43;
   for (const s of [-1, 1]) {
     wall(pile, between, s * 6.9, -6.2, s * 6.9, 8.4, 1.2, { tones: ['#77767a', '#6b6a70', '#828186'], posts: false });
@@ -37,8 +31,13 @@ export function buildGateRoad(kit, { thawed = false } = {}) {
   }
   // Bare trees out past the gate, and the road going to them.
   for (const [x, z, k] of [[-6, -17, 1.1], [4.6, -19, 1], [9.4, -23, 1.2], [-11, -25, 1.3], [0.8, -29, 1.2]]) pile.put('tree', x, 0, z, x, k);
-  pile.add(thawed ? 'mud' : 'snow', new PlaneGeometry(2.8, 26), '#625d62', { turn: [-Math.PI / 2, 0, 0], at: [gateX, -0.03, gateZ - 13] });
-  pile.build(kit, root);
+  // The way out was always meant to be seen from a long way off.
+  for (const s of [-1, 1]) { spire(pile, gateX + s * 3.2, gateZ - 0.4, 9.6, { wide: 1.6 }); sentinel(pile, gateX + s * 5.6, gateZ + 1.6, { turn: -s * 0.3, k: 1.05 }); rib(pile, s * 8.6, -2, s, { high: 7.4 }); rib(pile, s * 8.6, 3, s, { high: 8 }); banner(pile, between, gateX + s * 2.1, gateZ + 0.5, 6, { long: 2.6 }); pile.lamps.push([gateX + s * 1.55, 2.62, gateZ]); main(pile, s * 7.9, -6.6, s * 7.9, 11, { r: 0.4, y: 1.7 }); }
+  setUp(kit, root, pile, between, {
+    floor: { terrain: Array(ROWS * 7).fill('open'), land: thawed ? { is: 'grass', colors: ['#2c3838', '#4c5344'] } : { is: 'snow', colors: ['#343d52', '#586580'] }, tile: thawed ? { is: 'grass', colors: ['#3f4c44', '#667054'] } : { is: 'snow', colors: ['#4c5670', '#7c879e'] }, other: { is: 'slabs', colors: ['#4c4650', '#77706e'] }, cover: (cell, kind, col) => (col > 1 && col < 5 ? 'other' : 'tile'),
+      joint: 0.8, frames: 0.4, wet: 0.5, water: 0.1, glitter: thawed ? 0 : 1, places: { other: [[gateX, gateZ - 6, 1.8, 8, 1], [gateX, 11, 2.6, 4, 1]] } },
+    mist: 0.8, drift: thawed ? ['pollen', 'gold'] : [{ is: 'snow', count: 480 }], deep: 4, rays: thawed ? { places: [[-3, -2, 1.7], [1, 2, 2], [4.6, -3, 1.6]], from: [0.35, 0.55, -0.65], color: '#ffa468', strength: 0.13 } : null,
+  });
   // The gate, freshly painted, hung on its left post.
   const gate = new Group(), bars = new Pile();
   for (const y of [0.35, 0.75, 1.15, 1.5]) bars.add('wood', new BoxGeometry(2.5, 0.14, 0.09), '#e9e4d6', { at: [1.25, y, 0] });
@@ -67,8 +66,6 @@ export function buildGateRoad(kit, { thawed = false } = {}) {
   wool.build(kit, scarf);
   scarf.visible = false;
   root.add(scarf);
-  const snow = snowfall(random, { count: 320, deep: 30, middle: -2 });
-  if (!thawed) root.add(snow.flakes);
   return {
     root, swing, spanner, scarf,
     lights: { shed: new Vector3(gateX, 2.6, 11), lamps: [new Vector3(gateX - 1.55, 2.6, gateZ + 0.5), new Vector3(gateX + 1.55, 2.6, gateZ + 0.5)] },
@@ -76,7 +73,7 @@ export function buildGateRoad(kit, { thawed = false } = {}) {
     away: [[gateX, gateZ - 1.6], [gateX + 0.2, gateZ - 7], [gateX - 0.6, gateZ - 14], [gateX - 3, gateZ - 24]],
     wayOut: [[gateX, gateZ - 2], [gateX, gateZ - 14]],
     reset() { swing(0); spanner.visible = scarf.visible = false; root.add(scarf); },
-    air: thawed ? { sky: ['#5d6f92', '#b9a2ae', '#f0c49a'], stars: 0.06, moon: ['#cdd4ee', 2.3], rim: ['#ffc08a', 2.2], fill: ['#aab4d4', '#7a7058', 1.25], fog: '#a29aa6' } : { sky: ['#2a3350', '#6d6a8a', '#d89a86'], stars: 0.2, moon: ['#b9c4ee', 2.1], rim: ['#ffb08a', 1.7], fill: ['#8f9cc6', '#6d6870', 1.05], fog: '#6b6c86' },
-    tick: snow.fall,
+    air: thawed ? { sky: ['#232c50', '#8a5a78', '#ffae78'], clouds: 1, rift: 0.4, stars: 0.06, moon: ['#d0c4f0', 2.4], rim: ['#ff9c60', 3.4], fill: ['#7f86b8', '#50443c', 1.1], fog: '#5c4a64', finish: { haze: 1.3, light: 1.25, contrast: 1.18, color: 1.05, shade: '#080610', glow: 0.75 } }
+      : { sky: ['#0e1534', '#403c70', '#c06a5c'], clouds: 1, rift: 0.6, stars: 0.3, moon: ['#a4b0f4', 2.3], rim: ['#ff9468', 2.6], fill: ['#6470b0', '#4a4454', 0.95], fog: '#383a62', finish: { haze: 1.4, light: 1.3, contrast: 1.2, color: 1.05, shade: '#04040e', glow: 0.8 } },
   };
 }

@@ -4,14 +4,14 @@ import { BufferGeometry, CanvasTexture, Float32BufferAttribute, Mesh, MeshStanda
 import { COLS, ROWS, spot } from '../battle/hex.js';
 
 /** The square of ground that `paint` covers: its middle, and its width. */
-const MIDDLE = [0, 1], WIDE = 34;
-const LAMPS = 6, WINDOWS = 5;
+export const MIDDLE = [0, 1], WIDE = 34;
+export const LAMPS = 6, WINDOWS = 5;
 
 /**
  * Paints where things are, seen from above. Red is how open the ground is to the sky, green is standing water, blue is mud.
  * dark, water and mud each take [x, z, half width, half depth, strength].
  */
-function paint({ dark = [], water = [], mud = [] }) {
+export function paint({ dark = [], water = [], mud = [] }) {
   const size = 512, canvas = Object.assign(document.createElement('canvas'), { width: size, height: size }), ctx = canvas.getContext('2d');
   ctx.fillStyle = '#f00';
   ctx.fillRect(0, 0, size, size);
@@ -37,7 +37,7 @@ function paint({ dark = [], water = [], mud = [] }) {
 }
 
 /** How far a point is into its hex: 0 in the middle, 1 at the edge, more than 1 off the board. */
-function hexDepth(x, z) {
+export function hexDepth(x, z) {
   let best = 9;
   for (let cell = 0; cell < COLS * ROWS; cell++) {
     const c = spot(cell), dx = Math.abs(x - c.x), dz = Math.abs(z - c.z);
@@ -46,26 +46,21 @@ function hexDepth(x, z) {
   return best;
 }
 
-const SHAPE = /* glsl */`
-  uniform sampler2D stoneColor, stoneShape, mudColor, mudShape, slabColor, slabShape, painted;
-  uniform float clock, rainfall;
-  uniform vec3 lampAt[${LAMPS}], lampColor, skyHigh, skyLow, moonColor;
-  uniform vec4 windowAt[${WINDOWS}]; // Its middle, where its light starts, its half width and how far it falls.
-  varying vec3 ground;
-
+const HEX_AT = /* glsl */`
   // Where a point sits in its hex: which way the nearest side is, how near (1 is the edge), and a number of the hex's own. No hex has w = 0.
-  vec4 hexAt(vec2 p) {
-    float row = p.y / 1.5 + ${((ROWS - 1) / 2).toFixed(1)}, best = 1e3; vec2 off = vec2(0.0), cell = vec2(-1.0);
+  vec4 hexAt(vec2 p, float rows, out vec2 cell) {
+    float row = p.y / 1.5 + (rows - 1.0) / 2.0, best = 1e3; vec2 off = vec2(0.0); cell = vec2(-1.0);
     for (int i = 0; i < 2; i++) {
       float r = floor(row) + float(i), shift = mod(r, 2.0) > 0.5 ? 0.25 : -0.25, c = floor(p.x / 1.7320508 + 3.0 - shift + 0.5);
-      vec2 d = p - vec2((c - 3.0 + shift) * 1.7320508, (r - ${((ROWS - 1) / 2).toFixed(1)}) * 1.5);
+      vec2 d = p - vec2((c - 3.0 + shift) * 1.7320508, (r - (rows - 1.0) / 2.0) * 1.5);
       if (dot(d, d) < best) { best = dot(d, d); off = d; cell = vec2(c, r); }
     }
-    if (cell.x < 0.0 || cell.x > ${(COLS - 1).toFixed(1)} || cell.y < 0.0 || cell.y > ${(ROWS - 1).toFixed(1)}) return vec4(0.0);
+    if (cell.x < 0.0 || cell.x > ${(COLS - 1).toFixed(1)} || cell.y < 0.0 || cell.y > rows - 1.0) return vec4(0.0);
     vec2 a = abs(off); float slant = a.x * 0.5 + a.y * 0.8660254;
     vec2 way = a.x > slant ? vec2(sign(off.x), 0.0) : vec2(0.5, 0.8660254) * sign(off);
     return vec4(way, max(a.x, slant) / 0.8660254, 0.05 + 0.95 * fract(sin(dot(cell, vec2(12.99, 78.23))) * 43758.5));
-  }
+  }`;
+const RINGS = /* glsl */`
   // The lean of the water where drops land.
   vec2 rings(vec2 p) {
     vec2 lean = vec2(0.0);
@@ -77,14 +72,8 @@ const SHAPE = /* glsl */`
       lean += d / far * wave;
     }
     return lean * 0.22 * rainfall;
-  }
-  /** Moonlit cloud, for puddles to hold. */
-  vec3 skyIn(vec3 d) {
-    vec2 p = d.xz / max(d.y, 0.12) * 0.42 + vec2(clock * 0.004, 0.0);
-    float cloud = texture2D(mudShape, p).b * 0.6 + texture2D(mudShape, p * 2.3 + 0.4).b * 0.4;
-    float lit = smoothstep(0.36, 0.62, cloud), moon = max(0.0, dot(d, normalize(vec3(-5.0, 10.5, -62.0))));
-    return mix(skyLow, skyHigh, smoothstep(0.0, 0.5, d.y)) + moonColor * (lit * lit * 0.8 + smoothstep(0.52, 0.66, cloud) * 1.1) * smoothstep(0.02, 0.3, d.y) + lampColor * (pow(moon, 220.0) * 1.4 + pow(moon, 14.0) * 0.12);
-  }
+  }`;
+const THROWN = /* glsl */`
   /** The shape a pointed window throws: 1 in its light. */
   float thrown(vec2 p, vec4 w) {
     float v = (p.y - w.y) / w.w; if (v < 0.0 || v > 1.0) return 0.0;
@@ -94,6 +83,25 @@ const SHAPE = /* glsl */`
     light *= smoothstep(0.03, 0.05 + soft, u) * smoothstep(0.0, 0.03 + soft * 0.4, abs(fract(v * 3.2) - 0.5) - 0.01 + (v > 0.62 ? 1.0 : 0.0));
     return light * (1.0 - v * 0.55) * smoothstep(0.0, 0.05, v);
   }`;
+export { HEX_AT, RINGS, THROWN };
+
+const SHAPE = /* glsl */`
+  uniform sampler2D stoneColor, stoneShape, mudColor, mudShape, slabColor, slabShape, painted;
+  uniform float clock, rainfall;
+  uniform vec3 lampAt[${LAMPS}], lampColor, skyHigh, skyLow, moonColor;
+  uniform vec4 windowAt[${WINDOWS}]; // Its middle, where its light starts, its half width and how far it falls.
+  varying vec3 ground;
+
+  ${HEX_AT}
+  ${RINGS}
+  /** Moonlit cloud, for puddles to hold. */
+  vec3 skyIn(vec3 d) {
+    vec2 p = d.xz / max(d.y, 0.12) * 0.42 + vec2(clock * 0.004, 0.0);
+    float cloud = texture2D(mudShape, p).b * 0.6 + texture2D(mudShape, p * 2.3 + 0.4).b * 0.4;
+    float lit = smoothstep(0.36, 0.62, cloud), moon = max(0.0, dot(d, normalize(vec3(-5.0, 10.5, -62.0))));
+    return mix(skyLow, skyHigh, smoothstep(0.0, 0.5, d.y)) + moonColor * (lit * lit * 0.8 + smoothstep(0.52, 0.66, cloud) * 1.1) * smoothstep(0.02, 0.3, d.y) + lampColor * (pow(moon, 220.0) * 1.4 + pow(moon, 14.0) * 0.12);
+  }
+  ${THROWN}`;
 
 /**
  * The floor of a place. `terrain` says which hexes sink or rise, `floor` how high a hex is.
@@ -148,7 +156,7 @@ export function wetGround({ surfaces, terrain, floor, base, lamps, windows, pool
       vec3 plan = texture2D(painted, (ground.xz - vec2(${MIDDLE.map((v) => v.toFixed(1))})) / ${WIDE.toFixed(1)} + 0.5).rgb;
       vec3 stoneIs = texture2D(stoneShape, spotUv).rgb, mudIs = texture2D(mudShape, ground.xz / 3.1).rgb;
       float broad = texture2D(mudShape, ground.xz / 13.0).b;
-      vec4 hex = hexAt(ground.xz);
+      vec2 cell; vec4 hex = hexAt(ground.xz, ${ROWS.toFixed(1)}, cell);
       float onHex = step(0.001, hex.w), rim = hex.z * onHex;
       // Mud works in between the stones first, then over them.
       float muddy = smoothstep(0.35, 0.75, plan.b * 1.15 + (mudIs.b - 0.5) * 0.5 - (stoneIs.b - 0.5) * 0.45);

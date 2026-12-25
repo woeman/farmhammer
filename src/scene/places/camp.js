@@ -4,7 +4,9 @@ import { colRow, spot } from '../../battle/hex.js';
 import { seeded } from '../../battle/random.js';
 import { COMPANY_CAMP } from '../../missions/company-camp.js';
 import { Pile, backdrop } from '../yard.js';
-import { FLOOR, board, hedge, lamp, land, pickFrom, stones, tufts, wheel } from './pieces.js';
+import { banner, front, main, rib, sentinel } from './gothic.js';
+import { FLOOR, hedge, lamp, pickFrom, risers, stones, tufts, wheel } from './pieces.js';
+import { setUp } from './setting.js';
 
 const CANVAS = ['#5a5f6a', '#646a74', '#525762'];
 
@@ -39,18 +41,7 @@ function stool(pile, x, z) {
 
 export function buildCamp(kit) {
   const root = new Group(), pile = new Pile(), random = seeded(66), between = (a, b) => a + random() * (b - a), { terrain } = COMPANY_CAMP;
-  land(pile, '#2c3428');
-  board(pile, between, terrain, {
-    surface: 'mud', tones: ['#5b6048', '#535842', '#62674d', '#575a46'], rough: '#43402f',
-    lie(cell, kind, x, z) {
-      // A trodden path down the middle, laid with boards, because somebody asked for boards.
-      const [col, row] = colRow(cell);
-      if (col !== 3 || kind !== 'open' || row > 6) return false;
-      pile.add('mud', new CylinderGeometry(0.93, 0.98, 0.18, 6), '#5d5140', { at: [x, 0.07, z] });
-      for (const o of [-0.45, 0, 0.45]) pile.add('wood', new BoxGeometry(1.1, 0.05, 0.34), pickFrom(['#7a6446', '#6c583c'], between), { at: [x, FLOOR + 0.02, z + o], turn: [0, between(-0.06, 0.06), 0] });
-      return true;
-    },
-  });
+  risers(pile, between, terrain, { surface: 'mud', tones: ['#4a4632'] });
   terrain.forEach((kind, cell) => {
     const { x, z } = spot(cell), [col, row] = colRow(cell);
     if (kind === 'bale') pile.put('crates', x, FLOOR, z, between(-0.5, 0.5), 0.72);
@@ -81,13 +72,22 @@ export function buildCamp(kit) {
   pile.add('wood', new BoxGeometry(0.08, 1.2, 0.08), '#5f4526', { at: [6.6, 0.5, 6.55] });
   hedge(pile, between, -8.6, 7.4, -7, 9.4, { high: 1 }); hedge(pile, between, 8.6, 7.4, 7.4, 9.4, { high: 1 });
   lamp(pile, -6.4, -3.4); lamp(pile, 6.5, 2.3);
-  pile.build(kit, root);
+  pile.fires.push([-6.9, 0.5, 1, 0.5]);
+  // They pitched it in front of something they had not read about, because the ground was level.
+  front(pile, 0.4, -13.4, { wide: 8, high: 10, light: 'cold' });
+  for (const s of [-1, 1]) { sentinel(pile, s * 5.6, -12, { turn: -s * 0.3, k: 1.1, light: 'cold' }); rib(pile, s * 10.6, -4, s, { high: 8, light: 'cold' }); rib(pile, s * 10.6, 2, s, { high: 7.4, light: 'cold' }); main(pile, s * 7.6, -12.6, s * 16, -12.6, { light: 'cold' }); banner(pile, between, s * 6.8, -7.2, 5, { color: '#2c3346', long: 2.6 }); }
+  const path = (cell, kind, col, row) => col === 3 && kind === 'open' && row < 7;
+  setUp(kit, root, pile, between, {
+    floor: { terrain, land: { is: 'grass', colors: ['#17202c', '#2c3836'] }, tile: { is: 'grass', colors: ['#28343c', '#45503f'] }, other: { is: 'planks', wide: 3.4, colors: ['#3c3026', '#665340'] }, cover: (cell, kind, col, row) => (path(cell, kind, col, row) ? 'other' : 'tile'), joint: 0.9, frames: 0.45, wet: 0.5, water: 0.1, outside: 0.7,
+      windows: [[0.4, -12.4, 1.8, 8], [-2.7, -12.4, 0.5, 5], [3.5, -12.4, 0.5, 5]], windowColors: ['#8fb4ff', '#8fb4ff'], places: { other: [[0.4, -9, 0.9, 3.4, 1]], dark: [[-9, -1, 2, 7, 0.55], [9, -1, 2, 7, 0.55]] } },
+    mist: 1, drift: ['fireflies'], cold: [[0.4, 4, -13.2, 6.5]], shafts: { windows: [[0.4, 1, 6.4, -13.2, 1.9, 8]], color: '#7fa4ff', strength: 0.12 },
+  });
   root.add(...backdrop(kit, between));
   return {
     root,
     lights: { shed: new Vector3(spot(24).x, 2.6, spot(24).z), lamps: [new Vector3(-6.4, 3.4, -3.4), new Vector3(6.5, 3.4, 2.3)] },
     wayOut: [[0, -8.4], [0.8, -13], [4, -24], [9, -40]],
-    air: { sky: ['#0a1020', '#1f2740', '#3c3444'], moon: ['#a9c0ff', 2.9], rim: ['#ffad5c', 1.5], fill: ['#7488bc', '#45402c', 1.05], fog: '#181e30' },
+    air: { sky: ['#03060f', '#101d38', '#2c3048'], clouds: 1, rift: 0.4, moon: ['#8fb0ff', 3], rim: ['#ff9d4c', 1.6], fill: ['#46609c', '#2a281e', 1], fog: '#0e1628', finish: { haze: 1.5, light: 1.4, contrast: 1.2, color: 1.04, shade: '#02040a', glow: 0.8 } },
     // Every lamp in the camp goes up at once.
     warmer: { moon: ['#ffd9a8', 3.2], rim: ['#ffa050', 3], fill: ['#b0a4a0', '#6a5030', 1.5], fog: '#3a3034' },
     warmth: ({ goal }) => (goal.alarm ? 0.8 : 0),
