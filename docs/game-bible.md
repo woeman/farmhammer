@@ -161,6 +161,8 @@ Boxer's war machine: a walking plough-engine as tall as a barn, buried under Col
 | 7 | **The Bell** | Thrale brings every man he can hire. The Thunderplough wakes | The machine event |
 | 8 | **The Deed** | Without Boxer, face Thrale at the farmhouse. He runs and drops the deed | Boss battle |
 
+The full script, maps and numbers are in [campaign-1](campaign-1/README.md).
+
 **Ending:** the animals vote to lock the farmhouse and leave it empty. Gilt offers to look after the key.
 
 **The Tool Yard** in detail: a walled yard at night, with hay bales and a cart for cover, a trough, and a raised loading step by the tool shed, which is built like a small chapel with a round amber window. Squad: Boxer, Tallow, Nettle, Quill. Enemies: 3 Hired Hands, a Gateman, a Fowler and a Foreman. Win by making them all run.
