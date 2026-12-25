@@ -879,6 +879,10 @@ async function start() {
   toTitle();
   frame(0, 0);
   requestAnimationFrame(loop);
+  // For trying one part of the game: an address ending in a mission's id opens it, and #the-walk opens The Walk.
+  const asked = location.hash.slice(1);
+  if (asked === 'the-walk') { if (await fetchFor('the-bill', game)) { await tellElsewhere('the-bill', wordsFor('the-bill').epilogue[0], { last: 'Tap to go on' }); await walkOut('the-bill'); for (const scene of wordsFor('the-bill').epilogue.slice(2)) await tellElsewhere('the-bill', scene, { last: 'Tap to go on' }); toTitle(); } }
+  else if (missionOf(asked)?.built) play(asked);
 }
 
 start().catch((error) => {

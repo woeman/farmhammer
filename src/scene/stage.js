@@ -379,6 +379,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       effects.sparks(x, 0.9, z, 20, [2.6, 2.4, 2]);
       effects.dust(x, z, 18);
       props.set(thing);
+      syncSigns(state);
       await wait(200);
     },
     async break({ cell }) {
