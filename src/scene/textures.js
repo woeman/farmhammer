@@ -1,15 +1,6 @@
 // Small surface textures, drawn once at start-up so there is nothing to download.
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from '../../vendor/three.js';
-
-export function seeded(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+import { seeded } from '../battle/random.js';
 
 /** Tiling cloud noise. `stretch` pulls it out along one axis, for wood grain and straw. */
 function noise(size, seed, cells, stretch = 1) {
