@@ -1,6 +1,6 @@
 // Every battle that can be played, by its id in src/campaign/missions.js.
 //   terrain: one kind for each hex, from readPlan. Its length sets how tall the board is.
-//   start:   [who, column, row]
+//   start:   [who, column, row], and after that what is different about this one, such as { name: 'Deacon' }
 //   waves:   [{ round, units: [who, column, row] }], arriving as the humans' turn of that round begins
 //   before, after: scenes for src/ui/story.js
 //   lines:   what is said during the battle, by moment: [[speaker, line], ...]. Each is said once.
@@ -12,7 +12,9 @@
 //   squad:   { fixed, choose, from, suggest, places }, for missions where the player picks who goes
 //   light:   how much Light the squad starts with (2 unless it says), or null for a mission without the lantern.
 //            { start, most } also changes the limit. { plan: true } follows the farm's plan from campaign 2,
-//            and `lamps: true` adds 1 for each leg saved in The Cap
+//            and `lamps: true` adds 1 for each leg saved in The Cap. `share`, `store` and `gives` change what each plan starts with
+//            and what the store holds
+//   skull:   false where Gilt has the skull. There is no lantern then, and no Major's Dream, but still 1 Light a round
 //   worn:    { hero: { hp } }, what is different about a hero for this mission, such as Boxer's 12 Grit
 //   props:   things that can be broken, [[kind, column, row, hp?]], or a function of state.farm. See company.js
 //   choice:  something the farm decides after the first win: { id, ask, options, after }. See src/missions/timber-road.js
@@ -22,7 +24,7 @@
 //            { place, before, after, lines, ... } the story, from src/missions/
 //   rules:   what makes it more than a plain fight. All optional. `tell` is { say, hurt, heal, end, join, clear, leave, wake, arrivals }:
 //     settle(state, tell)        ends the battle when the goal is met; without it, the last human to run ends it
-//     moved(state, unit, tell)   someone ended a move          gone(state, unit, tell)   someone is leaving the board
+//     moved(state, unit, tell, path)   someone ended a move          gone(state, unit, tell)   someone is leaving the board
 //     newRound / squadDone / humansTurn / roundOver (state, tell)   the clock. squadDone is before charges and waves
 //     job(state, unit)           { name, small } if this hero has a job to do here, or a list with an `id` each;
 //                                work(state, unit, tell, job) does it
@@ -38,12 +40,19 @@
 //     lure(state, unit), handsFull(state, unit), prize(state, target)   how the humans think
 //     order(state, unit, { walkMap, reachable })               the next action for this human, or nothing to let them think
 //     goalText(state), hint(state), signs(state)               what the player is told and shown
+//     blast(state, cell)         what the mission will do to a hero on this hex next turn, if anything
+//     creaks(state, cell)        a loud floorboard. Heroes walk round these when they can
+//     engine(state)              where the Thunderplough is, when somebody else has it: { cell, strain }
 //     quiet(state)               nobody will hit back yet      careful(state)   what to say before a turn ends badly
 //     canMeddle(state, unit, cell), meddle(state, unit, tell)   what a human can do here besides hitting
 import { BELL } from './bell.js';
 import { START, TERRAIN } from './toolyard.js';
 import { BLACK_SMOKE } from '../missions/black-smoke.js';
 import { COMPANY_CAMP } from '../missions/company-camp.js';
+import { THE_COUNT } from '../missions/count.js';
+import { THE_LAMP_ROUND } from '../missions/lamp-round.js';
+import { THE_LOW_ROAD } from '../missions/low-road.js';
+import { THE_TREADWHEEL } from '../missions/treadwheel.js';
 import { FALLING_IRON } from '../missions/falling-iron.js';
 import { GATEHOUSE } from '../missions/gatehouse.js';
 import { THE_DEED } from '../missions/the-deed.js';
@@ -75,6 +84,10 @@ export const MISSIONS = {
   'company-camp': COMPANY_CAMP,
   'ring-it-yourself': RING_IT_YOURSELF,
   'the-bill': THE_BILL,
+  'the-lamp-round': THE_LAMP_ROUND,
+  'the-treadwheel': THE_TREADWHEEL,
+  'the-count': THE_COUNT,
+  'the-low-road': THE_LOW_ROAD,
 };
 
 /** The opening positions for a mission where the player picked these heroes. */

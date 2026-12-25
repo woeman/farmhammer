@@ -1,6 +1,6 @@
 // The things a mission is about: grafts, the lit hex, the wagon and its pony, the winch.
 // `sync` shows whatever the rules say is there now, and the stage animates the moments in between.
-import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, RingGeometry, TorusGeometry, Vector3 } from '../../vendor/three.js';
+import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, PlaneGeometry, RingGeometry, SphereGeometry, TorusGeometry, Vector3, mergeGeometries } from '../../vendor/three.js';
 import { ROWS, cellAt, spot } from '../battle/hex.js';
 import { wheel } from './places/pieces.js';
 import { JOB_THINGS } from './places/camp.js';
@@ -56,6 +56,21 @@ const task = (kind, done) => (kit) => {
   return holder;
 };
 
+/** One flat mesh over several hexes, which are placed around the sign's own hex. */
+function spread(shape, cells, from) {
+  const at = spot(from);
+  return mergeGeometries(cells.map((cell) => { const { x, z } = spot(cell); return shape.clone().translate(x - at.x, -(z - at.z), 0); }));
+}
+/** A thing to search, with a ring round it until somebody has. */
+const thing = (draw) => (kit, { done }) => {
+  const holder = new Group(), pile = new Pile();
+  draw(pile);
+  pile.build(kit, holder);
+  if (!done) holder.add(flat(new RingGeometry(0.78, 0.92, 6, 1, Math.PI / 2), '#ffd27a', 0.9), beam(3, 0.5, 0.1));
+  return holder;
+};
+const WHEEL_UP = 1.72; // How high the middle of the treadwheel is.
+
 const CAP_TOP = 5.4; // The top of the mast that the mill's cap hangs from.
 
 const MAKE = {
@@ -108,6 +123,83 @@ const MAKE = {
   },
   /** Under the mill, for its label. */
   mill() { const holder = new Group(); holder.add(flat(new RingGeometry(0.8, 0.92, 6, 1, Math.PI / 2), '#ffe2ad', 0.85)); return holder; },
+  /** A stall lamp, on the ground or on somebody's back. */
+  lamp(kit, { by }) {
+    const holder = new Group(), pile = new Pile();
+    pile.add('iron', new CylinderGeometry(0.24, 0.28, 0.1, 6), '#2d2f34', { at: [0, 0.05, 0] });
+    pile.add('glow', new CylinderGeometry(0.17, 0.2, 0.4, 6), '#ffb04a', { at: [0, 0.3, 0] });
+    pile.add('iron', new ConeGeometry(0.28, 0.26, 6), '#2d2f34', { at: [0, 0.62, 0] });
+    pile.add('iron', new TorusGeometry(0.13, 0.025, 5, 12), '#5b5f67', { at: [0, 0.84, 0] });
+    pile.build(kit, holder);
+    if (!by) holder.add(beam(2.6, 0.55, 0.16), flat(new RingGeometry(0.72, 0.86, 6, 1, Math.PI / 2), '#ffb347', 0.75));
+    return holder;
+  },
+  /** The wheel that turns the mill when there is no wind, with whoever walks it inside. */
+  treadwheel(kit) {
+    const holder = new Group(), turning = new Group(), rim = new Pile(), frame = new Pile();
+    for (const o of [-0.62, 0.62]) rim.add('wood', new TorusGeometry(1.74, 0.09, 6, 32), '#7a5a34', { at: [0, 0, o] });
+    for (let i = 0; i < 22; i++) { const a = (i / 22) * Math.PI * 2; rim.add('wood', new BoxGeometry(0.09, 0.3, 1.3), i % 2 ? '#94734a' : '#7d5f3a', { at: [Math.cos(a) * 1.72, Math.sin(a) * 1.72, 0], turn: [0, 0, a] }); }
+    for (let k = 0; k < 3; k++) rim.add('wood', new BoxGeometry(3.4, 0.13, 0.08), '#5f4526', { at: [0, 0, -0.66], turn: [0, 0, (k * Math.PI) / 3] });
+    for (const s of [-1, 1]) frame.add('wood', new BoxGeometry(0.22, 2.3, 0.22), '#4d3820', { at: [s * 0.5, 0.95, -0.92], turn: [0, 0, s * 0.42] });
+    frame.add('iron', new CylinderGeometry(0.2, 0.2, 0.6, 12), '#43464c', { at: [0, WHEEL_UP, -0.86], turn: [Math.PI / 2, 0, 0] });
+    rim.build(kit, turning);
+    frame.build(kit, holder);
+    turning.position.y = WHEEL_UP;
+    holder.add(turning);
+    holder.userData.turning = turning;
+    return holder;
+  },
+  /** A drum with a drive belt running up to the wheel, or lying loose once it has been pulled. */
+  belt(kit, { off, cell, to }) {
+    const holder = new Group(), pile = new Pile(), at = spot(cell), hub = spot(to);
+    for (const s of [-1, 1]) pile.add('wood', new BoxGeometry(0.14, 1.1, 0.16), '#4d3820', { at: [s * 0.3, 0.55, -0.62] });
+    pile.add('iron', new CylinderGeometry(0.3, 0.3, 0.44, 14), '#5b5f67', { at: [0, 1, -0.62], turn: [0, 0, Math.PI / 2] });
+    if (off) {
+      pile.add('soft', new TorusGeometry(0.42, 0.05, 5, 18, 4.6), '#7a4a2c', { at: [0.34, 0.06, 0.1], turn: [-Math.PI / 2, 0, 0.6] });
+      pile.add('soft', new TorusGeometry(0.28, 0.05, 5, 14, 4), '#6a3f25', { at: [-0.3, 0.08, -0.1], turn: [-Math.PI / 2, 0, 2.6] });
+    } else {
+      const dx = hub.x - at.x, dz = hub.z - 0.86 - at.z + 0.62, far = Math.hypot(dx, dz);
+      for (const o of [-0.13, 0.13]) {
+        const rise = WHEEL_UP - 1 + o * 0.2, long = Math.hypot(far, rise);
+        pile.add('soft', new BoxGeometry(0.2, 0.04, long).rotateX(-Math.atan2(rise, far)).rotateY(Math.atan2(dx, dz)), '#8a5634', { at: [dx / 2, 1 + o + rise / 2, -0.62 + dz / 2] });
+      }
+    }
+    pile.build(kit, holder);
+    if (!off) holder.add(flat(new RingGeometry(0.78, 0.92, 6, 1, Math.PI / 2), '#ffd27a', 0.8));
+    return holder;
+  },
+  /** Where something is about to land. The stripes say so without the colour. */
+  doom(kit, { cells, cell }) {
+    const holder = new Group();
+    holder.add(flat(spread(stripes(0.86, 4), cells, cell), '#ff5a3c', 0.5), flat(spread(new RingGeometry(0.8, 0.93, 6, 1, Math.PI / 2), cells, cell), '#ffc2ae', 0.85));
+    return holder;
+  },
+  /** Loose floorboards. */
+  creaks(kit, { cells, cell }) {
+    const holder = new Group(), bars = mergeGeometries([[-0.12, 0.4, 0.9], [0.1, 0, 1.25], [-0.04, -0.4, 0.8]].map(([x, y, w]) => new PlaneGeometry(w, 0.09).rotateZ(x * 0.8).translate(x, y, 0)));
+    holder.add(flat(spread(bars, cells, cell), '#dfe6ff', 0.75), flat(spread(new RingGeometry(0.84, 0.91, 6, 1, Math.PI / 2), cells, cell), '#dfe6ff', 0.55));
+    return holder;
+  },
+  book: thing((pile) => {
+    pile.add('wood', new CylinderGeometry(0.09, 0.3, 1, 8), '#6b3a22', { at: [0, 0.5, 0] });
+    pile.add('wood', new BoxGeometry(1, 0.08, 0.7), '#7d4a2c', { at: [0, 1.04, 0], turn: [0.45, 0, 0] });
+    for (const s of [-1, 1]) pile.add('soft', new BoxGeometry(0.44, 0.08, 0.58), '#efe3c2', { at: [s * 0.22, 1.13, 0.02], turn: [0.45, 0, s * 0.1] });
+    pile.add('soft', new BoxGeometry(0.05, 0.02, 0.72), '#a02a1c', { at: [0, 1.17, 0.06], turn: [0.45, 0, 0] });
+  }),
+  bucket: thing((pile) => {
+    pile.add('wood', new BoxGeometry(0.9, 0.5, 0.8), '#6b4a2c', { at: [0, 0.25, 0] });
+    pile.add('iron', new CylinderGeometry(0.34, 0.25, 0.52, 14), '#8a8f98', { at: [0, 0.76, 0] });
+    pile.add('iron', new TorusGeometry(0.33, 0.025, 5, 16, Math.PI), '#b9bec6', { at: [0, 1.02, 0] });
+    for (let i = 0; i < 11; i++) pile.add('iron', new CylinderGeometry(0.02, 0.02, 0.34, 4), '#c3cbd8', { at: [Math.cos(i * 2.4) * 0.17, 1.02, Math.sin(i * 2.4) * 0.17], turn: [Math.sin(i * 3) * 0.7, 0, Math.cos(i * 2) * 0.7] });
+  }),
+  desk: thing((pile) => {
+    pile.add('wood', new BoxGeometry(1.45, 0.1, 0.85), '#7d4a2c', { at: [0, 0.86, 0] });
+    for (const s of [-1, 1]) pile.add('wood', new BoxGeometry(0.42, 0.8, 0.75), '#6b3a22', { at: [s * 0.48, 0.42, 0] });
+    for (const s of [-1, 1]) for (const y of [0.24, 0.6]) pile.add('brass', new SphereGeometry(0.045, 6, 5), '#d8a855', { at: [s * 0.48, y, 0.4] });
+    pile.add('soft', new BoxGeometry(0.5, 0.02, 0.36), '#efe3c2', { at: [-0.15, 0.92, 0.08], turn: [0, 0.2, 0] });
+    pile.add('soft', new BoxGeometry(0.34, 0.12, 0.44), '#2f4a3a', { at: [0.48, 0.97, -0.08], turn: [0, -0.2, 0] });
+    pile.add('soft', new ConeGeometry(0.03, 0.4, 4), '#f4f0e6', { at: [0.12, 1.1, -0.2], turn: [0.3, 0, -0.4] });
+  }),
   /** The hole where one was, and the stake lying beside it. */
   pulled(kit) {
     const holder = new Group(), pile = new Pile();
@@ -204,9 +296,11 @@ export function createSigns(scene, kit) {
 
   function put(sign) {
     let item = shown.get(sign.id);
-    if (item?.kind !== sign.kind) {
+    // The same sign is made again when it has to look different.
+    const as = [sign.kind, sign.off, sign.done, sign.cells, sign.kind === 'lamp' && Boolean(sign.by)].join();
+    if (item?.as !== as) {
       if (item) item.root.removeFromParent();
-      item = { kind: sign.kind, root: MAKE[sign.kind](kit) };
+      item = { as, kind: sign.kind, root: MAKE[sign.kind](kit, sign) };
       shown.set(sign.id, item);
     }
     item.sign = sign;
@@ -227,7 +321,7 @@ export function createSigns(scene, kit) {
         if (sign.kind === 'timber') root.userData.beams.forEach((b, i) => { b.visible = i < sign.beams; });
         if (sign.kind === 'cap') { const { x, z } = spot(cellAt(3, 4)); root.position.set(x, 0.16, z); root.userData.raise(sign.hauls / sign.most); root.userData.turning = sign.hauls >= sign.most; }
         else if (sign.kind === 'wagon' || sign.kind === 'timber') { const { x, z } = road(sign.at); root.position.set(x, 0.16, z); }
-        else if (sign.by) { carrier(sign.by).add(root); root.position.set(0, 1.55, -0.3); } else { const { x, z } = spot(sign.cell); root.position.set(x, floorAt(sign.cell), z); }
+        else if (sign.by) { carrier(sign.by).add(root); if (sign.kind === 'lamp') root.position.set(0, 1.2, -0.42); else root.position.set(0, 1.55, -0.3); } else { const { x, z } = spot(sign.cell); root.position.set(x, floorAt(sign.cell), z); }
       }
     },
     clear() { for (const { root } of shown.values()) root.removeFromParent(); shown.clear(); },
@@ -257,8 +351,8 @@ export function createSigns(scene, kit) {
         wagon.children[0] && (wagon.position.y = 0.16 - 0.32 * k);
       });
     },
-    update(time) {
-      for (const { kind, root } of shown.values()) if (kind === 'graft') { root.userData.turning.rotation.y = time * 1.1; root.userData.turning.position.y = Math.sin(time * 2.2) * 0.07; } else if (kind === 'cap' && root.userData.turning) root.userData.arm.rotation.z = 0.5 - time * 0.5;
+    update(time, dt) {
+      for (const { kind, root, sign } of shown.values()) if (kind === 'treadwheel') { root.userData.turning.rotation.z -= dt * 0.0016 * sign.pace; } else if (kind === 'graft') { root.userData.turning.rotation.y = time * 1.1; root.userData.turning.position.y = Math.sin(time * 2.2) * 0.07; } else if (kind === 'cap' && root.userData.turning) root.userData.arm.rotation.z = 0.5 - time * 0.5;
     },
   };
 }

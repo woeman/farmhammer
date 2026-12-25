@@ -17,7 +17,7 @@ function el(name, props = {}, ...children) {
   return node;
 }
 
-export const healthWord = (unit) => (sheet(unit).hollow ? 'Straw' : sheet(unit).machine ? 'Boiler' : sideOf(unit) === 'fold' ? 'Grit' : 'Nerve');
+export const healthWord = (unit) => (sheet(unit).hollow ? 'Straw' : sheet(unit).machine ? 'Boiler' : sheet(unit).wintered ? 'Hold' : sideOf(unit) === 'fold' ? 'Grit' : 'Nerve');
 
 export function createHud() {
   const tags = new Map();
@@ -30,7 +30,7 @@ export function createHud() {
   function tagFor(unit) {
     if (!tags.has(unit.id)) {
       const number = el('span', { className: 'n' }), full = el('i'), loss = el('u'), note = el('span', { className: 'note' }), badge = el('span', { className: 'badge' });
-      const node = el('div', { className: `tag ${sideOf(unit)}` }, note, number, el('div', { className: 'bar' }, full, loss), badge);
+      const node = el('div', { className: `tag ${sideOf(unit)}${sheet(unit).wintered ? ' wintered' : ''}` }, note, number, el('div', { className: 'bar' }, full, loss), badge);
       layer.append(node);
       tags.set(unit.id, { node, number, full, loss, note, badge });
     }
@@ -41,7 +41,7 @@ export function createHud() {
     screen(name) { document.body.dataset.screen = name; sound.screen(name); },
 
     /** Sets the number and bar on one unit's tag. `after` shows what a hit would leave. */
-    tag(unit, { hp = unit.hp, after = hp, note = '', out = unit.out, marked = unit.marked, hitched = unit.hitched } = {}) {
+    tag(unit, { hp = unit.hp, after = hp, note = '', out = unit.out, marked = unit.marked, hitched = unit.hitched, doubt = unit.doubt } = {}) {
       const { node, number, full, loss, note: label, badge } = tagFor(unit), most = sheet(unit).hp;
       node.hidden = out;
       number.textContent = hp;
@@ -49,7 +49,7 @@ export function createHud() {
       loss.style.left = `${(100 * Math.min(hp, after)) / most}%`;
       loss.style.width = `${(100 * Math.abs(hp - after)) / most}%`;
       label.textContent = note;
-      badge.textContent = [marked && 'Marked', hitched && 'Chained'].filter(Boolean).join(' ');
+      badge.textContent = [marked && 'Marked', hitched && (hitched === 'slow' ? 'Slowed' : 'Chained'), doubt && 'Doubting'].filter(Boolean).join(' ');
       node.classList.toggle('braced', unit.braced);
     },
     hideTag(id) { const tag = tags.get(id); if (tag) tag.node.hidden = true; },
@@ -106,7 +106,7 @@ export function createHud() {
     /** Sets the menu and the board's name for a mission, and hides the Light where there is none yet. */
     setting({ words = {}, light }, name) {
       $('#menu-title').textContent = name ?? '';
-      const more = [light === null ? null : ['Red triangles', 'mark hexes where a human could hit your hero next turn. A solid one means they could bring your hero down.'], ['Hold a finger', 'on anyone to see their details and the hexes they threaten. Pinch to zoom.']].filter(Boolean);
+      const more = [light === null ? null : ['Red triangles', 'mark hexes where somebody could hit your hero next turn. A solid one means they could bring your hero down.'], ['Hold a finger', 'on anyone to see their details and the hexes they threaten. Pinch to zoom.']].filter(Boolean);
       $('#menu ul').replaceChildren(...(words.help ? [...words.help, ...more].map(([strong, text]) => el('li', {}, el('b', {}, strong), ` ${text}`)) : tips));
       $('#light').hidden = light === null;
       $('#view').setAttribute('aria-label', `${words.place ?? name}, a hex board. Tap a hero, then tap where to go or whom to hit.`);
@@ -185,8 +185,9 @@ export function createHud() {
       const [title, text] = won ? words.won ?? ['It is ours', ''] : words.lost?.[state.why] ?? words.lost?.[''] ?? ['Back to the barn', 'The squad is bruised, not beaten. Try again.'];
       $('#end-title').textContent = title;
       $('#end-text').textContent = text;
-      const left = state.units.filter((u) => sideOf(u) === 'humans' && !sheet(u).hollow && u.out).length;
-      const facts = [[state.round === 1 ? 'round' : 'rounds', state.round], state.units.some((u) => sheet(u).hollow) ? null : ['humans driven off', left], state.machine ? ['Grit left in Boxer', driver(state).hp] : [heroes === 1 ? 'hero standing' : 'heroes standing', heroes]].filter(Boolean);
+      const gone = state.units.filter((u) => sideOf(u) === 'humans' && !sheet(u).hollow && u.out), left = gone.filter((u) => !sheet(u).wintered).length, awake = gone.length - left;
+      const men = gone.every((u) => sheet(u).wintered || sheet(u).animal);
+      const facts = [[state.round === 1 ? 'round' : 'rounds', state.round], state.units.some((u) => sheet(u).hollow) ? null : awake ? ['woken', awake] : ['humans driven off', left], awake && left ? [men ? 'Trustees sent off' : 'humans driven off', left] : null, state.machine ? ['Grit left in Boxer', driver(state).hp] : [heroes === 1 ? 'hero standing' : 'heroes standing', heroes]].filter(Boolean);
       $('#end-facts').replaceChildren(...facts.map(([label, value]) => el('div', {}, el('dt', {}, label), el('dd', {}, String(value)))));
     },
   };
