@@ -5,22 +5,29 @@ import { COLS, DIRECTIONS, around, cellAt, distance, linesBetween, setRows, step
 import { batterDamage, bellDue, besideMachine, canBatter, canPull, driveLine, dropChains, endMachineRound, hookChain, isUnderMachine, nearestFree, pull, strain, toll } from './machine.js';
 import { MISSIONS } from './missions.js';
 import { ROSTER } from './roster.js';
+import { active, find, sheet, sideOf, unitAt } from './units.js';
+
+export { active, find, sheet, sideOf, unitAt };
 
 export const SAVE_VERSION = 2;
 export const LIGHT_MAX = 6;
 export const DREAM_COST = 5;
 const PANIC_REACH = 2;
+export const DAWN_REACH = 3;
 const COVER = 2;
 const BARRICADES = 2;
 
 const muster = (kind, cell, number) => ({ id: ROSTER[kind].side === 'fold' ? kind : `${kind}${number}`, kind, cell, hp: ROSTER[kind].hp, moved: false, acted: false, out: false, braced: false });
 
+/** Tallow carries the lantern if she came. In a mission with no Light, there is no lantern. */
+const keeper = (units, light) => (light === null ? null : (units.find((u) => u.kind === 'tallow') ?? units.find((u) => sideOf(u) === 'fold'))?.id ?? null);
+
 /** Sets up a mission from missions.js. `start` can place other units on its board. */
 export function createBattle(id = 'tool-yard', start = MISSIONS[id].start) {
-  const { terrain, waves = [], bell = null } = MISSIONS[id];
+  const { terrain, waves = [], bell = null, goal = null, light = 2 } = MISSIONS[id];
   const count = {};
   const units = start.map(([kind, col, row]) => muster(kind, cellAt(col, row), count[kind] = (count[kind] ?? 0) + 1));
-  const state = { version: SAVE_VERSION, mission: id, round: 1, turn: 'fold', light: 2, dreamed: false, terrain: [...terrain], barricades: [], waves, bell, machine: null, lantern: { carrier: 'tallow', cell: null }, units, over: null, why: null };
+  const state = { version: SAVE_VERSION, mission: id, round: 1, turn: 'fold', light: light ?? 0, dreamed: false, terrain: [...terrain], barricades: [], waves, bell, machine: null, lantern: { carrier: keeper(units, light), cell: null }, units, goal: structuredClone(goal), over: null, why: null };
   useBoard(state);
   return state;
 }
@@ -30,22 +37,21 @@ export const useBoard = (state) => setRows(state.terrain.length / COLS);
 
 /* ---------- Asking about a state ---------- */
 
-export const sheet = (unit) => ROSTER[unit.kind];
-export const sideOf = (unit) => ROSTER[unit.kind].side;
-export const find = (state, id) => state.units.find((u) => u.id === id);
-export const active = (state, side) => state.units.filter((u) => !u.out && (!side || sideOf(u) === side));
-export const unitAt = (state, cell) => state.units.find((u) => !u.out && u.cell === cell);
+/** What makes a mission different from a plain fight. Every hook is optional: see missions.js. */
+export const hooks = (state) => MISSIONS[state.mission].rules ?? {};
+export const guardOf = (unit) => (unit.bare ? 0 : sheet(unit).guard);
+export const strideOf = (state, unit) => Math.max(1, sheet(unit).stride - (hooks(state).burden?.(state, unit) ?? 0));
 
 export function terrainAt(state, cell) {
-  return isUnderMachine(state, cell) ? 'machine' : state.barricades.includes(cell) ? 'barricade' : state.terrain[cell];
+  return isUnderMachine(state, cell) ? 'machine' : hooks(state).inTheWay?.(state).includes(cell) ? 'wagon' : state.barricades.includes(cell) ? 'barricade' : state.terrain[cell];
 }
 /** Things that block the way but not shots, and shelter whoever is behind them. People can shoot between the machine's legs. */
-const LOW = new Set(['bale', 'cart', 'trough', 'barricade', 'machine']);
+const LOW = new Set(['bale', 'cart', 'trough', 'barricade', 'machine', 'wagon']);
 const standable = (state, cell) => !LOW.has(terrainAt(state, cell)) && terrainAt(state, cell) !== 'wall' && terrainAt(state, cell) !== 'dark';
 const isFree = (state, cell) => cell !== null && standable(state, cell) && !unitAt(state, cell);
 
 /** Everywhere a unit could walk now: cell -> { cost, from }. Allies let each other through. */
-export function reachable(state, unit, stride = sheet(unit).stride) {
+export function reachable(state, unit, stride = strideOf(state, unit)) {
   const found = new Map([[unit.cell, { cost: 0, from: null }]]);
   const open = [unit.cell];
   while (open.length) {
@@ -54,7 +60,7 @@ export function reachable(state, unit, stride = sheet(unit).stride) {
     for (const next of around(here)) {
       if (!standable(state, next)) continue;
       const other = unitAt(state, next);
-      if (other && sideOf(other) !== sideOf(unit)) continue;
+      if (other && sideOf(other) !== sideOf(unit) && unit.kind !== 'pockets') continue;
       const cost = found.get(here).cost + (terrainAt(state, next) === 'rough' && unit.kind !== 'nettle' ? 2 : 1);
       if (cost > stride || cost >= (found.get(next)?.cost ?? Infinity)) continue;
       found.set(next, { cost, from: here });
@@ -93,7 +99,7 @@ export function canAttack(state, unit, target, from = unit.cell) {
 
 /** The exact damage, with each reason for it. */
 export function damage(state, unit, target, { bonus = null } = {}) {
-  const { power } = sheet(unit), { guard } = sheet(target);
+  const { power } = sheet(unit), guard = guardOf(target);
   const parts = [['Power', power]];
   const add = (label, value) => { if (value) parts.push([label, value]); };
   if (unit.kind === 'quill' && !unit.moved) add('Steady', 1);
@@ -142,9 +148,14 @@ export function signatureCells(state, unit) {
   if (!signature || unit.acted || unit.out || state.light < signature.cost) return [];
   if (signature.id === 'lean') return [unit.cell];
   if (signature.id === 'warm') return active(state, 'fold').filter((u) => distance(u.cell, unit.cell) <= 2 && u.hp < sheet(u).hp).map((u) => u.cell);
+  if (signature.id === 'braces') return active(state, 'humans').filter((u) => canAttack(state, unit, u)).map((u) => u.cell);
+  if (signature.id === 'dawn') return active(state, 'humans').some((u) => distance(u.cell, unit.cell) <= DAWN_REACH) ? [unit.cell] : [];
   if (signature.id === 'headlong') return active(state, 'humans').filter((u) => charge(state, unit, u)).map((u) => u.cell);
   return within(unit.cell, 3).filter((cell) => isFree(state, cell) && state.lantern.cell !== cell);
 }
+
+/** The mission's own job this hero could do from where they stand: { name, small }, or null. */
+export const jobFor = (state, unit) => (unit.acted || unit.out || sideOf(unit) !== 'fold' ? null : hooks(state).job?.(state, unit) ?? null);
 
 export const canDream = (state) => state.turn === 'fold' && !state.over && !state.dreamed && state.light >= DREAM_COST && Boolean(state.lantern.carrier);
 
@@ -163,6 +174,7 @@ export function threat(state, unit) {
  *   { type: 'move', unit, to }          { type: 'attack', unit, target }
  *   { type: 'signature', unit, cell }   { type: 'wait', unit }
  *   { type: 'dream' }                   { type: 'end' }
+ *   { type: 'use', unit }               does the mission's own job, such as pulling a pin
  * and while the Thunderplough is up:
  *   { type: 'lever', lever, direction } { type: 'cut', unit, chain }
  *   { type: 'chain', unit }             { type: 'batter', unit }
@@ -174,6 +186,7 @@ export function act(before, action) {
   const say = (type, more) => events.push({ type, ...more });
   const must = (ok, why) => { if (!ok) throw new Error(`${action.type}: ${why}`); };
   must(!state.over, 'the battle is over');
+  const own = hooks(state);
 
   const gainLight = (amount) => {
     const value = Math.min(LIGHT_MAX, state.light + amount);
@@ -187,11 +200,12 @@ export function act(before, action) {
   };
 
   /** Takes Nerve or Grit away from several units at once, then settles who runs and who panics. */
-  const hurt = (hits, cause) => {
+  const hurt = (hits, cause, by = null) => {
+    const reach = PANIC_REACH + (by?.kind === 'clarion' ? 1 : 0);
     const running = [];
     const lose = ({ unit, amount }, why) => {
       if (unit.out || unit.hp <= 0) return;
-      unit.hp = Math.max(0, unit.hp - amount);
+      unit.hp = Math.max(own.unfallen && sideOf(unit) === 'fold' ? 1 : 0, unit.hp - amount);
       say('hurt', { unit: unit.id, amount, hp: unit.hp, cause: why });
       if (unit.hp === 0) running.push(unit);
     };
@@ -207,30 +221,49 @@ export function act(before, action) {
         }
         continue;
       }
+      own.gone?.(state, unit, tell);
+      if (sheet(unit).hollow) { say('heap', { unit: unit.id }); continue; }
       say('run', { unit: unit.id });
       dropChains(state, [unit.id], say);
       gainLight(1);
-      const shaken = active(state, 'humans').filter((u) => u.hp > 0 && distance(u.cell, unit.cell) <= PANIC_REACH);
+      const shaken = active(state, 'humans').filter((u) => u.hp > 0 && !sheet(u).hollow && distance(u.cell, unit.cell) <= reach);
       const holding = shaken.filter((u) => steady(state, u));
-      if (shaken.length) say('panic', { from: unit.cell, holding: holding.map((u) => u.id) });
+      if (shaken.length) say('panic', { from: unit.cell, reach, holding: holding.map((u) => u.id) });
       for (const other of shaken) if (!holding.includes(other)) lose({ unit: other, amount: 1 }, 'panic');
     }
-    if (!active(state, 'humans').length && !state.waves.length) end('won');
+    if (state.over) return;
+    if (!own.settle && !active(state, 'humans').length && !state.waves.length) end('won');
     else if (!active(state, 'fold').length) {
       if (state.bell && !state.machine) { toll(state, tell); newRound(); } else end('lost');
     }
   };
   const end = (result, why = null) => { state.over = result; state.why = why; say('over', { result }); };
-  const tell = { say, hurt, heal, end };
+  const tell = { say, hurt, heal, end, join, clear };
+  /** Someone new steps onto the board, on this hex or the nearest free one. */
+  function join(kind, cell, { ready: fresh = true } = {}) {
+    const human = ROSTER[kind].side === 'humans';
+    const unit = muster(kind, nearestFree(state, cell, new Set(own.inTheWay?.(state))), human ? state.units.filter((u) => u.kind === kind).length + 1 : 1);
+    unit.acted = !fresh;
+    state.units.push(unit);
+    return unit;
+  }
+
+  /** Makes room on a hex: whoever or whatever is there goes to the nearest free one. */
+  function clear(cell) {
+    const avoid = new Set([cell, ...(own.inTheWay?.(state) ?? [])]), someone = unitAt(state, cell);
+    if (someone) {
+      someone.cell = nearestFree(state, cell, avoid);
+      say('move', { unit: someone.id, path: [cell, someone.cell] });
+    }
+    if (state.lantern.cell === cell) { state.lantern.cell = nearestFree(state, cell, avoid); say('lantern', { cell: state.lantern.cell }); }
+    if (state.barricades.includes(cell)) { state.barricades = state.barricades.filter((c) => c !== cell); say('clear', { cell }); }
+  }
 
   /** Brings on the wave that is due. Whoever arrives has to wait until next round to act. */
   const arrivals = () => {
     for (const wave of state.waves.filter((w) => w.round <= state.round)) {
       const units = wave.units.map(([kind, col, row]) => {
-        const unit = muster(kind, nearestFree(state, cellAt(col, row)), state.units.filter((u) => u.kind === kind).length + 1);
-        unit.acted = true;
-        state.units.push(unit);
-        return unit.id;
+        return join(kind, cellAt(col, row), { ready: false }).id;
       });
       say('wave', { units });
     }
@@ -242,6 +275,7 @@ export function act(before, action) {
     for (const u of state.units) u.braced = u.moved = u.acted = false;
     say('turn', { side: 'fold', round: state.round });
     if (state.lantern.carrier) gainLight(1 + (state.lantern.carrier === 'tallow' ? 1 : 0));
+    own.newRound?.(state, tell);
   };
 
   const ready = () => {
@@ -260,6 +294,7 @@ export function act(before, action) {
       unit.moved = true;
       say('move', { unit: unit.id, path });
       pickUp(unit);
+      own.moved?.(state, unit, tell);
     },
     attack() {
       const unit = ready(), target = find(state, action.target);
@@ -267,7 +302,13 @@ export function act(before, action) {
       const { total, parts } = damage(state, unit, target);
       unit.acted = true;
       say('strike', { unit: unit.id, target: target.id, amount: total, parts });
-      hurt([{ unit: target, amount: total }], 'strike');
+      hurt([{ unit: target, amount: total }], 'strike', unit);
+    },
+    use() {
+      const unit = ready();
+      must(jobFor(state, unit) && !jobFor(state, unit).off, 'nothing to do from here');
+      unit.acted = true;
+      own.work(state, unit, tell);
     },
     signature() {
       const unit = ready(), { signature } = sheet(unit);
@@ -285,6 +326,16 @@ export function act(before, action) {
         state.barricades.push(action.cell);
         say('build', { cell: action.cell });
         if (state.barricades.length > BARRICADES) say('clear', { cell: state.barricades.shift() });
+      } else if (signature.id === 'braces') {
+        const target = unitAt(state, action.cell), { total, parts } = damage(state, unit, target);
+        say('strike', { unit: unit.id, target: target.id, amount: total, parts });
+        target.bare = state.round + 1;
+        say('bare', { unit: target.id });
+        hurt([{ unit: target, amount: total }], 'strike', unit);
+      } else if (signature.id === 'dawn') {
+        const lit = active(state, 'humans').filter((u) => distance(u.cell, unit.cell) <= DAWN_REACH);
+        say('dawn', { unit: unit.id, units: lit.map((u) => u.id) });
+        hurt(lit.map((u) => ({ unit: u, amount: 2 })), 'dawn', unit);
       } else {
         const target = unitAt(state, action.cell);
         const { path, push, blocked } = charge(state, unit, target);
@@ -295,7 +346,8 @@ export function act(before, action) {
         say('strike', { unit: unit.id, target: target.id, amount: total, parts, heavy: true });
         target.cell = push.at(-1);
         say('push', { unit: target.id, path: push, blocked });
-        hurt([{ unit: target, amount: total }], 'strike');
+        hurt([{ unit: target, amount: total }], 'strike', unit);
+        own.moved?.(state, unit, tell);
       }
     },
     wait() {
@@ -314,12 +366,17 @@ export function act(before, action) {
     end() {
       if (state.turn === 'fold') {
         state.turn = 'humans';
-        for (const u of state.units) u.moved = u.acted = false;
+        for (const u of state.units) {
+          u.moved = u.acted = false;
+          if (u.bare <= state.round) delete u.bare;
+        }
         say('turn', { side: 'humans', round: state.round });
         arrivals();
+        own.humansTurn?.(state, tell);
         return;
       }
       if (state.machine) endMachineRound(state, tell);
+      own.roundOver?.(state, tell);
       if (state.over) return;
       if (bellDue(state)) toll(state, tell);
       newRound();
@@ -357,6 +414,7 @@ export function act(before, action) {
 
   must(plays[action.type], 'unknown action');
   plays[action.type]();
+  if (!state.over) own.settle?.(state, tell);
   return { state, events };
 }
 

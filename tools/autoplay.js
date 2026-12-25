@@ -1,9 +1,10 @@
 // Plays the battle by itself, many times, to check the balance:
-//   node tools/autoplay.js [battles]
+//   node tools/autoplay.js [battles] [mission] [heroes,with,commas]
 import { pathToFileURL } from 'node:url';
 import { distance } from '../src/battle/hex.js';
 import { nextHumanAction } from '../src/battle/ai.js';
-import { act, active, canAttack, canDream, createBattle, find, movesFor, sheet, signatureCells } from '../src/battle/rules.js';
+import { MISSIONS, startWith } from '../src/battle/missions.js';
+import { act, active, canAttack, canDream, createBattle, find, jobFor, movesFor, sheet, signatureCells } from '../src/battle/rules.js';
 import { seeded } from '../src/battle/random.js';
 
 /** How good a position looks to the animals. `care` is how much they mind being hit back. */
@@ -14,7 +15,9 @@ function worth(state, care) {
     if (sheet(u).side === 'humans') score -= u.out ? 0 : 9 + u.hp * 1.5;
     else score += u.out ? -14 : u.hp * 0.8;
   }
+  score += GOALS[state.mission]?.(state) ?? 0;
   const humans = active(state, 'humans');
+  if (!humans.length) return score;
   for (const a of active(state, 'fold')) {
     const gaps = humans.map((h) => distance(h.cell, a.cell) - sheet(h).stride - sheet(h).reach);
     score -= Math.min(...humans.map((h) => distance(h.cell, a.cell))) * 0.4;
@@ -23,24 +26,41 @@ function worth(state, care) {
   return score;
 }
 
+/** How well each mission's own goal is going, for a player who has read it. */
+const GOALS = {
+  'long-barn': ({ goal, units }) => goal.step * 40 - (goal.step === 0 ? distance(units[0].cell, 45) : goal.step === 4 ? distance(units[0].cell, 3) : 0) * 3,
+  'falling-iron'(state) {
+    const heroes = active(state, 'fold'), near = (cell) => Math.min(...heroes.map((h) => distance(h.cell, cell)));
+    return state.goal.grafts.reduce((sum, g) => sum + (g.is === 'ours' ? 40 : g.is === 'held' ? -25 : g.is === 'down' ? -near(g.cell) * 4 : g.round === state.round + 1 ? -near(g.cell) * 2 : 0), 0);
+  },
+  'market-wagon'({ goal, ...state }) {
+    const road = (goal.at + 2) * 7 + 3, blocked = active(state, 'fold').some((h) => h.cell === road);
+    const beside = active(state, 'fold').filter((h) => Math.min(distance(h.cell, goal.at * 7 + 3), distance(h.cell, goal.at * 7 + 10)) === 1).length;
+    return -goal.pins * 9 - goal.at * 4 + (blocked ? 12 : 0) + beside * 4;
+  },
+  gatehouse: (state) => -active(state, 'humans').reduce((sum, h) => sum + Math.max(0, 6 - distance(h.cell, 59)) ** 2 * (distance(h.cell, 59) ? 0.7 : 3), 0),
+};
+
 /** One hero's best turn: maybe a move, then maybe a hit or a signature. */
 function options(state, unit, signatures) {
   const out = [];
   for (const cell of [null, ...movesFor(state, unit).keys()]) {
     const first = cell === null ? [] : [{ type: 'move', unit: unit.id, to: cell }];
     const there = cell === null ? state : act(state, first[0]).state;
+    if (there.over) { out.push({ actions: first, state: there }); continue; }
     const me = find(there, unit.id);
     const then = [{ type: 'wait', unit: unit.id }];
     for (const foe of active(there, 'humans')) if (canAttack(there, me, foe)) then.push({ type: 'attack', unit: unit.id, target: foe.id });
     if (signatures) for (const c of signatureCells(there, me)) if (sheet(me).signature.id !== 'barricade') then.push({ type: 'signature', unit: unit.id, cell: c });
+    if (jobFor(there, me) && !jobFor(there, me).off) then.push({ type: 'use', unit: unit.id });
     for (const last of then) out.push({ actions: [...first, last], state: act(there, last).state });
   }
   return out;
 }
 
-export function playBattle(seed, { care = 0.3, slip = 3, signatures = true } = {}) {
+export function playBattle(seed, { care = 0.3, slip = 3, signatures = true, mission = 'tool-yard', heroes = null } = {}) {
   const random = seeded(seed);
-  let state = createBattle();
+  let state = heroes ? createBattle(mission, startWith(mission, heroes)) : createBattle(mission);
   const tally = { heroesDown: 0, signatures: {} };
   while (!state.over && state.round < 40) {
     if (state.turn === 'humans') { ({ state } = act(state, nextHumanAction(state, random))); continue; }
@@ -55,11 +75,12 @@ export function playBattle(seed, { care = 0.3, slip = 3, signatures = true } = {
     for (const a of best.actions) if (a.type === 'signature') tally.signatures[a.unit] = (tally.signatures[a.unit] ?? 0) + 1;
     state = best.state;
   }
-  return { ...tally, result: state.over ?? 'stuck', rounds: state.round, heroesDown: 4 - active(state, 'fold').length };
+  return { ...tally, result: state.over ?? 'stuck', why: state.why, extra: state.goal, rounds: state.round, heroesDown: state.units.filter((u) => sheet(u).side === 'fold' && u.out).length };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const battles = Number(process.argv[2] ?? 100);
+  const battles = Number(process.argv[2] ?? 100), mission = process.argv[3] ?? 'tool-yard', heroes = process.argv[4]?.split(',') ?? null;
+  if (!MISSIONS[mission]) throw new Error(`Choose a mission: ${Object.keys(MISSIONS).join(', ')}`);
   const players = {
     'careful, uses signatures': { care: 0.6, slip: 2 },
     'average, uses signatures': { care: 0.3, slip: 8 },
@@ -67,7 +88,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     'careless': { care: 0, slip: 22 },
   };
   for (const [name, player] of Object.entries(players)) {
-    const played = Array.from({ length: battles }, (_, i) => playBattle(i + 1, player));
+    const played = Array.from({ length: battles }, (_, i) => playBattle(i + 1, { ...player, mission, heroes }));
     const won = played.filter((p) => p.result === 'won');
     const mean = (list, get) => (list.length ? (list.reduce((s, p) => s + get(p), 0) / list.length).toFixed(1) : '-');
     const uses = {};

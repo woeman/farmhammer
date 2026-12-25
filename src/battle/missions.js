@@ -3,10 +3,38 @@
 //   start:   [who, column, row]
 //   waves:   [{ round, units: [who, column, row] }], arriving as the humans' turn of that round begins
 //   bell:    when and where the Thunderplough wakes, for missions that have it (see machine.js)
+//   squad:   { fixed, choose, from, suggest, places }, for missions where the player picks who goes
+//   light:   how much Light the squad starts with (2 unless it says), or null for a mission without the lantern
+//   goal:    the mission's own data, copied into state.goal
+//   words:   { place, before, after, lines, ... } the story, from src/missions/
+//   rules:   what makes it more than a plain fight. All optional. `tell` is { say, hurt, heal, end, join }:
+//     settle(state, tell)        ends the battle when the goal is met; without it, the last human to run ends it
+//     moved(state, unit, tell)   someone ended a move          gone(state, unit, tell)   someone is leaving the board
+//     newRound / humansTurn / roundOver (state, tell)          the clock
+//     job(state, unit)           { name, small } if this hero has a job to do here; work(state, unit, tell) does it
+//     inTheWay(state)            cells that something is parked on
+//     burden(state, unit)        Stride lost to whatever they carry
+//     lure(state, unit), handsFull(state, unit), prize(state, target), order(state, unit)   how the humans think
+//     goalText(state), hint(state), marks(state)               what the player is told and shown
 import { BELL } from './bell.js';
 import { START, TERRAIN } from './toolyard.js';
+import { FALLING_IRON } from '../missions/falling-iron.js';
+import { GATEHOUSE } from '../missions/gatehouse.js';
+import { LONG_BARN } from '../missions/long-barn.js';
+import { MARKET_WAGON } from '../missions/market-wagon.js';
+import { TOOL_YARD_WORDS } from '../missions/tool-yard.js';
 
 export const MISSIONS = {
-  'tool-yard': { id: 'tool-yard', terrain: TERRAIN, start: START },
+  'long-barn': LONG_BARN,
+  'falling-iron': FALLING_IRON,
+  'tool-yard': { id: 'tool-yard', terrain: TERRAIN, start: START, words: TOOL_YARD_WORDS },
+  'market-wagon': MARKET_WAGON,
+  gatehouse: GATEHOUSE,
   'the-bell': BELL,
 };
+
+/** The opening positions for a mission where the player picked these heroes. */
+export function startWith(id, heroes) {
+  const { start, squad } = MISSIONS[id];
+  return [...heroes.map((hero, i) => [hero, ...squad.places[i]]), ...start.slice(squad.places.length)];
+}
