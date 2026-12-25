@@ -50,7 +50,7 @@ export function createHud() {
       badge.textContent = [marked && 'Marked', hitched && 'Chained'].filter(Boolean).join(' ');
       node.classList.toggle('braced', unit.braced);
     },
-    hideTag(id) { tags.get(id).node.hidden = true; },
+    hideTag(id) { const tag = tags.get(id); if (tag) tag.node.hidden = true; },
     place(state, above) {
       for (const unit of active(state)) {
         const { x, y } = above(unit.id), tag = tags.get(unit.id);

@@ -18,6 +18,7 @@ const TITLE_FAR = 13;
 const VIEWS = {
   title: { x: 0.35, y: 2.9, z: 4, turn: 10, tilt: 84, distance: TITLE_FAR, ox: 0, oy: 0, fov: 34 },
   arrival: { x: 0, y: 2.6, z: 10, turn: 157, tilt: 80, distance: 16.5, ox: 0, oy: 0, fov: 40 },
+  walk: { x: -0.1, y: 1.1, z: 0, turn: 0, tilt: 70, distance: 13.5, ox: 0, oy: 0, fov: 34 },
   board: { x: 0, y: 0.6, z: 0.15, turn: 0, tilt: 37, distance: 0, ox: 0, oy: 0, fov: 20 },
 };
 const MARKS = {
@@ -165,7 +166,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     if (!plough?.root.visible) look.furnace.color.copy(look.flame);
     if (taken) Object.assign(engine, { choked: false, strain: 0 });
     if (state.machine) Object.assign(engine, { choked: state.machine.choked, strain: state.machine.strain });
-    for (const actor of actors.values()) actor.root.visible = false;
+    for (const actor of actors.values()) actor.root.visible = actor.arm.visible = false; // Someone who ran may have dropped a tool.
     for (const [cell] of barricades) dropBarricade(cell);
     for (const unit of state.units) enlist(unit).snap(unit);
     for (const id of state.machine?.chains ?? []) plough.hook(id, actors.get(id));
@@ -308,6 +309,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     },
     async join({ unit: id }, state) {
       const unit = find(state, id), actor = enlist(unit);
+      if (state.bell && unit.kind === 'boxer') return; // He comes out of the barn in the harness.
       actor.snap(unit);
       turnToFoes(state);
       await actor.rise(unit.kind === 'clarion' ? 6 : 1.6);
@@ -482,6 +484,44 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       await wait(260);
     },
     async sunrise() { await wait(500); },
+    async alarm(event, state) {
+      const { x, z } = spot(24);
+      everyone(state, 'humans', (actor) => actor.bounce(0.5));
+      jar(0.8);
+      syncSigns(state);
+      effects.ring(x, 0.3, z, 13, 900, '#ffb347');
+      await wait(700);
+    },
+    async job({ unit, job, cell }, state) {
+      const { x, z } = spot(cell), y = floorAt(cell);
+      actors.get(unit).faceTo(x, z);
+      await actors.get(unit).strike(false);
+      syncSigns(state);
+      const [count, color] = { powder: [40, [1.1, 1.5, 2]], boiler: [36, [1.1, 1.1, 1.2]], plans: [18, [2.2, 2, 1.6]], urn: [30, [1.5, 1, 0.6]] }[job] ?? [20];
+      effects.motes(x, y + 0.6, z, count, color);
+      effects.dust(x, z, 8);
+      await wait(420);
+    },
+    /** All the light in the mill goes into the harness, and the mill cracks. */
+    async sluice({ unit, cell }, state) {
+      const { x, z } = spot(cell), actor = actors.get(unit);
+      actor.faceTo(x, z);
+      await actor.strike(false);
+      surgeOnce(2600, 1);
+      effects.motes(x, 1.2, z, 60);
+      await wait(500);
+      const to = plough.point(0, 2.4, 0.6);
+      for (let i = 0; i < 7; i++) wait(i * 90).then(() => effects.bolt(new Vector3(x, 2.6 - i * 0.25, z), to, '#ffd27a', 340).then(() => effects.sparks(to.x, to.y, to.z, 14)));
+      await wait(700);
+      jar(1.6);
+      effects.sparks(x, 2, z, 50, [4, 3, 1.4]);
+      effects.dust(x, z, 34);
+      Object.assign(engine, { choked: state.machine.choked, strain: state.machine.strain });
+      await effects.ring(x, 0.3, z, 17, 1100, '#ffd27a');
+    },
+    async ease({ strain }) { engine.strain = strain; const p = plough.point(0, 3.6, -0.4); effects.motes(p.x, p.y, p.z, 14); await wait(200); },
+    async bill({ unit }) { const p = chest(actors.get(unit)); actors.get(unit).shake(); effects.sparks(p.x, p.y, p.z, 22, [2.4, 2.4, 3]); await wait(380); },
+    async whistle({ unit }) { const p = actors.get(unit).root.position; actors.get(unit).bounce(0.25); await effects.ring(p.x, p.y + 0.1, p.z, 9, 700, '#dfe6ff'); },
     async beam({ unit }, state) {
       const actor = actors.get(unit), wagon = signs.get('timber').position;
       actor.faceTo(wagon.x, wagon.z);
@@ -656,7 +696,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       effects.motes(p.x, p.y, p.z, lever === 'stand' ? 24 : 12, [1.1, 1.1, 1.2]);
       await wait(120);
     },
-    async drive({ path, direction, broken, crushed, thrown }, state) {
+    async drive({ path, direction, broken, crushed, thrown, flat = [], trodden = [] }, state) {
       const left = [...thrown];
       await plough.faceNow(direction);
       for (const cell of crushed) { const { x, z } = spot(cell); effects.dust(x, z, 14); dropBarricade(cell); }
@@ -675,6 +715,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
       reach(path[0], 0);
       await plough.walk(path.slice(1), { onStep: (cell, i) => { stomp(); reach(cell, i + 1); } });
       for (const { unit, to } of left) toss(unit, to);
+      for (const id of flat) { const thing = state.props.find((p) => p.id === id), { x, z } = spot(thing.cell); effects.dust(x, z, 18); props.set(thing); }
+      trodden.forEach(props.lift);
       ground = [...state.terrain];
       place.lay(ground);
       hangLantern(state);
@@ -820,6 +862,11 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   /** The title's camera, further off and looking lower, so that everyone in a scene stands above the words. */
   const sceneView = () => ({ ...VIEWS.title, x: 0.75, z: spot(COLS * 7 + 3).z, distance: titleFar() * 1.15, oy: box.height * 0.2 });
 
+  /** Behind whoever is walking, looking the way they go. `strolls` is their id. */
+  let strolls = null;
+  const walkView = () => ({ ...VIEWS.walk, z: strollAt(), distance: VIEWS.walk.distance * Math.max(1, 0.62 / (box.width / box.height)), oy: box.height * 0.12 });
+  const strollAt = () => Math.max(-10, (actors.get(strolls)?.root.position.z ?? 0) - 2.4);
+
   function resize(size, free) {
     box = size;
     safe = free;
@@ -827,8 +874,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     if (view === 'title') {
       goal.distance = titleFar();
       Object.assign(now, goal);
-    } else if (view === 'scene') {
-      Object.assign(goal, sceneView());
+    } else if (view === 'scene' || view === 'walk') {
+      Object.assign(goal, view === 'walk' ? walkView() : sceneView());
       Object.assign(now, goal);
     } else { Object.assign(goal, VIEWS.board); Object.assign(now, goal); }
   }
@@ -839,7 +886,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     zoom = 1; pan.x = pan.z = 0;
     const from = { ...now };
     frame();
-    const to = name === 'title' ? { ...VIEWS.title, distance: titleFar() } : name === 'scene' ? sceneView() : VIEWS.board;
+    const to = name === 'title' ? { ...VIEWS.title, distance: titleFar() } : name === 'scene' ? sceneView() : name === 'walk' ? walkView() : VIEWS.board;
     Object.assign(goal, to);
     if (atOnce) { Object.assign(now, to); return; }
     await tween(calm.matches ? 1 : 1500, (t) => {
@@ -920,7 +967,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     place?.tick?.(dt, time);
     for (const { ringPaint } of [looks.target, looks.power]) ringPaint.opacity = 0.75 + 0.25 * Math.sin(time * 5);
 
-    const sway = view !== 'board' && !calm.matches ? Math.sin(time * 0.3) * 5 : 0;
+    if (view === 'walk') now.z = goal.z += (strollAt() - goal.z) * (1 - Math.exp(-dt / 700));
+    const sway = !['board', 'walk'].includes(view) && !calm.matches ? Math.sin(time * 0.3) * 5 : 0;
     const spec = { ...now, turn: now.turn + sway, x: now.x + pan.x, z: now.z + pan.z, distance: now.distance * (view === 'board' ? zoom : 1) };
     if (shake > 0.01) { spec.x += Math.sin(time * 90) * 0.09 * shake; spec.z += Math.cos(time * 77) * 0.07 * shake; shake *= Math.exp(-dt / 70); }
     aim(spec);
@@ -943,6 +991,12 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     show, pose, play, labels,
     /** Whoever is talking gives a small hop. */
     speak: (id) => actors.get(id)?.bounce(0.14), mark,
+    /** For The Walk: whom the camera follows, someone going by [x, y, z] points, something to put round a neck, and the place itself. */
+    stroll: (id) => { strolls = id; actors.get(id).arm.visible = false; },
+    walk: (id, points, options) => actors.get(id).walk(points, options),
+    wear: (id, thing) => { const actor = actors.get(id); actor.lean.add(thing); thing.visible = true; actor.bounce(0.1); },
+    get scenery() { return place; },
+    tween,
     /** For one frame, the skull burns cold white. */
     flicker: () => { cold = true; }, ready, pick, above, cellPoint, resize, setView, advance, draw, wait, pinch, drag, turnToFoes,
     get moving() { return tweens.size > 0 || effects.busy || chase !== null; },

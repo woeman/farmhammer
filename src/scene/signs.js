@@ -327,7 +327,7 @@ export function createSigns(scene, kit) {
     clear() { for (const { root } of shown.values()) root.removeFromParent(); shown.clear(); },
     get: (id) => shown.get(id)?.root,
     /** Signs with words on them, for the screen to label: [{ sign, x, y, z }]. */
-    labels() { return [...shown.values()].filter((i) => i.root.parent === scene && (i.sign.text || i.sign.pins !== undefined)).map(({ sign, root }) => ({ sign, x: root.position.x, y: root.position.y + (sign.pins !== undefined ? 2.5 : 0.1), z: root.position.z + (sign.pins !== undefined ? 0 : 0.75) })); },
+    labels() { return [...shown.values()].filter((i) => i.root.parent === scene && (i.sign.text || i.sign.pins !== undefined)).map(({ sign, root }) => ({ sign, x: root.position.x, y: root.position.y + (sign.pins !== undefined ? 2.5 : sign.high ?? 0.1), z: root.position.z + (sign.pins !== undefined || sign.high ? 0 : 0.75) })); },
     roll(at, tween) {
       const wagon = cart(), { wheels, pony } = wagon.userData, from = wagon.position.clone(), to = road(at);
       return tween(900, (t) => {

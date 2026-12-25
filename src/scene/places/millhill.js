@@ -30,7 +30,7 @@ function smokes(pile) {
 /** The long pasture in hard frost, at sunrise, with the mill behind the squad. */
 export function buildFrost(kit) {
   const root = new Group(), pile = new Pile(), random = seeded(51), between = (a, b) => a + random() * (b - a);
-  pile.add('mud', new PlaneGeometry(110, 110, 20, 20), '#7f9087', { turn: [-Math.PI / 2, 0, 0], at: [0, -0.1, -10] });
+  pile.add('snow', new PlaneGeometry(110, 110, 20, 20), '#5b6a5f', { turn: [-Math.PI / 2, 0, 0], at: [0, -0.1, -10] });
   // White hedges down both sides, and a low wall the farm is standing on.
   for (const s of [-1, 1]) for (let z = -9; z < 15; z += 1.15) {
     const size = between(0.65, 0.95);
@@ -58,8 +58,8 @@ export function buildFrost(kit) {
 /** The snowy hilltop. Its edge falls away on every side, and the wood starts below it. */
 function hilltop(kit, root, seed, { rows, dark }) {
   const pile = new Pile(), random = seeded(seed), between = (a, b) => a + random() * (b - a), deep = rows > 9 ? 1.45 : 1.05, middle = rows > 9 ? 3 : 0;
-  pile.add('mud', new PlaneGeometry(110, 110, 20, 20), dark ? '#7c8aa2' : '#c3cbd4', { turn: [-Math.PI / 2, 0, 0], at: [0, -1.5, -10] });
-  pile.add('mud', new CylinderGeometry(10.6, 24, 1.45, 30), dark ? '#9fafc8' : '#d7dee6', { at: [0, -0.8, middle], scale: [1, 1, deep] });
+  pile.add('snow', new PlaneGeometry(110, 110, 20, 20), dark ? '#5d6b84' : '#7d899b', { turn: [-Math.PI / 2, 0, 0], at: [0, -1.5, -10] });
+  pile.add('snow', new CylinderGeometry(10.6, 24, 1.45, 30), dark ? '#73819b' : '#8591a3', { at: [0, -0.8, middle], scale: [1, 1, deep] });
   for (let i = 0; i < 26; i++) {
     const a = (i / 26) * Math.PI * 2, r = between(12, 15.5), x = Math.cos(a) * r, z = middle + Math.sin(a) * r * deep;
     if (z > middle + 5 && Math.abs(x) < 9) continue; // Nothing between the player and the board.
@@ -121,7 +121,7 @@ export function buildMorningAfter(kit) {
     lights: { shed: new Vector3(at.x + 0.4, 2.2, at.z + 1.8), lamps: [new Vector3(-6.5, 3, 2), new Vector3(6.5, 3, 5)] },
     wayOut: [[0.4, -8.8], [1.4, -13], [-3, -24], [-9, -40]],
     ...ground(kit, root, SNOW),
-    air: { sky: ['#6f8db6', '#c9d2dc', '#f3e2c4'], stars: 0, moon: ['#fff0d6', 2.5], rim: ['#ffe2b8', 1.7], fill: ['#c3d2ea', '#8d8a86', 1.05], fog: '#c3cad4' },
+    air: { sky: ['#6f8db6', '#c9d2dc', '#f3e2c4'], stars: 0, moon: ['#ffe9c8', 2.1], rim: ['#ffd9a4', 1.5], fill: ['#a9bee0', '#77747a', 0.8], fog: '#c3cad4' },
     dress(state) { turning = state.over === 'won'; },
     tick(dt, time) {
       if (turning) mill.turn(angle += dt * 0.0011); else mill.turn(angle = Math.max(0, Math.sin(time * 1.7)) ** 6 * 0.13);

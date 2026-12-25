@@ -44,7 +44,9 @@ test('the story only names people who exist, and every ending has words', () => 
     // A scene may depend on how the battle went and on what the farm chose.
     const told = (scene) => (typeof scene === 'function' ? ['share', 'store'].flatMap((plan) => [{}, { alarm: 2, sluice: true }].flatMap((goal) => scene({ goal, farm: { plan }, burned: 2 }))) : scene ?? []);
     const good = (line) => (typeof line === 'string' ? line.length : Array.isArray(line) ? line.length === 2 && line.every((part) => part.length) : line.choose.length && line.options.length === 2);
-    for (const scene of [words.before, words.after, words.last]) for (const line of told(scene)) assert.ok(good(line), `${id}: ${JSON.stringify(line)}`);
+    const elsewhere = [words.prologue, words.epilogue].flat().filter((part) => part?.scene);
+    for (const { cast } of elsewhere) for (const kind of cast) assert.ok(ROSTER[kind], `${id}: ${kind}`);
+    for (const scene of [words.before, words.after, ...elsewhere.map((part) => part.scene)]) for (const line of told(scene)) assert.ok(good(line), `${id}: ${JSON.stringify(line)}`);
     assert.equal(words.won.length, 2, id);
     for (const line of words.lines) if (line.teaches) assert.ok(heroNames.has(line.say[0]), `${id}: only a hero's line can pass to another hero`);
   }

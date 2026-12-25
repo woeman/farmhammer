@@ -67,11 +67,11 @@ function tile(pile, kind, cell, look) {
     return;
   }
   if (kind === 'step') {
-    pile.add('mud', new CylinderGeometry(0.84, 0.99, 0.6, 6), look.step, { at: [x, 0.28, z] });
+    pile.add(look.surface ?? 'mud', new CylinderGeometry(0.84, 0.99, 0.6, 6), look.step, { at: [x, 0.28, z] });
     for (let i = 0; i < 6; i++) { const a = between(0, 6.3); tuft(x + Math.cos(a) * 0.8, z + Math.sin(a) * 0.8, 0.3); }
     return;
   }
-  pile.add('mud', new CylinderGeometry(0.94, 0.98, 0.18, 6), tone, { at: [x, 0.07 + between(-0.015, 0.015), z], turn: [between(-0.012, 0.012), 0, between(-0.012, 0.012)] });
+  pile.add(look.surface ?? 'mud', new CylinderGeometry(0.94, 0.98, 0.18, 6), tone, { at: [x, 0.07 + between(-0.015, 0.015), z], turn: [between(-0.012, 0.012), 0, between(-0.012, 0.012)] });
   if (kind === 'open') { for (let i = 0; i < 3; i++) { const a = between(0, 6.3), r = between(0.6, 0.85); tuft(x + Math.cos(a) * r, z + Math.sin(a) * r, 0.2); } }
   if (kind === 'rough') {
     for (let i = 0; i < 9; i++) { const a = between(0, 6.3), r = between(0.2, 0.8); tuft(x + Math.cos(a) * r, z + Math.sin(a) * r, 0.5, look.dry[i % 2]); }

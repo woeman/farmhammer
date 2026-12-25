@@ -117,6 +117,8 @@ export const COMPANY_CAMP = {
       ['Pockets', '"We look forward to doing business. W. Slate, Director." It\'s dated the week of the vote.'],
       ['Hasp', 'May I take care of that for you, sir?'],
       ['Pockets', 'No. You may not.'],
+    ],
+    epilogue: { place: 'barn-awake', cast: ['gilt', 'tallow', 'pockets'], stand: [[3, 6], [2, 7], [4, 7]], scene: [
       'The barn, before dawn. Gilt reads the letter twice. She isn\'t angry. She sits down.',
       ['Augusta Gilt', 'Yes. I wrote to them. I asked what they\'d want for leaving us alone.'],
       ['Augusta Gilt', 'I\'d ask anybody. I\'d ask the devil, if it kept Boxer out of that machine.'],
@@ -126,7 +128,7 @@ export const COMPANY_CAMP = {
       ['Augusta Gilt', 'The hill.'],
       'Nobody says anything. Up on the hill, there is a light on in the mill, and somebody hammering.',
       ['Augusta Gilt', 'Let the post come to me first from now on. Then at least it\'s only one of us who worries.'],
-    ],
+    ] },
     glimpse: 'A letter on a kitchen table, folded in three. The seal is a hoof mark. Somebody has written on the outside, very neatly: "Agreed."',
     won: ['Four jobs, and home', 'In the morning there will be no powder, no plans and no tea. The tea is what they will talk about.'],
     lost: { '': ['Back to the ditch', 'The squad gets away in the dark, one at a time. The camp will be just as careless tomorrow night.'] },
