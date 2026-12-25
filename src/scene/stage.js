@@ -6,6 +6,7 @@ import { facing } from '../battle/ai.js';
 import { footprint } from '../battle/machine.js';
 import { active, find, hooks, sideOf, terrainAt, useBoard } from '../battle/rules.js';
 import { createIron } from '../render/iron.js';
+import { pixelRatio } from '../render/pace.js';
 import { Actor } from './actors.js';
 import { createEffects } from './effects.js';
 import { Plough } from './plough.js';
@@ -675,6 +676,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
 
   /* ---------- Drawing ---------- */
 
+  const touch = matchMedia('(pointer: coarse)').matches;
   let quality = 1, frames = 0, size = '';
   /** Moves everything on by `dt` milliseconds. */
   function advance(time, dt) {
@@ -707,10 +709,11 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
   }
 
   function draw(time) {
-    const ratio = Math.min(devicePixelRatio, 2) * quality;
+    const ratio = pixelRatio(box.width, box.height, devicePixelRatio, touch) * quality;
     const w = Math.round(box.width * ratio), h = Math.round(box.height * ratio), key = `${w}x${h}`;
     if (key !== size) { size = key; renderer.setPixelRatio(1); renderer.setSize(w, h, false); look.resize(w, h); }
-    if (frames++ % 2 === 0) renderer.shadowMap.needsUpdate = true;
+    // Shadows follow every second frame, and every fourth when all anyone does is breathe.
+    if (frames++ % (tweens.size ? 2 : 4) === 0) renderer.shadowMap.needsUpdate = true;
     look.render(camera, time);
   }
 
