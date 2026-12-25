@@ -24,6 +24,8 @@ const MARKS = {
   target: { color: '#ff4a2e', ring: [0.72, 0.92], fill: 0.2 },
   reach: { color: '#ff4a2e', ring: [0.86, 0.92], fill: 0.05 },
   power: { color: '#fff3c4', ring: [0.76, 0.9], fill: 0.22 },
+  risk: { color: '#ff4a2e', ring: [0.2, 0.32], fill: 0, sides: 3 },
+  peril: { color: '#ff4a2e', ring: [0.02, 0.42], fill: 0, sides: 3 },
   threat: { color: '#ff4a2e', ring: [0.9, 0.93], fill: 0.17 },
   wave: { color: '#9fb4ff', ring: [0.5, 0.62], fill: 0.1 },
 };
@@ -50,9 +52,9 @@ export function createStage({ canvas, getModel, getFigure, textures, calm }) {
 
   const marks = new Group();
   scene.add(marks);
-  const looks = Object.fromEntries(Object.entries(MARKS).map(([kind, { color, ring, fill }]) => {
+  const looks = Object.fromEntries(Object.entries(MARKS).map(([kind, { color, ring, fill, sides = 6 }]) => {
     const paint = (opacity, strength) => new MeshBasicMaterial({ color: new Color(color).multiplyScalar(strength), transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
-    return [kind, { ring: new RingGeometry(...ring, 6, 1, Math.PI / 2).rotateX(-Math.PI / 2), ringPaint: paint(0.95, 1.15), fill: fill ? new CircleGeometry(0.86, 6, Math.PI / 2).rotateX(-Math.PI / 2) : null, fillPaint: paint(fill, 1) }];
+    return [kind, { ring: new RingGeometry(...ring, sides, 1, Math.PI / 2).rotateX(-Math.PI / 2), ringPaint: paint(0.95, 1.15), fill: fill ? new CircleGeometry(0.86, 6, Math.PI / 2).rotateX(-Math.PI / 2) : null, fillPaint: paint(fill, 1) }];
   }));
 
   /** Shows these marks and no others: [[cell, kind], ...]. */

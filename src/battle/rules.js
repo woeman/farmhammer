@@ -148,12 +148,27 @@ export function signatureCells(state, unit) {
 
 export const canDream = (state) => state.turn === 'fold' && !state.over && !state.dreamed && state.light >= DREAM_COST && Boolean(state.lantern.carrier);
 
-/** Every cell a unit could hit next turn, for showing its threat. */
+/** Every cell a unit could hit next turn, for showing its threat. Friends in the way may move first. */
 export function threat(state, unit) {
   const cells = new Set();
-  const stands = [...reachable(state, unit).keys()].filter((c) => c === unit.cell || !unitAt(state, c));
-  for (const from of stands) for (const to of within(from, sheet(unit).reach)) if (standable(state, to) && sight(state, from, to).clear) cells.add(to);
+  for (const from of reachable(state, unit).keys()) for (const to of within(from, sheet(unit).reach)) if (standable(state, to) && sight(state, from, to).clear) cells.add(to);
   return cells;
+}
+
+/**
+ * What could happen to a hero on the humans' next turn, for each of these cells they might stand on:
+ * cell -> { count, down }. `count` is how many humans could hit them there, and `down` says
+ * whether that is enough to bring them down. Cover is left out, so this errs on the safe side.
+ */
+export function danger(state, hero, cells) {
+  const without = { ...state, units: state.units.filter((u) => u.id !== hero.id) };
+  const guard = sheet(hero).guard + (hero.braced ? 2 : 0);
+  const found = new Map(cells.map((cell) => [cell, { count: 0, hurt: 0 }]));
+  for (const human of active(state, 'humans')) {
+    const reach = threat(without, human);
+    for (const [cell, sum] of found) if (reach.has(cell)) { sum.count++; sum.hurt += Math.max(1, sheet(human).power - guard); }
+  }
+  return new Map([...found].map(([cell, { count, hurt }]) => [cell, { count, down: hurt >= hero.hp }]));
 }
 
 /* ---------- Changing a state ---------- */
@@ -309,7 +324,7 @@ export function act(before, action) {
       state.dreamed = true;
       say('dream', { unit: state.lantern.carrier });
       for (const u of active(state, 'fold')) heal(u, 3);
-      hurt(active(state, 'humans').map((unit) => ({ unit, amount: 2 })), 'dream');
+      hurt(active(state, 'humans').map((unit) => ({ unit, amount: 1 })), 'dream');
     },
     end() {
       if (state.turn === 'fold') {

@@ -63,8 +63,10 @@ const SHELL = [
   'assets/icons/iron-512.png',
 ];
 
+// 'no-cache' asks the server whether each file changed. Without it the browser may reuse files for
+// ten minutes on GitHub Pages, and mix old and new ones.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL.map((file) => new Request(file, { cache: 'no-cache' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -81,7 +83,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const fresh = await fetch(request);
+      const fresh = await fetch(request, { cache: 'no-cache' });
       if (fresh.ok) event.waitUntil(cache.put(request, fresh.clone()));
       return fresh;
     } catch (err) {
