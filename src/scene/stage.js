@@ -16,6 +16,7 @@ import { createEffects } from './effects.js';
 import { createFilms } from './films/index.js';
 import { createGestures } from './gestures.js';
 import { createFeats } from './feats.js';
+import { createOnslaughts } from './onslaughts.js';
 import { setTall } from './levels.js';
 import { Plough } from './plough.js';
 import { createProps } from './props.js';
@@ -226,6 +227,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
   /* ---------- Playing back what happened ---------- */
 
   const chest = (actor) => actor.root.position.clone().add(new Vector3(0, actor.height * 0.52, 0));
+  const flameAt = () => lantern.swing.getWorldPosition(new Vector3());
+  const onslaughts = createOnslaughts({ tween, effects, cam, blows, hear, chest });
   const step = (cell) => { const { x, z } = spot(cell); return [x, floorAt(cell), z]; };
 
   /** Hexes to the nearest way out, around the furniture. */
@@ -279,6 +282,8 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
       const actor = actors.get(unit), other = actors.get(target);
       const from = chest(actor), to = chest(other), far = from.distanceTo(to) > 2.6;
       const ends = Boolean(find(state, target).out), last = ends && Boolean(state.over);
+      // The heroes have attacks of their own. Whoever asked for less movement gets the plain ones.
+      if (onslaughts.has(actor.kind) && actor.side === 'fold' && !calm.matches) return onslaughts.play(actor, other, { heavy, amount }, { ends, last, lamp: find(state, unit).id === state.lantern.carrier ? flameAt : null });
       const blow = weigh({ kind: actor.kind, far, amount, heavy, ends, last, ours: actor.side === 'fold' });
       actor.faceTo(to.x, to.z);
       other.faceTo(from.x, from.z);
@@ -736,7 +741,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
   };
 
   // The heroes' signature moves, in feats.js. They lie over the plays above, and use them for everything else.
-  const feats = createFeats({ scene, tween, effects, cam, blows, actors, calm, hear, plays: { ...plays }, surge: surgeOnce, lantern: () => lantern.swing.getWorldPosition(new Vector3()) });
+  const feats = createFeats({ scene, tween, effects, cam, blows, actors, calm, hear, plays: { ...plays }, surge: surgeOnce, lantern: flameAt });
   Object.assign(plays, feats.plays);
 
   /* ---------- Playing back the Thunderplough ---------- */
@@ -971,6 +976,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, has, textur
     look.setMood(state);
     for (const id of [event.unit, event.target, ...event.units ?? []]) gestures.stop(id);
     if (event.unit) follow(find(state, event.unit).cell);
+    if (event.type !== 'hurt') await actors.get(event.unit)?.aloft; // Whoever is in the air comes down first.
     await plays[event.type]?.(event, state);
   }
 
