@@ -190,6 +190,21 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     return [...path, ...place.wayOut.map(([x, z]) => [x, 0.02, z])];
   }
 
+  /** A tractor's boiler gives out, and its driver climbs down and leaves on foot. */
+  async function breakDown(actor, state, cell) {
+    const { x, y, z } = actor.root.position;
+    for (const i of [0, 1, 2]) wait(i * 260).then(() => effects.motes(x, y + 1.4 - i * 0.3, z, 26, [0.9, 0.9, 0.95]));
+    effects.sparks(x, y + 1, z, 30, [3, 1.8, 0.6]);
+    if (!calm.matches) shake = 1;
+    actor.stop();
+    await wait(300);
+    const driver = new Actor(kit, { id: `${actor.id}-driver`, kind: 'navvy' }, 'humans', tween);
+    driver.root.position.set(x + 0.7, y, z);
+    scene.add(driver.root);
+    driver.runAway(wayOut(state, cell), scene).then(() => { driver.root.removeFromParent(); driver.arm.removeFromParent(); });
+    await wait(380);
+  }
+
   /** A fallen hero gets up again when the machine wakes. */
   async function backUp(id, state) {
     const actor = actors.get(id);
@@ -250,6 +265,7 @@ export function createStage({ canvas, getModel, getFigure, getPiece, textures, c
     async clear({ cell }) { effects.dust(...['x', 'z'].map((k) => spot(cell)[k]), 14); dropBarricade(cell); },
     async run({ unit }, state) {
       const actor = actors.get(unit);
+      if (actor.wheels) return breakDown(actor, state, find(state, unit).cell);
       actor.runAway(wayOut(state, find(state, unit).cell), scene);
       await wait(380);
     },

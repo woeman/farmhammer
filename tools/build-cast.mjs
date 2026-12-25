@@ -11,7 +11,7 @@ import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { dedup, prune, quantize } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
-import { Color, CylinderGeometry, Quaternion, SphereGeometry, Vector3 } from '../vendor/three.js';
+import { BoxGeometry, Color, CylinderGeometry, Quaternion, SphereGeometry, Vector3 } from '../vendor/three.js';
 
 const IN = 'assets/models/community', OURS = 'assets/models/standins', OUT = 'assets/models/cast';
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
@@ -38,11 +38,17 @@ const mix = (a, b, t) => a + (b - a) * t;
  * cut:    points to throw away
  * shape:  moves or tints a point, given as { p, c }
  * dye:    changes a texture pixel in place
- * own:    plain shapes, in the model's units: a rod [from, to, radius, radius] or an egg [size, turn] placed `at`
+ * own:    plain shapes, in the model's units: a rod [from, to, radius, radius], a box [width, height, depth] or an egg [size, turn] placed `at`
  * add:    another model to join on, with its own `cut` and `shape`
  */
 const IRON = '#3a3d44', BRASS = '#b98a3e', AMBER = '#ffb04a', WOOD = '#7a5a34';
 const HUMAN = { tris: 7000, hips: 0.88, waist: 1.02, neck: 1.6 };
+const BOWLER = (y, z) => [
+  { bone: 'head', kind: 'soft', color: '#23282a', rod: [[0, y, z], [0, y + 0.02, z], 0.19, 0.18] },
+  { bone: 'head', kind: 'soft', color: '#23282a', rod: [[0, y + 0.02, z], [0, y + 0.1, z], 0.135, 0.13] },
+  { bone: 'head', kind: 'soft', color: '#23282a', egg: [0.13, 0.08, 0.13], at: [0, y + 0.1, z] },
+  { bone: 'head', kind: 'brass', color: BRASS, rod: [[0, y + 0.02, z], [0, y + 0.05, z], 0.138, 0.138] },
+];
 
 const CAST = {
   tallow: {
@@ -131,6 +137,85 @@ const CAST = {
       { bone: 'head', kind: 'iron', color: '#1d1b20', rod: [[0, 0.9, 0], [0, 1.12, 0], 0.085, 0.1] },
       { bone: 'head', kind: 'iron', color: '#1d1b20', rod: [[0, 0.893, 0], [0, 0.907, 0], 0.16, 0.16] },
       { bone: 'head', kind: 'brass', color: '#7d2a22', rod: [[0, 0.908, 0], [0, 0.94, 0], 0.089, 0.091] },
+    ],
+  },
+  /* The Improvement Company: bottle green, brass, and tools that are always clean. */
+  navvy: {
+    ...HUMAN, from: 'farmer-staff', tall: 2.2, dye: ([r, g, b]) => (b > r + 4 ? [r * 0.62, g * 0.98, b * 0.58] : [r, g, b]),
+    arm: { from: [-0.05, 1.3, 0], to: [0.2, 1.24], thick: 0.2, front: 0.1 },
+    tool: { is: ([x, y, z]) => z > 0.2 && y < 1.13 && x > -0.05 && x < 0.18, at: [0.08, 1.12, 0.24] },
+  },
+  surveyor: {
+    ...HUMAN, from: 'foreman-vest', tall: 2.2, dye: ([r, g, b]) => (r < 110 && r >= b ? [r * 0.75, g * 1.25, b * 1.05] : [r, g, b]),
+    shape(v) { if (v.p[1] > 1.62 && v.p[2] < 0.06) v.c = [1.3, 0.85, 0.9]; },
+    arm: { from: [0.2, 1.48], to: [0.31, 0.86], thick: 0.12 },
+    own: [
+      ...Array.from({ length: 6 }, (_, i) => ({ bone: 'arm', tool: i ? true : [0.33, 0.87, 0.17], kind: 'soft', color: i % 2 ? '#e8e2d0' : '#b8371f', rod: [[0, i * 0.36 - 0.86, 0], [0, i * 0.36 - 0.5, 0], 0.028, 0.028] })),
+      { bone: 'arm', tool: true, kind: 'brass', color: BRASS, rod: [[0, 1.3, 0], [0, 1.42, 0], 0.045, 0.02] },
+    ],
+  },
+  chainman: {
+    ...HUMAN, from: 'farmhand-pitchfork', tall: 2.3, dye: ([r, g, b]) => (r > g && g > b && r < 125 ? [r * 0.6, g * 1.05, b * 0.95] : [r, g, b]),
+    shape(v) { if (v.p[1] > 1.58) v.c = [1.5, 0.9, 0.85]; },
+    arm: { from: [-0.17, 1.42], to: [-0.33, 1.12], thick: 0.13 },
+    tool: { is: (p) => (p[1] > 1.55 ? p[0] < -0.2 : gap(p, [-0.36, 1.6, 0.03], [-0.265, 0, -0.06]) < 0.055), drop: true },
+    own: [
+      // Links, hung over his shoulder and swinging from his hand.
+      ...Array.from({ length: 15 }, (_, i) => { const t = i / 14; return { bone: 'body', kind: 'iron', color: '#7c828c', egg: i % 2 ? [0.04, 0.032, 0.012] : [0.034, 0.024, 0.026], at: [0.2 - t * 0.38, 1.56 - t * 0.55, 0.12 + Math.sin(t * Math.PI) * 0.05] }; }),
+      ...Array.from({ length: 10 }, (_, i) => ({ bone: 'arm', tool: i ? true : [-0.33, 1.12, 0.05], kind: 'iron', color: '#7c828c', egg: i % 2 ? [0.012, 0.055, 0.034] : [0.034, 0.055, 0.012], at: [0, -i * 0.09, 0] })),
+      { bone: 'arm', tool: true, kind: 'iron', color: '#4a4d54', egg: [0.065, 0.065, 0.065], at: [0, -0.9, 0] },
+    ],
+  },
+  blaster: {
+    ...HUMAN, from: 'blacksmith', tall: 2.15,
+    arm: { from: [-0.24, 1.5], to: [-0.34, 0.92], thick: 0.13 },
+    own: [
+      // A powder keg under one arm, goggles, and a slow match that is nearly always controlled.
+      { bone: 'body', kind: 'wood', color: '#8a5a2c', rod: [[0.36, 0.86, 0.16], [0.36, 1.26, 0.16], 0.15, 0.15] },
+      ...[0.93, 1.19].map((y) => ({ bone: 'body', kind: 'iron', color: IRON, rod: [[0.36, y - 0.025, 0.16], [0.36, y + 0.025, 0.16], 0.16, 0.16] })),
+      { bone: 'body', kind: 'soft', color: '#d8c9a4', rod: [[0.36, 1.26, 0.16], [0.4, 1.42, 0.18], 0.012, 0.012] },
+      { bone: 'head', kind: 'soft', color: '#2b2420', rod: [[0, 1.83, 0.0], [0, 1.86, 0.0], 0.112, 0.105] },
+      ...[-1, 1].flatMap((s) => [
+        { bone: 'head', kind: 'brass', color: BRASS, rod: [[s * 0.045, 1.845, 0.08], [s * 0.045, 1.85, 0.125], 0.042, 0.042] },
+        { bone: 'head', kind: 'glow', color: AMBER, rod: [[s * 0.045, 1.85, 0.12], [s * 0.045, 1.85, 0.13], 0.03, 0.03] },
+      ]),
+      { bone: 'arm', tool: [-0.35, 0.92, 0.1], kind: 'wood', color: WOOD, rod: [[0, -0.1, 0], [0, 0.42, 0.06], 0.022, 0.018] },
+      { bone: 'arm', tool: true, kind: 'glow', color: AMBER, egg: [0.04, 0.06, 0.04], at: [0, 0.45, 0.06] },
+    ],
+  },
+  clerk: {
+    ...HUMAN, from: 'fowler-longcoat', tall: 2.1, dye: ([r, g, b]) => { const k = r > 100 ? 1.1 : 1.95; return [r * k, g * k, b * k * 1.06]; },
+    arm: { from: [-0.24, 1.45], to: [-0.38, 1.22], thick: 0.13 },
+    tool: { is: ([x, y, z]) => x < -0.33 && (y > 1.36 || y < 1.1) || gap([x, y, z], [-0.4, 1.86, 0.16], [-0.4, 0.1, 0]) < 0.045 || (x > 0.28 && y < 0.72), drop: true },
+    own: [
+      { bone: 'arm', tool: [-0.37, 1.3, 0.2], kind: 'soft', color: '#7d2a22', box: [0.24, 0.33, 0.025], at: [0, 0.05, -0.03] },
+      { bone: 'arm', tool: true, kind: 'soft', color: '#ece4cc', box: [0.22, 0.31, 0.05], at: [0.005, 0.05, 0] },
+      { bone: 'arm', tool: true, kind: 'soft', color: '#7d2a22', box: [0.24, 0.33, 0.025], at: [0, 0.05, 0.03] },
+      ...BOWLER(1.8, 0.03),
+    ],
+  },
+  tractor: {
+    from: 'steam-roller', tall: 1.95, top: 1.3, tris: 12000, color: 768, hips: 0.02, waist: 3, neck: 4, rigid: () => true,
+    // Shorter and taller than it was, so that it stands on one hex and still looks down on people.
+    shape(v) { const [x, y, z] = v.p; v.p = [x, y > 0.62 ? 0.62 + (y - 0.62) * 1.7 : y, z * 0.78]; },
+    dye: ([r, g, b]) => (r > 150 && b < g ? [r * 0.5, g * 0.68, b * 0.62] : [r, g, b]),
+    own: [
+      ...[-1, 1].map((s) => ({ bone: 'hips', kind: 'brass', color: BRASS, box: [0.02, 0.13, 0.27], at: [s * 0.16, 0.54, 0.3] })),
+      { bone: 'hips', kind: 'brass', color: BRASS, rod: [[0, 0.58, 0.58], [0, 0.58, 0.7], 0.06, 0.08] },
+      { bone: 'hips', kind: 'glow', color: AMBER, rod: [[0, 0.58, 0.695], [0, 0.58, 0.705], 0.066, 0.066] },
+      { bone: 'hips', kind: 'glow', color: AMBER, box: [0.2, 0.12, 0.03], at: [0, 0.62, -0.1] },
+    ],
+  },
+  slate: {
+    from: 'director-velvet', tall: 2.2, tris: 9000, hips: 0.9, waist: 1.05, neck: 1.58, top: 1.9,
+    dye([r, g, b]) { const l = (r + g + b) / 3; return l > 130 ? [r, g, b] : [l * 1.9 + 14, l * 1.95 + 16, l * 2.05 + 20]; },
+    arm: { from: [-0.17, 1.42], to: [-0.5, 1.08], thick: 0.12 },
+    own: [
+      { bone: 'arm', tool: [-0.47, 1.06, 0.04], kind: 'soft', color: '#2f4a3a', box: [0.05, 0.4, 0.3], at: [-0.01, -0.02, 0.08] },
+      { bone: 'arm', tool: true, kind: 'soft', color: '#ece4cc', box: [0.035, 0.38, 0.29], at: [-0.01, 0.0, 0.09] },
+      { bone: 'head', kind: 'soft', color: '#4a4f57', rod: [[0, 1.815, -0.02], [0, 1.83, -0.02], 0.17, 0.165] },
+      { bone: 'head', kind: 'soft', color: '#4a4f57', rod: [[0, 1.83, -0.02], [0, 1.94, -0.02], 0.115, 0.1] },
+      { bone: 'head', kind: 'brass', color: BRASS, rod: [[0, 1.83, -0.02], [0, 1.855, -0.02], 0.118, 0.117] },
     ],
   },
 };
@@ -284,12 +369,12 @@ async function build(name) {
   }
 
   let held = null;
-  for (const { bone, tool, kind, color, rod, egg, at: middle = [0, 0, 0] } of cast.own ?? []) {
-    const g = rod ? new CylinderGeometry(rod[3], rod[2], new Vector3(...rod[0]).distanceTo(new Vector3(...rod[1])), 12) : new SphereGeometry(1, 14, 10);
+  for (const { bone, tool, kind, color, rod, egg, box, at: middle = [0, 0, 0] } of cast.own ?? []) {
+    const g = rod ? new CylinderGeometry(rod[3], rod[2], new Vector3(...rod[0]).distanceTo(new Vector3(...rod[1])), 12) : box ? new BoxGeometry(...box) : new SphereGeometry(1, ...(Math.max(...egg) < 0.06 ? [8, 6] : [14, 10]));
     if (rod) {
       const [a, b] = rod.map((v) => (Array.isArray(v) ? new Vector3(...v) : v));
       g.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), b.clone().sub(a).normalize())).translate(...a.add(b).multiplyScalar(0.5).toArray());
-    } else g.scale(...egg);
+    } else if (egg) g.scale(...egg);
     g.translate(...middle).scale(size, size, size);
     if (Array.isArray(tool)) held = inGame(tool);
     const paint = new Color(color).toArray(), copy = doc.createPrimitive().setMaterial(kinds[kind] ??= doc.createMaterial(kind)).setIndices(accessor('SCALAR', new Uint16Array(g.index.array)));
@@ -314,6 +399,11 @@ const SETS = {
     hay: ['hay-round', 1.1, 1500], cart: ['wagon-hay', 2.3, 5000], trough: ['trough-metal', 0.85, 2000], drystone: ['wall-stone', 1.1, 2600],
     fence: ['fence-rail', 1.3, 1200], tree: ['tree-gnarled', 5.2, 4000], crates: ['barrels-crates', 1.5, 3000], rack: ['tool-rack', 2, 4000], plough: ['plough', 1.4, 3000], barn: ['barn-timber', 9, 7000],
   },
+  // The sails are a piece of their own, resting on their hub, so that they can turn.
+  mill: {
+    mill: ['windmill-timber', 3.1, 6000, { turn: 24, is: ([x, y, z]) => !(z > 0.385 && y > 0.5) && !(y < 0.04 && Math.hypot(x, z) > 0.62), top: 1.55 }],
+    sails: ['windmill-timber', 3.1, 2600, { turn: 24, is: ([, y, z]) => z > 0.385 && y > 0.5, top: 1.55, hub: [-0.09, 1.227, 0.45] }],
+  },
   livestock: { pony: ['horse', 2.05, 6000], hen: ['hen', 0.62, 1500], sheep: ['sheep', 1.15, 2500], pig: ['pig', 0.95, 2200], goose: ['goose', 0.95, 1500] },
 };
 
@@ -321,17 +411,25 @@ async function buildSet(name) {
   const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene(name);
   doc.createExtension(EXTTextureWebP).setRequired(true);
   const accessor = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
-  for (const [key, [from, tall, tris]] of Object.entries(SETS[name])) {
-    const { points, index, material: source } = await read(from), list = shrink(points, index, tris);
-    const used = [...new Set(list)], move = new Map(used.map((v, i) => [v, i])), size = tall / Math.max(...used.map((i) => points[i].p[1]));
+  for (const [key, [from, tall, tris, part]] of Object.entries(SETS[name])) {
+    const { points, index, material: source } = await read(from);
+    if (part) {
+      const a = (part.turn * Math.PI) / 180, spin = ([x, y, z]) => [x * Math.cos(a) + z * Math.sin(a), y, z * Math.cos(a) - x * Math.sin(a)];
+      for (const v of points) { v.p = spin(v.p); v.n = spin(v.n); }
+    }
+    const list = shrink(points, part ? keep({ points, index }, (v) => part.is(v.p)) : index, tris);
+    const used = [...new Set(list)], move = new Map(used.map((v, i) => [v, i])), size = tall / (part?.top ?? Math.max(...used.map((i) => points[i].p[1])));
+    if (part?.hub) for (const i of used) points[i].p = points[i].p.map((v, k) => v - part.hub[k]);
     const material = doc.createMaterial(key).setRoughnessFactor(source.getRoughnessFactor()).setMetallicFactor(source.getMetallicFactor());
-    for (const [slot, wide] of [['BaseColor', key === 'barn' || key === 'pony' ? 640 : 384], ['Normal', 256], ['MetallicRoughness', 128]]) {
+    for (const [slot, wide] of [['BaseColor', ['barn', 'pony', 'mill'].includes(key) ? 640 : 384], ['Normal', 256], ['MetallicRoughness', 128]]) {
       const texture = source[`get${slot}Texture`]();
       if (texture) material[`set${slot}Texture`](doc.createTexture(slot).setImage(new Uint8Array(await sharp(Buffer.from(texture.getImage())).resize(wide, wide, { fit: 'fill' }).webp({ quality: 76 }).toBuffer())).setMimeType('image/webp'));
     }
     const prim = doc.createPrimitive().setMaterial(material).setIndices(accessor('SCALAR', new Uint16Array(list.map((i) => move.get(i)))));
     for (const [semantic, field, type, k] of [['POSITION', 'p', 'VEC3', size], ['NORMAL', 'n', 'VEC3', 1], ['TEXCOORD_0', 'uv', 'VEC2', 1]]) prim.setAttribute(semantic, accessor(type, new Float32Array(used.flatMap((i) => points[i][field].map((v) => v * k)))));
-    scene.addChild(doc.createNode(key).setMesh(doc.createMesh(key).addPrimitive(prim)));
+    const node = doc.createNode(key).setMesh(doc.createMesh(key).addPrimitive(prim));
+    if (part?.hub) node.setTranslation(part.hub.map((v) => v * size));
+    scene.addChild(node);
   }
   await doc.transform(dedup(), prune({ keepAttributes: true }), quantize({ pattern: /^(NORMAL|TEXCOORD)/, quantizeNormal: 8, quantizeTexcoord: 12 }));
   await io.write(`assets/models/${name}.glb`, doc);
