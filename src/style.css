@@ -1,0 +1,7 @@
+:root { color-scheme: dark; --night: #0b0a10; --bone: #e9dfc9; --amber: #f0a63a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--night); color: var(--bone); font-family: Georgia, "Times New Roman", serif; }
+.title-screen { min-height: 100%; display: grid; place-content: center; justify-items: center; text-align: center; padding: 24px; }
+.title-screen img { border-radius: 22%; width: min(60vw, 256px); height: auto; }
+.title-screen h1 { margin: 24px 0 4px; font-size: 40px; font-weight: 700; color: var(--amber); }
+.title-screen p { margin: 0; }

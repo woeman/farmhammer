@@ -1,0 +1,11 @@
+{
+  "name": "farmhammer",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Turn-based squad tactics on a farm that has had enough.",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test"
+  }
+}
