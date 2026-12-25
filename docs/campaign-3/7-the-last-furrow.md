@@ -53,24 +53,35 @@ Each main that breaks spills light into the furrow behind the machine, and it ru
 
 ## Scene 1: before the battle
 
-*Dusk. The yard. Every lamp is dark. On the hill, the mill is so bright that it hurts to look at. All its light runs down four pipes into the farmhouse windows.*
+An acted scene, in `src/missions/intros-3.js`. Nobody will look at Boxer after Quill says "clay".
 
-- **Quill:** She's pulled all of it into the house. All of it, for the whole farm. It'll go white by morning.
-- **Deacon:** *(holding his horns)* It's starting again. I can hear it. It says to go home and lie down.
-- **Quill:** Every graft on the farm will do what that house wants. Ours as well.
-- **Nettle:** So we smash the mill.
-- **Quill:** No! ...No. It's a good mill. It's the pipes. If we cut them, the light goes in the ground.
-- **Quill:** It came out of the ground. It would go everywhere. But they're a yard deep in clay.
+*Dusk. Every lamp is dark, and the mill is blazing white.*
 
-*Everybody has the same thought. Nobody wants to say it. They are all careful not to look at Boxer.*
-
+- **Quill:** She's pulled all of it into the house. It'll go white by morning. So will every graft.
+- **Deacon:** *(quietly)* It's started again. It says to go home and lie down.
+- **Nettle:** *(whispering)* Do not say grace over it.
+- **Nettle:** *(shouting)* So we smash the MILL!
+- **Quill:** No! No. It's a good mill. It's the pipes. Cut them, and the light goes in the ground.
+- **Quill:** It would go everywhere. Only, they're a yard down, in solid clay.
+- **Nettle:** Pockets has got four spoons.
+- **Tallow:** Spoons. Yes. Good. How long, with spoons?
+- **Quill:** Nineteen years.
+- **Nettle:** What if we all had one?
 - **Boxer:** You'd want a plough.
 - **Tallow:** No.
-- **Boxer:** I'd like to, Tallow. It's been a fort and it's been a gun. Nobody's ever let it plough.
-- **Tallow:** It'll take whatever you give it.
-- **Boxer:** Then don't let me give it on my own.
+- **Boxer:** It's been a fort, and it's been a gun. Nobody's ever let it plough.
+- **Tallow:** *(quietly)* It'll take whatever you give it. And you'll give it everything. You always do.
 
-*He holds out a rope. Tallow looks at it. Behind her, the whole farm is already picking up the others.*
+*Boxer holds out a rope.*
+
+- **Boxer:** *(quietly)* Then don't let me give it on my own.
+- **Nettle:** Give me one of those. No, a bigger one.
+- **Deacon:** For what we are about to pull–
+- **Nettle:** *(shouting)* AMEN!
+
+*Boxer reaches up, and rings the bell himself. One clear note.*
+
+- **Tallow:** All together, then.
 
 ## In the battle
 

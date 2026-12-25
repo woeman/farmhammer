@@ -35,17 +35,29 @@
 
 ## Scene 1: before the battle
 
-*The mill door. No wind at all. Snow is falling perfectly straight. From inside comes a slow, heavy, even tread.*
+An acted scene, in `src/missions/intros-3.js`. Marrow is walking in the picture all the way through, and her tread goes on under the talk. The Trustee has a gold button until Pockets stands next to him.
+
+*The mill. No wind for a week. Something heavy is walking.*
 
 - **Tallow:** She said she'd do an hour. That was Monday.
 - **Pockets:** It's Thursday.
-- **Nettle:** She HATES that wheel. Eleven years she walked one for Thrale. Why would she offer?
-- **Tallow:** Because Gilt asked who could. And everyone looked at the floor.
-- **Clarion:** Marrow! It's us! You can get down now!
-
-*The tread doesn't change. A Trustee opens the door a little. He is wearing a coat with a very shiny button.*
-
+- **Nettle:** She hates that wheel. Eleven years she walked one. Why would she offer?
+- **Tallow:** *(quietly)* Because Gilt asked who could. And everybody looked at the floor.
+- **Clarion:** *(whispering)* We're doing it again.
+- **Pockets:** *(quietly)* I looked at the ceiling. I've felt sick about it since Monday.
+- **Clarion:** *(shouting)* MARROW! IT'S US! YOU CAN GET DOWN NOW!
 - **Trustee:** She's doing marvellously. We'd rather she wasn't distracted.
+- **Pockets:** That's a beautiful button.
+- **Trustee:** Isn't it? Miss Gilt gave it to me herself. It means I'm trusted.
+- **Tallow:** When did she last sit down?
+- **Trustee:** Sitting isn't on the form. There's "walking" and there's "finished".
+- **Tallow:** *(quietly)* And who says when it's finished?
+- **Trustee:** Do you know, nobody's ever asked.
+- **Trustee:** Now, if you'll excuse... where's my button?
+- **Pockets:** What button?
+- **Nettle:** He's not trusted any more! Can I hit him?
+- **Tallow:** Belts first. The wheel drags her round, and the belts drag the wheel.
+- **Tallow:** And nobody looks at the floor.
 
 ## In the battle
 
