@@ -249,6 +249,8 @@ export function createCampaign({ saved, sound, calm, screen, onPlay, onForget, u
     },
     /** What the farm brings to a mission, for createBattle. */
     farm: (id) => farmFor(progress, id),
+    /** The tempers the player has chosen: hero -> temper. */
+    get tempers() { return progress.tempers; },
     /** Whether the farm still has to choose what the mill's light is for. */
     get undecided() { return !progress.farm.plan; },
     decide(plan) { progress = choosePlan(progress, plan); save(); },

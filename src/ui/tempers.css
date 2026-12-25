@@ -10,7 +10,7 @@
 /* A pointed arch: brass outside, iron inside it, and glass in that. */
 #temper .window { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 9px 9px 14px; border-radius: 0; background: #59431f; color: var(--bone); font-size: 17px; font-weight: 400; line-height: 1.24; text-align: center; clip-path: polygon(50% 0, 63% 4.2%, 76% 10.5%, 88% 18.5%, 96% 27%, 100% 37%, 100% 100%, 0 100%, 0 37%, 4% 27%, 12% 18.5%, 24% 10.5%, 37% 4.2%); }
 #temper .window::before { content: ""; position: absolute; inset: 2px; z-index: -1; background: linear-gradient(#23262e, #101218 60%); clip-path: inherit; }
-#temper .window canvas { display: block; width: 100%; aspect-ratio: 4 / 5; filter: brightness(0.42) saturate(0.75); transition: filter 0.35s; clip-path: polygon(50% 1.5%, 64% 6%, 78% 15%, 90% 28%, 97% 42%, 100% 58%, 100% 100%, 0 100%, 0 58%, 3% 42%, 10% 28%, 22% 15%, 36% 6%); }
+#temper .window canvas { display: block; width: 100%; aspect-ratio: 8 / 13; filter: brightness(0.42) saturate(0.75); transition: filter 0.35s; clip-path: polygon(50% 1.2%, 64% 4.6%, 78% 11.5%, 90% 21.5%, 97% 32%, 100% 45%, 100% 100%, 0 100%, 0 45%, 3% 32%, 10% 21.5%, 22% 11.5%, 36% 4.6%); }
 #temper .window b { font: 700 27px/1 "Grenze Gotisch", Georgia, serif; text-wrap: balance; }
 #temper .window small { margin: auto 0 0; padding-top: 8px; width: 100%; border-top: 1px solid #a87a3566; font-size: 16px; line-height: 1.2; color: #bdb196; }
 #temper .window[aria-pressed=true] { background: linear-gradient(#fff0c4, #ffb04a 40%, #a87a35); }
@@ -44,6 +44,6 @@
 @media (prefers-reduced-motion: reduce) { #feat.on b { animation: none; } }
 @media (min-aspect-ratio: 6/5) {
   #temper-list { flex: none; }
-  #temper .window canvas { width: auto; height: min(34vh, 260px); }
+  #temper .window canvas { width: auto; height: min(38vh, 300px); }
   #feat { right: 330px; }
 }

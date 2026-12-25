@@ -8,7 +8,7 @@ const el = (name, props, ...children) => { const node = Object.assign(document.c
 
 /** A lancet window with the hero's sign for its rose, and panes below it. The second of a pair has its glass the other way round. */
 function glass(hero, second) {
-  const w = 320, h = 400, canvas = el('canvas', { width: w, height: h }), c = canvas.getContext('2d'), { hue, glass: [a, b] } = SIGILS[hero], [one, two] = second ? [b, a] : [a, b];
+  const w = 320, h = 520, canvas = el('canvas', { width: w, height: h }), c = canvas.getContext('2d'), { hue, glass: [a, b] } = SIGILS[hero], [one, two] = second ? [b, a] : [a, b];
   canvas.setAttribute('aria-hidden', 'true');
   const back = c.createRadialGradient(w / 2, 175, 20, w / 2, 190, 290);
   back.addColorStop(0, hue); back.addColorStop(0.45, one); back.addColorStop(1, '#0b0709');

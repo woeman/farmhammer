@@ -7,6 +7,7 @@ import { DIRECTIONS, around, distance } from '../src/battle/hex.js';
 import { LEVERS, STRAIN_CHOKE, STRAIN_SAFE, canPull, canRing, driveLine, driver, stillHere } from '../src/battle/machine.js';
 import { nextHumanAction } from '../src/battle/ai.js';
 import { MISSIONS, startWith } from '../src/battle/missions.js';
+import { isNight } from '../src/battle/night.js';
 import { act, active, approachMachine, canAttack, canDream, canOpenStore, createBattle, find, hooks, inBlast, jobsFor, movesFor, sheet, signatureCells, terrainAt } from '../src/battle/rules.js';
 import { CAMPAIGNS } from '../src/campaign/missions.js';
 import { GRAFTS } from '../src/battle/grafts.js';
@@ -29,7 +30,7 @@ function worth(state, care) {
     if (sheet(u).side === 'humans') score -= u.out ? 0 : 9 + u.hp * 1.5;
     else score += u.out ? -14 : u.hp * 0.8;
   }
-  score += GOALS[state.mission]?.(state) ?? 0;
+  score += (isNight(state.mission) ? night : GOALS[state.mission])?.(state) ?? 0;
   const humans = active(state, 'humans');
   if (state.machine) {
     const { strain, chains, fire } = state.machine, last = fire === 1 && state.bell.mayRemain >= 0;
@@ -154,6 +155,12 @@ const GOALS = {
   'the-bill': (state) => -(find(state, 'slate1')?.hp ?? 0) * 4 - active(state, 'humans').filter((u) => u.kind === 'tractor').reduce((sum, u) => sum + 16 + u.hp, 0) - exposed(state),
 };
 
+/** The Night Rota: get to the grafts, and get off the stripes. */
+const night = (state) => {
+  const heroes = active(state, 'fold'), { finds, found, falls } = state.goal;
+  return found * 34 - finds.reduce((sum, cell) => sum + Math.min(...heroes.map((h) => distance(h.cell, cell)), 9), 0) * 1.5 - heroes.filter((u) => falls.includes(u.cell)).length * 5;
+};
+
 /** One hero's best turn: maybe a move, then maybe a hit or a signature. */
 function options(state, unit, signatures) {
   const out = [];
@@ -243,7 +250,7 @@ export function playBattle(seed, { mission = 'tool-yard', heroes = null, farm = 
     }
   }
   return {
-    ...tally, result: state.over ?? 'stuck', why: state.why, extra: state.goal, rounds: state.round, grit: driver(state)?.hp ?? null,
+    ...tally, state, result: state.over ?? 'stuck', why: state.why, extra: state.goal, rounds: state.round, grit: driver(state)?.hp ?? null,
     left: active(state, 'humans').length, heroesDown: state.units.filter((u) => sheet(u).side === 'fold' && u.out && !u.aboard).length,
   };
 }

@@ -1,5 +1,5 @@
 // Network first, so a new deploy shows up at once. The saved copy is only used offline.
-const CACHE = 'farmhammer-v23';
+const CACHE = 'farmhammer-v24';
 const SHELL = [
   './',
   'src/battle/ai.js',
@@ -10,13 +10,16 @@ const SHELL = [
   'src/battle/machine-ai.js',
   'src/battle/machine.js',
   'src/battle/missions.js',
+  'src/battle/night.js',
   'src/battle/plan.js',
   'src/battle/random.js',
   'src/battle/roster.js',
   'src/battle/rules.js',
   'src/battle/toolyard.js',
+  'src/battle/twists.js',
   'src/campaign/missions.js',
   'src/campaign/progress.js',
+  'src/campaign/rota.js',
   'src/install.js',
   'src/main.js',
   'src/render/iron.js',
@@ -35,6 +38,7 @@ const SHELL = [
   'src/scene/places/gate.js',
   'src/scene/places/garden.js',
   'src/scene/places/lane.js',
+  'src/scene/places/night.js',
   'src/scene/places/pieces.js',
   'src/scene/places/threshing.js',
   'src/scene/places/winter.js',
@@ -55,6 +59,8 @@ const SHELL = [
   'src/ui/machine.css',
   'src/ui/sound.css',
   'src/ui/sound.js',
+  'src/ui/rota.css',
+  'src/ui/rota.js',
   'src/ui/squad.js',
   'src/ui/story.css',
   'src/ui/play.css',

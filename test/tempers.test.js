@@ -6,6 +6,8 @@ import { cellAt, distance } from '../src/battle/hex.js';
 import { ROSTER } from '../src/battle/roster.js';
 import { TEMPERS } from '../src/battle/tempers.js';
 import { act, createBattle, damage, find, sheet, signatureCells, strideOf, threat } from '../src/battle/rules.js';
+import { FEAT_SOUNDS } from '../src/scene/feats.js';
+import { AUDIO } from '../src/ui/audio-list.js';
 import { CAMPAIGN } from '../src/campaign/missions.js';
 import { askTempers, chooseTemper, farmFor, fresh, heroesReady, heroesUnasked, restore, startOver } from '../src/campaign/progress.js';
 
@@ -186,4 +188,10 @@ test('a choice is kept, changed, dropped and brought to battle', () => {
   assert.deepEqual(chooseTemper(progress, 'nettle', null).tempers, {});
   assert.deepEqual(restore({ version: 1, won: {}, tempers: { nettle: 'constructor', toString: 'x', boxer: 'push' } }).tempers, { boxer: 'push' });
   assert.deepEqual(fresh().tempers, {});
+});
+
+test('every signature has a sound of its own that exists', () => {
+  const sounds = Object.keys(TEMPERS).map((hero) => FEAT_SOUNDS[ROSTER[hero].signature.id]);
+  assert.equal(new Set(sounds).size, sounds.length);
+  for (const sound of sounds) assert.ok(AUDIO.effects[sound], `no sound called ${sound}`);
 });
