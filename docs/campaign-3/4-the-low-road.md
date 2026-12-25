@@ -40,14 +40,29 @@ Mr Penny and his men have rigged ropes to the levers. They pull one lever each e
 
 ## Scene 1: before the battle
 
-*A bank above the road. Below, the Thunderplough walks slowly past. Its lamps are white. A man in a bowler hat walks beside it with a watch and a clipboard. He keeps looking up at the stable door.*
+An acted scene, in `src/missions/intros-3.js`. Boxer is only a voice from inside the machine. Mr Penny walks beside it with his book.
 
-- **Mr Penny:** Comfortable in there, sir? Not long now. There's a good... I'm sorry. I don't know what one says.
-- **Boxer:** *(from inside)* It's all right. Mind the ditch on your left.
-- **Nettle:** He's giving them DIRECTIONS.
-- **Tallow:** Eight buckles on that harness. I've done them up. I can undo them.
-- **Pockets:** And if he won't come out?
-- **Tallow:** One thing at a time.
+*The low road, before dawn. The Thunderplough goes by.*
+
+- **Mr Penny:** Comfortable in there, sir? There's a good... I'm so sorry. I don't know what one says.
+- **Boxer:** It's all right. Mind the ditch on your left.
+- **Mr Penny:** Oh! Thank you. I'd have gone straight in.
+- **Nettle:** *(whispering)* He's giving them DIRECTIONS!
+- **Boxer:** There's a bolt loose by my knee. I'd tighten that, if I were you.
+- **Nettle:** *(whispering)* He's MENDING it! They're stealing him, and he's MENDING it!
+- **Mr Penny:** There's a form, sir. "Is the engine satisfied with its treatment?" You're the, um. The engine.
+- **Boxer:** *(quietly)* Put yes. I don't want you getting into trouble.
+- **Mr Penny:** *(quietly)* Everybody's so much nicer than it says in the file.
+- **Pockets:** *(whispering)* He got in by himself, Tallow. He signed. What if he won't come out?
+- **Tallow:** *(quietly)* There are eight buckles on that harness. I've done them up every time.
+- **Tallow:** *(quietly)* He always says thank you. Every buckle. Eight times.
+- **Nettle:** *(quietly)* So what's the plan?
+- **Tallow:** We undo them. And he can say it eight times more.
+- **Pockets:** *(whispering)* And the enormous feet?
+- **Tallow:** Never stand in front of a horse, Pockets.
+- **Boxer:** Is somebody up on that bank?
+- **Boxer:** They'll catch their death. Somebody ought to tell them.
+- **Nettle:** I'm going to rescue him, and then I'm going to kick him.
 
 ## In the battle
 

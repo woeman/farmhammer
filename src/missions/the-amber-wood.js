@@ -4,6 +4,7 @@ import { cellAt, distance } from '../battle/hex.js';
 import { bearer, lampSpent } from '../battle/lamp.js';
 import { readPlan } from '../battle/plan.js';
 import { active } from '../battle/units.js';
+import { WOOD_INTRO } from './intros-3.js';
 
 const terrain = readPlan(`
   . # . . . # .
@@ -82,23 +83,7 @@ export const THE_AMBER_WOOD = {
     ],
     cast: ['quill', 'tallow', 'damson', 'boxer'], lying: ['boxer'], holds: 'damson',
     stand: [[4, 7], [3, 6], [2, 7], [4, 5]],
-    before: [
-      'A hollow in the wood, three nights later. A small fire. Boxer is asleep, with Pip the hen on his head. Around the fire are strangers. Tallow is walking round the circle, touching each one on the head.',
-      ['Tallow', 'Seventeen. Eighteen.'],
-      'She comes to Quill, and stops. She puts her hand on Quill\'s head, and leaves it there.',
-      ['Tallow', 'Nineteen.'],
-      ['Quill', 'You said I would be.'],
-      'An old blind mare sits nearest the fire. She has the lamp. She holds it out to a one-eared hare without turning her head, and the hare takes it.',
-      ['Damson', 'You\'re wondering how it stays that colour.'],
-      ['Quill', 'I\'ve measured it every night for six weeks. It doesn\'t fade. It ought to fade.'],
-      ['Damson', 'Nobody\'s had it two nights running. Not since my grandmother carried it out of that gate.'],
-      ['Damson', 'Keep it, and it goes cold. Hand it on, and it doesn\'t. That\'s all there is to know about it.'],
-      ['Quill', 'That\'s the price. That\'s what it never told us.'],
-      ['Damson', 'It isn\'t a price, girl. It\'s just what light is like.'],
-      'One of the old dogs lifts his head. There are white lights between the trees.',
-      ['Tallow', 'They\'ve come to take us home.'],
-      ['Damson', 'There are four posts on the old road. Light them, and they\'ll see where they\'re walking.'],
-    ],
+    before: WOOD_INTRO,
     lines: [
       { on: (e) => e.type === 'start', say: ['Trustee', 'You\'re all forgiven! Come back and it won\'t be mentioned!'] },
       { on: (e) => e.type === 'start', say: ['Nettle', 'Forgiven for WHAT?'], teaches: true },

@@ -40,24 +40,34 @@ A player with 12 or more grafts also meets two Navvies in round 1.
 
 ## Scene 1: before the battle
 
-*The white front door. Hasp is standing in front of it with a ring of keys. Behind him is another ferret, asleep on his feet, with amber light creeping up his collar.*
+An acted scene, in `src/missions/intros-3.js`. Two places in one: the doorstep in front, and Gilt and Slate by the table behind. Boxer really does wipe his feet.
 
-- **Hasp:** I was told to keep this door shut, sir. Madam. Nobody told me who for.
+*The white front door, just before sunrise.*
+
 - **Boxer:** Morning, Hasp.
-- **Hasp:** ...Good morning, sir.
+- **Hasp:** Good morning, sir. I was told to keep this shut. Nobody told me who for.
 
-*He looks at the keys for a while. Then he turns round and unlocks it.*
+*He looks at his keys for a while. Then he turns round, and unlocks it.*
 
-- **Hasp:** I've never opened one before. Isn't that funny? I've only ever done the other thing.
-
-*The dining room. Two figures at the table look up.*
-
-- **Slate:** Do wipe your feet. We're nearly finished.
-- **Gilt:** Tallow. Boxer. Oh, you're up. You look so much better.
-- **Gilt:** It's a good agreement. Nobody would have to be cold again. I got it down to twelve clauses.
-- **Tallow:** Who does it say we belong to?
+- **Hasp:** *(quietly)* I've never opened one before. Isn't that funny? I've only ever done the other thing.
+- **Tallow:** *(quietly)* How is it?
+- **Hasp:** Draughty, madam. I like it.
+- **Director Slate:** Do wipe your feet. We're nearly finished.
+- **Tallow:** *(whispering)* You're not.
+- **Boxer:** *(whispering)* It's a nice carpet.
+- **Director Slate:** Whenever you're ready.
+- **Boxer:** One more.
+- **Augusta Gilt:** *(quietly)* Boxer. Oh, you're up. You look so much better.
+- **Boxer:** *(quietly)* You don't, Augusta.
+- **Augusta Gilt:** It's a good agreement. Nobody would ever be cold again. I got it down to twelve clauses.
+- **Director Slate:** From nine. She drives a very hard bargain.
+- **Tallow:** And who does it say we belong to?
 
 *Nobody answers. Slate turns over a page.*
+
+- **Tallow:** *(quietly)* I thought so.
+- **Hasp:** Shall I shut the door, sir? So that nobody comes in?
+- **Boxer:** Leave it open, Hasp. They'll want to get out.
 
 ## In the battle
 

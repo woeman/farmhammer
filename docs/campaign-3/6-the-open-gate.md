@@ -33,19 +33,31 @@ A player with 12 or more grafts also meets two Rams in round 1 and a second Trus
 
 ## Scene 1: before the battle
 
-*The road, still dark. Nineteen animals, a few woken friends, and one lamp. In front of them is the gate, freshly painted, with a lock on it as big as a loaf.*
+An acted scene, in `src/missions/intros-3.js`. They talk with their backs to a gate that they all have plans for.
 
-- **Nettle:** We could go over it. Marrow could go THROUGH it.
-- **Pockets:** I could have that lock off before you've finished being angry.
+*The front gate, still dark. It has a lock as big as a loaf.*
+
+- **Nettle:** We go over it. Or through it. Or we set it on FIRE.
+- **Pockets:** I could have that lock off before you'd finished being angry.
+- **Nettle:** *(shouting)* I'm never finished being angry!
+- **Pockets:** Then there's no rush.
 - **Boxer:** I'd like to knock.
-- **Nettle:** ...To KNOCK?
-- **Boxer:** It's their gate as well. If you break it, they'll be frightened. If you knock, they can open it.
-- **Tallow:** And if they don't?
+- **Nettle:** To KNOCK?
+- **Boxer:** It's their gate as well. If we break it, they'll be frightened.
+- **Boxer:** *(quietly)* If we knock, they can open it.
+- **Nettle:** And what do you say when they shout "Who's there?"
+- **Boxer:** I've been thinking about that. All the way down the road.
+- **Pockets:** And?
+- **Boxer:** *(quietly)* I'm going to say, "It's us."
+- **Nettle:** *(quietly)* That's good. I hate that it's good.
+- **Tallow:** *(quietly)* And if they don't open it?
 - **Boxer:** Then I'll knock again.
-
-*On top of the wall, Clarion has found the place where he stood last time. He looks at the sky.*
-
-- **Clarion:** Not yet. I'll tell you when. On time. Not a minute before.
+- **Clarion:** *(quietly)* I crowed early for Thrale once. Right here. I got you lot up in the dark.
+- **Tallow:** *(quietly)* We know, love. We were there.
+- **Clarion:** So this time I'll be on time. Not a minute before. Nobody nudge me.
+- **Nettle:** And if they come out hitting?
+- **Tallow:** Then we mind the horse, and he minds the gate.
+- **Boxer:** I've wiped my hoof.
 
 ## In the battle
 
