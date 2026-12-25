@@ -62,25 +62,27 @@ export function createHud() {
         if (tag) tag.node.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
       }
     },
-    float({ x, y }, text, { color = '', words = false, size = 0 } = {}) {
+    float({ x, y }, text, { color = '', words = false, size = 0, taunt = 0 } = {}) {
+      const lasts = taunt || (words ? 1850 : 950); // A taunt stays up for as long as it takes to say, in milliseconds.
       const half = words ? Math.min(text.length * 4.4, 112) + 10 : 14;
       const inside = Math.min(innerWidth - half - 4, Math.max(half + 4, x));
-      const node = el('div', { className: `float${words ? ' words' : ''}` }, el('b', {}, text));
+      const node = el('div', { className: `float${words ? ' words' : ''}${taunt ? ' taunt' : ''}` }, el('b', {}, text));
       // Words keep clear of the bars at the top and of each other, even when a whole crowd shouts at once.
       // The gap checked is a little under the 27 they move by, or rounding can leave two of them stuck pushing apart for ever.
-      let down = y;
+      let down = taunt ? y - 24 : y; // The one shouting keeps their number in sight.
       if (words) {
-        down = Math.max(y, document.body.hasAttribute('data-machine') ? 134 : 74);
+        down = Math.max(down, document.body.hasAttribute('data-machine') ? 134 : 74);
         for (let i = 0; i < shouts.length; i++) if (Math.abs(shouts[i].y - down) < 26.5 && Math.abs(shouts[i].x - inside) < shouts[i].half + half) { down = shouts[i].y + 27; i = -1; }
         const shout = { x: inside, y: down, half };
         shouts.push(shout);
-        setTimeout(() => shouts.splice(shouts.indexOf(shout), 1), 1850);
+        setTimeout(() => shouts.splice(shouts.indexOf(shout), 1), lasts);
       }
       node.style.transform = `translate(${inside}px, ${down}px)`;
       if (color) node.style.color = color;
       if (size) { node.classList.add('blow'); node.style.fontSize = `${Math.min(48, 26 + size * 2.5)}px`; } // A harder blow gets a bigger number.
       layer.append(node);
-      setTimeout(() => node.remove(), words ? 1850 : 950);
+      if (taunt) node.style.animationDuration = `${lasts}ms`;
+      setTimeout(() => node.remove(), lasts);
     },
 
     top(state, spend = 0) {

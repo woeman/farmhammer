@@ -25,6 +25,7 @@ import { createRota } from './ui/rota.js';
 import { pickSquad } from './ui/squad.js';
 import { sound } from './ui/sound.js';
 import { createStory } from './ui/story.js';
+import { createTaunter } from './ui/taunter.js';
 import { createTemperScreen } from './ui/tempers.js';
 import { cry, plate } from './ui/feat-plate.js';
 import { createPlay } from './ui/play.js';
@@ -39,6 +40,8 @@ const saved = {
 };
 const hud = createHud();
 const story = createStory({ sound });
+/** What the farmers shout. See missions/taunts.js. */
+const taunts = createTaunter({ sound, talking: () => story.talking, gesture: (...how) => stage.gesture(...how), say: (id, text, ms) => hud.float(stage.above(id), text, { words: true, taunt: ms }) });
 let loadFor = null;
 let stage = null;
 
@@ -541,7 +544,7 @@ async function playBack(events) {
       hud.float(stage.above(event.unit), `${event.type === 'heal' ? '+' : '−'}${event.amount}`, { color: event.type === 'heal' ? '#ffd27a' : sideOf(unit) === 'humans' ? '#dfe6ff' : '#ff8a6b', size: event.type === 'hurt' && event.cause === 'strike' ? event.amount : 0 });
       if (event.type === 'hurt' && event.cause === 'strike') navigator.vibrate?.(18);
     }
-    if (event.type === 'run') { hud.hideTag(event.unit); const line = fresh(RUNNING[unit.kind]); if (line) hud.float(stage.above(event.unit), line, { words: true }); }
+    if (event.type === 'run') { hud.hideTag(event.unit); const line = !taunts.flee(unit) && fresh(RUNNING[unit.kind]); if (line) hud.float(stage.above(event.unit), line, { words: true }); }
     if (event.type === 'heap') hud.hideTag(event.unit);
     if (event.type === 'wake') { hud.hideTag(event.unit); const line = performance.now() - spokeAt > 2200 && fresh(WAKING[unit.kind]); if (line) spokeAt = performance.now(), hud.float(stage.above(event.unit), line, { words: true }); }
     if (event.type === 'slip') { hud.hideTag(event.unit); hud.float(stage.above(event.unit), 'Gone with a lamp', { words: true }); }
@@ -587,6 +590,8 @@ async function playBack(events) {
     }
     listen(event);
     await stage.play(event, state);
+    taunts.hear(event, state);
+    if (event.type === 'turn' && event.side === 'humans' && !state.over) { taunts.meet(state); const ms = taunts.open(state, nextHumanAction(state)?.unit); if (ms) await stage.wait(ms); }
     if (['rise', 'join'].includes(event.type)) for (const id of event.units ?? [event.unit]) hud.tag(find(state, id));
     if (event.type === 'arrive') { document.body.toggleAttribute('data-watch', false); speak('arrive'); listen({ type: 'arrived' }); }
     if (event.type === 'turn' && event.side === 'fold') {
@@ -789,6 +794,7 @@ async function begin(from, id = from?.mission ?? 'tool-yard', start = MISSIONS[i
   said = new Set(from ? saved.get(slot('said')) : []);
   saved.set(slot('said'), [...said]);
   chatter = new Set(state.units.some((u) => u.kind === 'quill') ? [] : RUNNING.hand.filter((line) => /goose/i.test(line))); // Nobody runs from a goose who isn't there.
+  saved.set(slot('voices'), taunts.begin(state, from && saved.get(slot('voices'))));
   clear();
   busy = true;
   saved.set(slot('battle'), state);
@@ -873,6 +879,7 @@ function putDown() {
   opening?.stop();
   acted?.stop();
   busy = true;
+  taunts.hush();
   story.stop();
   story.hush();
   clear();
@@ -1048,7 +1055,10 @@ function tick(ms, step) {
   stage.advance(calm.matches && !stage.moving ? 2 : ms / 1000, step);
   if (document.body.dataset.screen !== 'loading') hud.place(state, stage.above);
   acted?.place();
-  if (document.body.dataset.screen === 'battle') hud.signs([...stage.labels(), ...pointer()]);
+  if (document.body.dataset.screen === 'battle') {
+    hud.signs([...stage.labels(), ...pointer()]);
+    taunts.tick(step, state, !busy && !plan && !fingers.size && !$('dialog[open]'));
+  }
 }
 function frame(ms, step) {
   tick(ms, step);
