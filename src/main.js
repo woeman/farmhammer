@@ -7,6 +7,7 @@ import { isNight } from './battle/night.js';
 import { ROSTER } from './battle/roster.js';
 import { BLAST, DREAM_COST, SAVE_VERSION, act, active, approach, approachMachine, canAttack, canDream, canOpenStore, createBattle, danger, find, hasSkull, hooks, jobsFor, movesFor, pathTo, sheet, showsLight, sideOf, signatureCells, terrainAt, threat, unitAt } from './battle/rules.js';
 import { bearer, handsFor, hasLamp } from './battle/lamp.js';
+import { CHANGES } from './missions/changes.js';
 import { CLAY } from './missions/the-last-furrow.js';
 import { DOORSTEP, YARD } from './missions/the-door.js';
 import { DOUBTING, DOWN, FUSE, LAYING, LEVIED, PANICKING, PANICKING_AS, RUNNING, STIRRING, WAKING, cues } from './missions/chatter.js';
@@ -860,6 +861,7 @@ async function play(id, resume) {
   // The game may have been closed before the farm chose its plan.
   if (MISSIONS[id].light?.plan && campaign.undecided && !((await fetchFor('timber-road', now)) && (await decide('timber-road', now)))) return;
   if (!(await fetchFor(id, now))) return;
+  if (CHANGES[id] && !(await perform(id, CHANGES[id]))) return;
   const { prologue } = wordsFor(id);
   if (prologue && !(await (prologue.beats ? perform(id, { last: 'Go on', ...prologue }) : tellElsewhere(id, prologue, { last: 'Tap to go on' })))) return;
   const last = squad ? 'Choose who goes' : 'To battle';
