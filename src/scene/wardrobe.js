@@ -16,9 +16,11 @@ export class Wardrobe {
   near = false;
   pack = true;
   #pieces = null;
+  /** What can be moved by itself, such as a wing: a bone for each, by the name of its part, that rests at no turn at all. */
+  joints = {};
 
   /**
-   * `parts()` gives [{ stage, name, bone, pack, forge }]. `flesh(skin, bone)` gives what is left of the animal at each stage, as (stage) => shape.
+   * `parts()` gives [{ stage, name, bone, pack, joint, forge }]. One with a `joint`, a point, turns about it by itself. `flesh(skin, bone)` gives what is left of the animal at each stage, as (stage) => shape.
    * `dark` is for a model with lights of its own, which are out until the first iron goes on.
    * `coarse` is how small a thing has to be to be left out from far off.
    */
@@ -29,9 +31,10 @@ export class Wardrobe {
     this.dark = dark;
     this.coarse = coarse;
     this.material = relicOf(kit, this.lit);
+    own.parts ??= parts().map(({ forge, ...rest }) => ({ ...rest, bone: rest.joint ? rest.name : rest.bone, on: rest.bone, shape: forge.shape() }));
+    for (const { name, on, joint } of own.parts) if (joint) this.joints[name] = body.joint(name, on, joint);
     this.number = Object.fromEntries(body.list.map((bone, i) => [bone.name, i]));
     this.own = own;
-    own.parts ??= parts().map(({ forge, ...rest }) => ({ ...rest, shape: forge.shape() }));
     own.flesh ??= flesh?.(body.geometryOf(body.skins[0]), (name) => this.number[name]);
     own.iron ??= {};
     const skeleton = body.skeleton();

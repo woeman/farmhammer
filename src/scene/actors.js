@@ -142,7 +142,10 @@ export class Actor {
   /** What a hero is made of, for a scene that puts it on: [{ stage, name, mesh, bone }]. wear() joins it all up again. */
   get pieces() { return this.wardrobe?.pieces ?? []; }
 
-  /** The light in their iron, from 0 to 1. */
+  /** What a hero can move by itself, such as Quill's wings or Boxer's two spare arms, by name: bones that rest at no turn. */
+  get joints() { return this.wardrobe?.joints ?? {}; }
+
+  /** The light in their iron, from 0 to 1. A little over 1 is a flare. */
   kindle(k) { this.wardrobe?.kindle(k); }
 
   /** Puts everything back where the rules say it is, with no movement. */
@@ -151,6 +154,7 @@ export class Actor {
     this.aloft = null;
     this.lock?.open(0);
     this.arm.visible = true;
+    for (const joint of Object.values(this.joints)) joint.rotation.set(0, 0, 0);
     this.wear(unit.form);
     this.root.visible = !unit.out;
     this.lean.rotation.set(0, 0, 0);

@@ -22,8 +22,8 @@ export function fleshOf(kind) {
 /** Collects a hero's parts: part(stage, name, bone, draw, pack), and both() for the same on each side, drawn for +X. */
 function workshop() {
   const parts = [];
-  const part = (stage, name, bone, draw, pack = false) => { const forge = new Forge(); draw(forge); parts.push({ stage, name, bone, pack, forge }); };
-  const both = (stage, name, [right, left], draw, pack) => { part(stage, `${name}-right`, right, draw, pack); part(stage, `${name}-left`, left, (f) => f.within(MIRROR, () => draw(f)), pack); };
+  const part = (stage, name, bone, draw, pack = false, joint = undefined) => { const forge = new Forge(); draw(forge); parts.push({ stage, name, bone, pack, joint, forge }); };
+  const both = (stage, name, [right, left], draw, pack, joint) => { part(stage, `${name}-right`, right, draw, pack, joint); part(stage, `${name}-left`, left, (f) => f.within(MIRROR, () => draw(f)), pack, joint && [-joint[0], joint[1], joint[2]]); };
   return { parts, part, both };
 }
 
@@ -225,7 +225,7 @@ function quill() {
       f.add('brass', new CylinderGeometry(0.018, 0.018, 0.07, 6), { at: [x, y - 0.02, -0.46], ...flat });
     }
     for (let i = 0; i < 5; i++) blade(f, [0.45 + i * 0.14, 1.52 + Math.sin(i * 0.7 + 0.4) * 0.1, -0.43], [0.25 + i * 0.12, -1, 0], 0.1, 0.26);
-  }, true);
+  }, true, [0.24, 1.12, -0.36]);
   part(4, 'crown', 'head', (f) => {
     for (const a of [-1.1, -0.72, -0.36, 0.36, 0.72, 1.1]) blade(f, [Math.sin(a) * 0.15, 1.88 + Math.cos(a) * 0.12, -0.1], [Math.sin(a), Math.cos(a), -0.35], 0.075, 0.34 - Math.abs(a) * 0.1);
     f.add('iron', bent(share(0.17, 0.3), 0.016, 5), { at: [0, 1.76, 0.3], turn: [-0.75, 0, 0], worn: true });
@@ -299,7 +299,7 @@ function tallow() {
       spire(f, 0.1, 0.05, { at: [0, 0, 0], turn: [Math.PI, 0, 0], tip: null });
     });
     blade(f, [0.72, 0.16, 0.06], [0, -1, 0], 0.11, 0.17);
-  }, true);
+  }, true, [0.1, 1.38, -0.28]);
   // Everything: her skirts are the walls of a lantern.
   part(4, 'lantern', 'hips', (f) => {
     const n = 8;
@@ -399,7 +399,7 @@ function pockets() {
     };
     reach([0.15, 1.24, -0.38], [0.6, 1.92, -0.38], [0.86, 1.5, 0.14], [0.1, -0.8, 0.6]);
     reach([0.17, 0.98, -0.38], [0.84, 1.26, -0.42], [1.06, 0.74, 0.02], [0.1, -1, 0.35]);
-  }, true);
+  }, true, [0.16, 1.1, -0.38]);
   part(4, 'hood', 'head', (f) => {
     for (const a of [-1.15, -0.6, 0, 0.6, 1.15]) blade(f, [-0.1 + Math.sin(a) * 0.17, 1.6 + Math.cos(a) * 0.15, -0.04], [Math.sin(a), Math.cos(a), -0.6], 0.08, 0.34 - Math.abs(a) * 0.08);
     f.add('iron', bent(share(0.3, 0.42), 0.02, 2.4), { at: [-0.1, 1.42, -0.12], turn: [0.2, Math.PI, 0], worn: true });
@@ -475,7 +475,7 @@ function clarion() {
       for (const [u, w, l] of [[0.42, 0.13, 0.26], [0.62, 0.15, 0.3], [0.8, 0.14, 0.3], [0.98, 0.12, 0.34]]) blade(f, path.getPointAt(u).toArray(), path.getTangentAt(u).add(new Vector3(0, -0.12, 0)).toArray(), w, l, { front: [1, 0, 0], thick: 0.014 });
     }
     f.add('light', curve([[root[0], 1.12, -0.28], [root[0], 1.55, -0.42], [root[0], 1.63, -0.7], [root[0], 1.38, -0.92]], 0.011, 10, 3));
-  }, true);
+  }, true, [-0.06, 1.05, -0.24]);
   part(4, 'comb', 'head', (f) => {
     for (const [z, y, a] of [[0.52, 2.02, 0.5], [0.44, 2.07, 0.25], [0.35, 2.1, 0.02], [0.26, 2.08, -0.25], [0.18, 2.03, -0.55]]) for (const s of [-1, 1]) blade(f, [mid + s * 0.035, y - 0.03, z], [s * 0.1, Math.cos(a), Math.sin(a)], 0.09, 0.2, { front: [1, 0, 0], thick: 0.014 });
     lens(f, [mid + 0.1, 1.9, 0.42], [0.85, 0.05, 0.5], 0.05, 0.06);

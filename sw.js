@@ -115,6 +115,7 @@ const SHELL = [
   'src/missions/falling-iron.js',
   'src/missions/gatehouse.js',
   'src/missions/intros-1.js',
+  'src/missions/intros-2.js',
   'src/missions/long-barn.js',
   'src/missions/market-wagon.js',
   'src/missions/the-deed.js',
