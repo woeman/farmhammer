@@ -22,11 +22,12 @@ Any static host can deploy `main` as it is, from the root of the repository. All
 
 ## The title and the campaign map
 
-The title leads to the farm map, which shows campaign 1's eight missions. Tap a seal to read about a mission, and to play it if it is built. Winning lights that part of the farm for good. Wins and a half-finished battle are kept in the browser's own storage on that device.
+The title leads to the farm map, which shows one campaign's missions. Tap the campaign's name to see the others. The next campaign opens when the one before it is won, or with Skip ahead. Tap a seal to read about a mission, and to play it if it is built. Winning lights that part of the farm for good. Wins and a half-finished battle are kept in the browser's own storage on that device.
 
 - `src/campaign/missions.js` lists the missions. When a battle is ready, set `built: true` there and start it from `play(id)` in `src/main.js`.
+- `CAMPAIGNS` in the same file lists the campaigns. Each has its own missions and map pictures. `src/ui/campaign.js` draws them, and `src/campaign/progress.js` keeps the wins, the farm's plan and what the farm has saved.
 - A mission opens once every built mission before it is won. Missions that are not built yet hold nobody up.
-- The map is a 3D model of the farm, drawn ahead of time so that phones only have to show a picture. `node tools/campaign-map/draw.mjs` redraws both versions, dark and lit, and prints where the seals go.
+- The map is a 3D model of the farm, drawn ahead of time so that phones only have to show a picture. `node tools/campaign-map/draw.mjs` redraws both versions, dark and lit, and prints where the seals go. Add `windmill` for campaign 2's map, which also has pictures of the mill going up.
 
 ## The first battle
 
@@ -47,6 +48,15 @@ All eight of campaign 1's missions can be played, from The Long Barn to The Deed
 - **To change the map or the men,** edit the drawing at the top, `start` and `waves`. `src/battle/plan.js` explains the letters.
 - **Scenes in another place:** `prologue` and `epilogue` play before `before` and after `after`, in the scenery named by their `place`. `lying` says who is lying down.
 - **To add a mission,** write its file, list it in `src/battle/missions.js`, add its scenery to `SCENERY` in `src/render/lit.js`, set `built: true` in `src/campaign/missions.js`, and add the new files to `sw.js`. The rules a mission can bend are listed at the top of `src/battle/missions.js`.
+
+## The Windmill
+
+Campaign 2's battles follow `docs/campaign-2/`. What is new in them:
+
+- **Charges and things that break** are in `src/battle/company.js` and drawn by `src/scene/props.js`. A charge goes off when the squad ends its turn, unless a hero beside it pulls the fuse.
+- **Jobs** are what a hero can do instead of hitting, such as pulling a stake or hauling. Each one gets its own button.
+- **The farm's plan** is chosen after The Timber Road, with `choice` in that mission's file. Sharing the light starts later battles with 4 Light. Storing it starts them with 2, and a store of 4 more to open once. The plan stays until the player starts The Windmill again.
+- **Grafts** come from the first win of each mission and change one hero's numbers. They are listed in `src/battle/grafts.js`.
 
 ## The Bell, and the Thunderplough
 

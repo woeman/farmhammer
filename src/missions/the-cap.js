@@ -25,9 +25,9 @@ export const THE_CAP = {
   squad: { fixed: ['boxer', 'quill'], choose: 2, from: ['tallow', 'nettle', 'pockets', 'clarion', 'marrow'], suggest: ['tallow', 'nettle'], places: [[3, 7], [3, 6], [2, 6], [4, 5]], note: 'Boxer has the rope, so he can\'t walk.' },
   start: [['boxer', 3, 7], ['quill', 3, 6], ['tallow', 2, 6], ['nettle', 4, 5], ['navvy', 2, 1], ['navvy', 4, 1], ['blaster', 3, 0]],
   waves: [
-    { round: 2, units: [['chainman', 0, 3], ['surveyor', 6, 3]] },
+    { round: 2, units: [['chainman', 0, 3], ['surveyor', 6, 3], ['navvy', 3, 0]] },
     { round: 3, units: [['blaster', 5, 0], ['navvy', 1, 0]] },
-    { round: 4, units: [['tractor', 3, 0]] },
+    { round: 4, units: [['tractor', 3, 0], ['blaster', 1, 0]] },
     { round: 5, units: [['chainman', 0, 5], ['navvy', 6, 5]] },
   ],
   light: { plan: true },

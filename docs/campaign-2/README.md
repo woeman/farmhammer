@@ -215,7 +215,7 @@ A throwaway simulation played every battle with every squad the player could pic
 What this does and doesn't show:
 
 - **Every battle can be won with either plan**, and the two plans come out close.
-- **Missions 2 and 3 are probably too easy.** The simulated player never forgets a fuse, and a person will. Settle this by playing. If they feel flat, add a Blaster to mission 2 or a Navvy to mission 3.
+- **Missions 2, 3 and 4 were too easy, so the built game has more men in them.** The table above is from before that. In the game itself, with the grafts found so far, an average player now wins mission 1 about 97% of the time, mission 2 about 93%, mission 3 about 97% and mission 4 about 97% or more. A careless one wins about 93%, 90%, 73% and 93%. Each figure is from 30 simulated battles, so it is only a guide.
 - **Mission 5 is the hardest**, and squads without Nettle or Marrow struggle most, because little else hurts a tractor. The squad screen should say so.
 - **Saving things matters, up to a point.** In mission 7, one saved piece of each kind instead of two cut careful wins to 64% (Share) and 87% (Store). Saving all three did no better than two, so the third may need a bigger benefit, or a different place for its wall.
 - **Not simulated:** the bell tolling early to rescue the squad or the mill, and Quill having to stand by the mill to open the sluice.
