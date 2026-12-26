@@ -157,8 +157,10 @@ function watchTheirs() {
 }
 function glance(event, state) {
   const who = event.unit !== undefined && event.unit !== null ? find(state, event.unit) : null, target = event.target ? find(state, event.target) : null;
-  if (['harness', 'arrive', 'bell'].includes(event.type)) return void eye.go([[-6, 0, 6], [6, 0, 6], [0, 5.5, 7], [0, 0, -2]], { turn: 10, tilt: 74 }, 1400);
-  if (event.type === 'wave') { const cells = (event.units ?? []).map((id) => find(state, id).cell); if (cells.length) eye.go(cells.flatMap((c) => standing(c)), { turn: 8, see: 12 }, 900); return; }
+  if (event.type === 'arrive') return eye.yield(); // The machine's own entrance.
+  if (event.type === 'grow') return void wait(1).then(() => eye.all(active(state, 'fold').map((u) => u.cell), { turn: 0, see: 13, tilt: 78, tall: 4 }, 1100, { drift: 4 })); // The board gets longer, and would like to be seen from above.
+  if (['harness', 'bell'].includes(event.type)) return eye.all(active(state, 'fold').map((u) => u.cell), { turn: 8, see: 11, tilt: 76, tall: 4 }, 1800, { drift: -10, push: 0.15 });
+  if (event.type === 'wave') { const cells = (event.units ?? []).map((id) => find(state, id).cell); if (cells.length) eye.all(cells, { turn: 8, see: 12 }, 900); return; }
   if (!who || state.turn !== 'humans' || sideOf(who) !== 'humans') return;
   if (event.type === 'move') {
     const to = event.path.at(-1), near = active(state, 'fold').map((u) => u.cell).sort((a, b) => distance(a, to) - distance(b, to)).slice(0, 2), cells = [event.path[0], to, ...near];
@@ -181,11 +183,11 @@ async function name([big, small = '']) {
 
 /** The whole field, from low down on one side, sliding across. `look` is a chapter's own idea of where to stand. */
 function establish(look = {}, ms = 9000) {
-  const { at = [0, 2, 0], see = 19, turn = -22, tilt = 78, to = {} } = look, aim = (v) => (aspect, height) => ({ x: v.at[0], y: v.at[1], z: v.at[2], turn: v.turn, tilt: v.tilt, fov: 36, distance: v.see / (2 * Math.tan(0.314) * Math.min(1.5, aspect)), ox: 0, oy: height * 0.05 });
+  const { at = [0, 2, 0], see = 19, turn = -14, tilt = 77, to = {} } = look, aim = (v) => (aspect, height) => ({ x: v.at[0], y: v.at[1], z: v.at[2], turn: v.turn, tilt: v.tilt, fov: 36, distance: v.see / (2 * Math.tan(0.314) * Math.min(1.5, aspect)), ox: 0, oy: height * 0.05 });
   const from = { at, see, turn, tilt };
   eye.rest();
   stage.look(aim(from), 0);
-  stage.look(aim({ ...from, turn: turn + 24, see: see * 0.8, ...to }), ms, true);
+  stage.look(aim({ ...from, turn: turn + 24, see: see * 0.78, ...to }), ms, true);
 }
 
 const KINDS = {
@@ -239,7 +241,7 @@ const KINDS = {
     quiet(true);
     await wait(500);
     const ours = active(game().state, 'fold');
-    if (ours.length) eye.go(ours.flatMap((u) => standing(u.cell, 3.2)), { turn: -10, tilt: 76, see: 9 }, 1500, { drift: 14, push: 0.12, lasts: 6000 });
+    if (ours.length) eye.all(ours.map((u) => u.cell), { turn: -10, tilt: 76, see: 9, tall: 3.2 }, 1500, { drift: 14, push: 0.12, lasts: 6000 });
     await wait(700);
     game().putDown();
     if (game().state.over === 'won') for (const u of ours) { stage.speak(u.id); await wait(130); }
@@ -253,7 +255,7 @@ async function run() {
   ({ stage } = fh);
   const clockwork = stage.advance;
   stage.advance = (time, real) => { clockwork(time, real); clock.tick(real); };
-  eye = createEye({ stage, clock, field: () => ({ terrain: game().state.terrain, people: active(game().state).map((u) => u.cell) }) });
+  eye = createEye({ stage, clock, field: () => game().state });
   watchTheirs();
   if (fast !== null) {
     fh.stop();

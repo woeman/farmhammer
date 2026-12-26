@@ -29,20 +29,32 @@ export function fit(points, { turn = 0, tilt = 71, fov = 34, margin = 0.76, see 
   return { x: at[0], y: at[1], z: at[2], turn, tilt: b / RAD, fov, distance, ox: 0, low };
 }
 
-/** What stands on the board and could hide somebody: how much of them each kind covers. */
-const COVERS = { wall: 1, cart: 1, bale: 0.5, trough: 0.2 };
+/** How tall and how wide things on the board are, for the ones that could hide somebody. */
+const SIZES = { wall: [2.3, 0.9], cart: [1.9, 0.9], bale: [1.2, 0.75], trough: [0.8, 0.8], stone: [1.4, 0.8], leg: [2.6, 0.6], mill: [4.4, 1.3], main: [1.6, 0.8], person: [2.3, 0.5], machine: [6, 2] };
+/** Things a place builds in the middle of its board, that the rules know nothing about. */
+const BUILT = { 'the-cap': [31, 5, 1.2] };
 
-/** `field()` is the board as it stands: { terrain, people }, where people are the cells somebody is on. */
+/** `field()` is the battle as it stands. */
 export function createEye({ stage, clock, field }) {
-  /** The side to look from, as near `want` degrees as can be with nothing in front of the hexes that matter. */
-  function clear(cells, want) {
-    const { terrain, people } = field(), things = [...terrain.flatMap((kind, cell) => (COVERS[kind] ? [[cell, COVERS[kind]]] : [])), ...people.filter((c) => !cells.includes(c)).map((c) => [c, 0.6])].map(([cell, much]) => ({ ...spot(cell), much }));
-    let best = want, least = Infinity;
-    for (let turn = -30; turn <= 30; turn += 5) {
-      const dx = Math.sin(turn * RAD), dz = Math.cos(turn * RAD);
-      const hidden = cells.map(spot).reduce((sum, s) => sum + things.reduce((n, t) => { const x = t.x - s.x, z = t.z - s.z, near = x * dx + z * dz, off = Math.abs(x * dz - z * dx); return n + (near > 0.4 && near < 3.6 && off < 1.05 ? t.much * (1 - near / 5) : 0); }, 0), 0);
-      const cost = hidden + Math.abs(turn - want) * 0.012;
-      if (cost < least) { least = cost; best = turn; }
+  /** The side and the height to look from, as near what is wanted as can be with nothing in front of the hexes that matter. */
+  function clear(cells, want, tilt) {
+    const { mission, terrain, props = [], units, machine } = field(), things = [];
+    const add = (cell, [tall, wide]) => things.push({ ...spot(cell), tall, wide });
+    terrain.forEach((kind, cell) => { if (SIZES[kind]) add(cell, SIZES[kind]); });
+    for (const p of props) if (p.hp > 0) add(p.cell, SIZES[p.kind] ?? SIZES.stone);
+    for (const u of units) if (!u.out && !u.aboard && !cells.includes(u.cell)) add(u.cell, SIZES.person);
+    if (machine && !cells.includes(machine.cell)) add(machine.cell, SIZES.machine);
+    if (BUILT[mission]) add(BUILT[mission][0], BUILT[mission].slice(1));
+    let best = { turn: want, tilt }, least = Infinity;
+    for (const down of [0, 8, 16, 24]) for (let turn = -35; turn <= 35; turn += 5) {
+      const dx = Math.sin(turn * RAD), dz = Math.cos(turn * RAD), rise = Math.tan((90 - tilt + down) * RAD);
+      let hidden = 0;
+      for (const s of cells.map(spot)) for (const t of things) {
+        const x = t.x - s.x, z = t.z - s.z, near = x * dx + z * dz - t.wide * 0.5, off = Math.abs(x * dz - z * dx);
+        if (near > 0.1 && off < t.wide + 0.35) hidden += Math.min(1, Math.max(0, (t.tall - 0.5 - near * rise) / 1.7));
+      }
+      const cost = hidden + Math.abs(turn - want) * 0.008 + down * 0.012;
+      if (cost < least - 1e-6) { least = cost; best = { turn, tilt: tilt - down }; }
     }
     return best;
   }
@@ -61,11 +73,15 @@ export function createEye({ stage, clock, field }) {
     go,
     /** Lets go, before a scene that has a camera of its own. */
     rest() { mine++; last = null; },
+    /** Holds still, so that whatever is happening can move the camera itself. */
+    yield() { mine++; last = null; stage.look((aspect, height) => ({ ...fit([[-4, 0, 6], [4, 4, 8]], {}, aspect), oy: height * -0.05 }), 0); },
     /** Two sides of something, seen from beside it. */
     between(a, b, more = [], how = {}, ms) {
-      const p = spot(a), q = spot(b), turn = clear([...new Set([a, b])], a === b ? way * 12 : sideOn(p, q, 26));
-      go([...standing(a), ...standing(b), ...more.flatMap((c) => standing(c))], { turn, ...how }, ms);
+      const p = spot(a), q = spot(b), { turn, tilt } = clear([...new Set([a, b])], how.turn ?? (a === b ? way * 12 : sideOn(p, q, 26)), how.tilt ?? 71);
+      go([...standing(a), ...standing(b), ...more.flatMap((c) => standing(c))], { ...how, turn, tilt }, ms);
     },
+    /** Everyone on these hexes. */
+    all(cells, how = {}, ms = 900, drift = {}) { go(cells.flatMap((c) => standing(c, how.tall ?? 2.5)), { ...how, ...clear(cells, how.turn ?? 0, how.tilt ?? 71) }, ms, drift); },
     /** Whether somebody on this hex would be well inside the picture as it is. */
     holds(cells, room = 0.8) {
       const w = innerWidth, h = innerHeight;
