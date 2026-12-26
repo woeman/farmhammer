@@ -53,7 +53,7 @@ const night = (key, hour, more) => {
 
 export const STYLES = {
   // The long one: the whole story, from a plain farm to the last door on it, played with care.
-  war: { seconds: 1480, chapters: [
+  war: { seconds: 1460, chapters: [
     TITLE,
     { kind: 'scene', mission: 'long-barn', title: 'Before the iron', scene: SIMPLE_FARM },
     { kind: 'scene', mission: 'falling-iron', title: 'The night the sky came open', scene: sky },
@@ -76,7 +76,7 @@ export const STYLES = {
   ] },
 
   // Showing off: every graft, every signature, no thought for tomorrow.
-  loud: { seconds: 495, chapters: [
+  loud: { seconds: 477, chapters: [
     TITLE,
     loudly('chalk-quarry', { from: 5, seed: 1, heroes: ['boxer', 'quill', 'nettle', 'marrow'] }),
     loudly('timber-road', { from: 4, seed: 1 }),
@@ -86,7 +86,7 @@ export const STYLES = {
   ] },
 
   // What the iron does to people. No battle at all, only the films and who they turn into.
-  iron: { seconds: 266, chapters: [
+  iron: { seconds: 264, chapters: [
     TITLE,
     { kind: 'scene', mission: 'falling-iron', title: 'The night the sky came open', scene: sky },
     change('tallow', 4, 'the-lamp-round', ['nettle', 'quill']),
@@ -99,7 +99,7 @@ export const STYLES = {
   ] },
 
   // The Thunderplough, three times over.
-  plough: { seconds: 575, chapters: [
+  plough: { seconds: 513, chapters: [
     TITLE,
     change('boxer', 4, 'black-smoke', ['nettle', 'tallow']),
     battle('black-smoke', { from: 3, seed: 1, tempers: tempers(1), heroes: ['boxer', 'tallow', 'nettle', 'pockets'] }),
@@ -109,7 +109,7 @@ export const STYLES = {
   ] },
 
   // The Night Rota: fields nobody drew, in fog, rain, sparks and snow.
-  rota: { seconds: 431, chapters: [
+  rota: { seconds: 432, chapters: [
     TITLE,
     night('x2', 5, { from: 3, seed: 2, heroes: ['nettle', 'quill', 'clarion', 'marrow'], tempers: tempers(0) }),
     night('x16', 6, { from: 4, seed: 16, heroes: ['nettle', 'quill', 'pockets', 'marrow'], tempers: tempers(1) }),

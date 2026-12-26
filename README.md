@@ -96,7 +96,7 @@ Every hero has one signature, and each has its own sign, staging, camera and sou
 
 ## Watch it play itself
 
-`?watch=1` on the address starts the game playing itself, with no clicks. `&style=war` picks a programme: `war` (the whole story, about 25 minutes), `loud` (signatures first, about 8), `iron` (the transformation films, about 4), `plough` (the Thunderplough, about 10) and `rota` (four nights on the rota, about 7). Without a style it picks one. `&chapter=5` starts part way through. A key or a tap gives the game back, unless `&tv=1` says it is inside the TV channel page, which it talks to by `postMessage`.
+`?watch=1` on the address starts the game playing itself, with no clicks. `&style=war` picks a programme: `war` (the whole story, about 24 minutes), `loud` (signatures first, about 8), `iron` (the transformation films, about 4), `plough` (the Thunderplough, about 9) and `rota` (four nights on the rota, about 7). Without a style it picks one. `&chapter=5` starts part way through. A key or a tap gives the game back, unless `&tv=1` says it is inside the TV channel page, which it talks to by `postMessage`.
 
 - `src/watch/styles.js` lists each programme's chapters. **To add one,** copy a line. The same `seed` always plays the same battle, and `from` is the round it is joined in. If a rule or a mission changes, a battle may go another way, so watch the chapters it touches.
 - `src/watch/watch.js` taps the board and presses the buttons as a player would. `eye.js` is its camera, `thinker.js` thinks in a worker, and `player.js` is the player that `tools/autoplay.js` checks the balance with.
