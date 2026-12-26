@@ -193,6 +193,10 @@ function establish(look = {}, ms = 9000) {
 const KINDS = {
   /** The cathedral, and the four of them in front of it. */
   async title({ ms = 9000 }) {
+    eye.rest();
+    quiet(false);
+    if (document.body.dataset.screen !== 'title') game().toTitle();
+    await wait(120);
     lift(1400);
     await wait(ms);
   },
@@ -275,7 +279,7 @@ async function run() {
     document.body.dataset.chapter = String(i + 1);
     const soon = list[i + 1];
     if (chapter.kind !== 'battle') prepare(soon);
-    try { await KINDS[chapter.kind](chapter); } catch (error) { console.warn('Moving on:', error); fh.putDown(); await drop(); }
+    try { await KINDS[chapter.kind](chapter); if (chapter.kind === 'title' && soon) await drop(); } catch (error) { console.warn('Moving on:', error); fh.putDown(); await drop(); }
   }
   document.body.dataset.chapter = 'done';
   tell('ended');
