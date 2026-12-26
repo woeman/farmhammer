@@ -10,6 +10,7 @@ if (new URLSearchParams(location.search).has('watch')) {
     const kept = new Map();
     Object.defineProperty(window, name, { value: { getItem: (k) => kept.get(String(k)) ?? null, setItem: (k, v) => { kept.set(String(k), String(v)); }, removeItem: (k) => { kept.delete(String(k)); }, clear: () => kept.clear(), key: (i) => [...kept.keys()][i] ?? null, get length() { return kept.size; } } });
   }
+  localStorage.setItem('farmhammer-sound', 'false'); // It plays in silence.
 }
 </script>
 <title>Farmhammer</title>

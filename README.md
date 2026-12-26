@@ -94,6 +94,15 @@ Every hero has one signature, and each has its own sign, staging, camera and sou
 - `src/ui/tempers.js` is the screen for choosing. The tempers chosen in the story count on the Night Rota too.
 - `node tools/autoplay.js 100 gatehouse "" "" 5 "" first` plays a mission with everybody's first temper. `second`, `none` and `boxer=push,quill=fence` work too.
 
+## Watch it play itself
+
+`?watch=1` on the address starts the game playing itself, with no clicks. `&style=war` picks a programme: `war` (the whole story, about 25 minutes), `loud` (signatures first, about 8), `iron` (the transformation films, about 4), `plough` (the Thunderplough, about 10) and `rota` (four nights on the rota, about 7). Without a style it picks one. `&chapter=5` starts part way through. A key or a tap gives the game back, unless `&tv=1` says it is inside the TV channel page, which it talks to by `postMessage`.
+
+- `src/watch/styles.js` lists each programme's chapters. **To add one,** copy a line. The same `seed` always plays the same battle, and `from` is the round it is joined in. If a rule or a mission changes, a battle may go another way, so watch the chapters it touches.
+- `src/watch/watch.js` taps the board and presses the buttons as a player would. `eye.js` is its camera, `thinker.js` thinks in a worker, and `player.js` is the player that `tools/autoplay.js` checks the balance with.
+- The player's saves are out of its reach. The first script in `index.html` gives such a visit its own storage, in memory, before anything else runs.
+- `&fast=8` runs it eight times as fast, for testing.
+
 ## Making a hit feel heavy
 
 Everything a blow looks and sounds like is in five files, made to be used again for new moves. None of it touches the rules.
@@ -117,6 +126,7 @@ Heroes' blows bring the camera a little closer, and driving somebody off brings 
 | `src/missions/` | One file for each mission except The Bell: map, waves, special rules and story |
 | `src/battle/` | The rules, the map, the units and the human side's choices. No drawing, so it runs in tests |
 | `src/scene/` | The 3D places, the figures and their movement |
+| `src/watch/` | The game playing itself, and the player that knows how |
 | `src/render/` | Materials, light, the finished picture and how sharp to draw it |
 | `src/ui/` | The campaign map, scenes, squad choice, health tags, order card and sound |
 | `assets/` | Icons, fonts, 3D models, music and sound effects |

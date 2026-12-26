@@ -26,7 +26,11 @@
   [data-watching] .float.words { font-size: 24px; }
   [data-watching] .float.words b { max-width: 320px; }
   [data-watching] #light i { width: 18px; height: 26px; }
-  [data-watching] #top { font-size: 22px; }
+  [data-watching] #top, [data-watching] #goal, [data-watching] #light { font-size: 24px; }
+  [data-watching] .sign { font-size: 20px; }
+  [data-watching] #feat span { font-size: 26px; }
+  [data-watching] #feat b { font-size: 84px; }
+  [data-watching] #engine { font-size: 20px; width: 760px; max-width: none; top: 66px; }
 }
 
 /* The chapter's name, and the cloth that comes down between chapters. */
@@ -40,3 +44,7 @@
 
 /* One thing to read at a time. */
 body:has(#feat.on) .float.words, body:has(#banner.on) .float.words:not(.taunt) { visibility: hidden; }
+@media (max-height: 480px) {
+  [data-watching] #feat b { font-size: 38px; }
+  [data-watching] [data-machine] #feat, [data-watching] body[data-machine] #feat { top: 19vh; }
+}

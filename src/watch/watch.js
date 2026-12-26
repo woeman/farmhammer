@@ -183,7 +183,7 @@ async function name([big, small = '']) {
 
 /** The whole field, from low down on one side, sliding across. `look` is a chapter's own idea of where to stand. */
 function establish(look = {}, ms = 9000) {
-  const { at = [0, 2, 0], see = 19, turn = -14, tilt = 77, to = {} } = look, aim = (v) => (aspect, height) => ({ x: v.at[0], y: v.at[1], z: v.at[2], turn: v.turn, tilt: v.tilt, fov: 36, distance: v.see / (2 * Math.tan(0.314) * Math.min(1.5, aspect)), ox: 0, oy: height * 0.05 });
+  const { at = [0, 2, 0], see = 19, turn = -14, tilt = 77, to = {} } = look, aim = (v) => (aspect, height) => ({ x: v.at[0], y: v.at[1], z: v.at[2], turn: v.turn, tilt: v.tilt, fov: 36, distance: v.see / (2 * Math.tan(0.314) * Math.min(1.5, Math.max(0.75, aspect))), ox: 0, oy: height * 0.05 });
   const from = { at, see, turn, tilt };
   eye.rest();
   stage.look(aim(from), 0);

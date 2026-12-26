@@ -46,7 +46,7 @@ export function createEye({ stage, clock, field }) {
     if (machine && !cells.includes(machine.cell)) add(machine.cell, SIZES.machine);
     if (BUILT[mission]) add(BUILT[mission][0], BUILT[mission].slice(1));
     let best = { turn: want, tilt }, least = Infinity;
-    for (const down of [0, 8, 16, 24]) for (let turn = -35; turn <= 35; turn += 5) {
+    for (const down of [0, 8, 16, 24, 34, 42]) for (let turn = -35; turn <= 35; turn += 5) {
       const dx = Math.sin(turn * RAD), dz = Math.cos(turn * RAD), rise = Math.tan((90 - tilt + down) * RAD);
       let hidden = 0;
       for (const s of cells.map(spot)) for (const t of things) {
