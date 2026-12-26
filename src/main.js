@@ -1106,7 +1106,9 @@ start().catch((error) => {
 globalThis.farmhammer = {
   get state() { return state; },
   get busy() { return busy; },
-  begin, play, tap, tick, frame, order,
+  get chosen() { return chosen; },
+  get plan() { return plan; },
+  begin, play, tap, tick, frame, order, perform, putDown, toTitle, fetch: fetchFor,
   /** How much the last picture took to draw. */
   get cost() { return stage.cost; },
   get scenery() { return stage.scenery; },
