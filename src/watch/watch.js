@@ -13,17 +13,15 @@ import { active, find, jobsFor, sheet, sideOf } from '../battle/rules.js';
 import { createEye, standing } from './eye.js';
 import { STYLES } from './styles.js';
 
-const HOME = 'https://woeman.github.io';
 const asked = new URLSearchParams(location.search), tv = asked.has('tv'), fast = asked.has('fast') ? Number(asked.get('fast')) : null;
 const $ = (selector) => document.querySelector(selector);
 const el = (name, props) => Object.assign(document.createElement(name), props);
 
 /* ---------- The channel page ---------- */
 
-const friends = [HOME, location.origin];
+// The channel may be on another site, or in a sandbox with no name. None of this is a secret, so it goes to whoever holds the page.
 function tell(event, more = {}) {
-  if (parent === window) return;
-  for (const origin of new Set(friends)) try { parent.postMessage({ app: 'watch', event, ...more }, origin); } catch { /* Not a page that is listening. */ }
+  if (parent !== window) parent.postMessage({ app: 'watch', event, ...more }, '*');
 }
 
 const cloth = el('div', { id: 'watch-cloth' }), title = el('div', { id: 'watch-name' });
@@ -287,8 +285,8 @@ async function run() {
 
 /* ---------- Coming and going ---------- */
 
-addEventListener('message', ({ origin, data }) => {
-  if (!friends.includes(origin) || data?.app !== 'watch' || fast !== null) return;
+addEventListener('message', ({ source, data }) => {
+  if (source !== parent || parent === window || data?.app !== 'watch' || fast !== null) return;
   if (data.do === 'pause') game()?.stop();
   if (data.do === 'play' && !playing) game()?.go();
   playing = data.do === 'play' ? true : data.do === 'pause' ? false : playing;
