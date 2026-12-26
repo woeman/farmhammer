@@ -29,7 +29,23 @@ export function fit(points, { turn = 0, tilt = 71, fov = 34, margin = 0.76, see 
   return { x: at[0], y: at[1], z: at[2], turn, tilt: b / RAD, fov, distance, ox: 0, low };
 }
 
-export function createEye({ stage, clock }) {
+/** What stands on the board and could hide somebody: how much of them each kind covers. */
+const COVERS = { wall: 1, cart: 1, bale: 0.5, trough: 0.2 };
+
+/** `field()` is the board as it stands: { terrain, people }, where people are the cells somebody is on. */
+export function createEye({ stage, clock, field }) {
+  /** The side to look from, as near `want` degrees as can be with nothing in front of the hexes that matter. */
+  function clear(cells, want) {
+    const { terrain, people } = field(), things = [...terrain.flatMap((kind, cell) => (COVERS[kind] ? [[cell, COVERS[kind]]] : [])), ...people.filter((c) => !cells.includes(c)).map((c) => [c, 0.6])].map(([cell, much]) => ({ ...spot(cell), much }));
+    let best = want, least = Infinity;
+    for (let turn = -30; turn <= 30; turn += 5) {
+      const dx = Math.sin(turn * RAD), dz = Math.cos(turn * RAD);
+      const hidden = cells.map(spot).reduce((sum, s) => sum + things.reduce((n, t) => { const x = t.x - s.x, z = t.z - s.z, near = x * dx + z * dz, off = Math.abs(x * dz - z * dx); return n + (near > 0.4 && near < 3.6 && off < 1.05 ? t.much * (1 - near / 5) : 0); }, 0), 0);
+      const cost = hidden + Math.abs(turn - want) * 0.012;
+      if (cost < least) { least = cost; best = turn; }
+    }
+    return best;
+  }
   let way = 1, mine = 0, last = null;
   /** Goes to a view in `ms`, then drifts for as long as nobody asks for another. */
   function go(points, how = {}, ms = 900, { drift = 5, push = 0.07, lasts = 15000 } = {}) {
@@ -47,7 +63,7 @@ export function createEye({ stage, clock }) {
     rest() { mine++; last = null; },
     /** Two sides of something, seen from beside it. */
     between(a, b, more = [], how = {}, ms) {
-      const p = spot(a), q = spot(b), turn = a === b ? way * 12 : sideOn(p, q, 26);
+      const p = spot(a), q = spot(b), turn = clear([...new Set([a, b])], a === b ? way * 12 : sideOn(p, q, 26));
       go([...standing(a), ...standing(b), ...more.flatMap((c) => standing(c))], { turn, ...how }, ms);
     },
     /** Whether somebody on this hex would be well inside the picture as it is. */

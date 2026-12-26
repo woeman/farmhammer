@@ -6,9 +6,8 @@
 //
 // It taps the board as a player would (main.js's own `tap` and buttons), so every rule, camera and enemy turn is the game's. What to do comes from
 // player.js, what to show from styles.js, and where to look from eye.js. The player's saves are out of reach: see the top of index.html.
-import { MISSIONS } from '../battle/missions.js';
-import { dealHour, isNight, readNight, startNight } from '../battle/night.js';
-import { DIRECTIONS, cellAt, distance, spot, step as beyond } from '../battle/hex.js';
+import { dealHour, isNight, readNight } from '../battle/night.js';
+import { distance, spot, step as beyond } from '../battle/hex.js';
 import { LEVERS } from '../battle/machine.js';
 import { active, find, jobsFor, sheet, sideOf } from '../battle/rules.js';
 import { createEye, standing } from './eye.js';
@@ -61,7 +60,8 @@ const game = () => globalThis.farmhammer;
 let stage = null, eye = null, pace = 1, over = false;
 const beat = (ms) => wait(ms * pace);
 
-function tapHex(cell) { const { x, y } = stage.cellPoint(cell); game().tap(x, y); }
+/** Where the game looks for a finger on this hex. The camera is so low that the height of a step would land it on the next one. */
+function tapHex(cell) { const at = spot(cell), { x, y } = stage.screen(at.x, 0.2, at.z); game().tap(x, y); }
 /** Presses one of the game's own buttons by the first word on it. */
 function press(text, where = '#buttons') {
   const button = [...$(where).children].find((b) => b.firstChild?.textContent === text && b.getAttribute('aria-disabled') !== 'true');
@@ -111,8 +111,8 @@ async function give(actions) {
     const before = game().state;
     await act(action, before);
     // Whatever the taps came to, the order is given.
-    if (game().state === before && !game().busy && !before.over) game().order([action]);
-    await done();
+    if (game().state === before && !game().busy && !before.over) await game().order([action]).catch(() => game().put(before));
+    if (!(await done())) game().put(game().state);
     await beat(120);
   }
 }
@@ -200,13 +200,12 @@ const KINDS = {
     await game().fetch(mission);
     eye.rest();
     let ended = false;
-    const playing = Promise.resolve(game().perform(mission, scene)).catch((error) => console.warn(error)).then(() => { ended = true; });
+    Promise.resolve(game().perform(mission, scene)).catch((error) => console.warn(error)).then(() => { ended = true; });
     await wait(120);
     lift(900);
     if (called) name(called);
     await until(() => ended, 120000);
     await drop();
-    void playing;
   },
 
   async battle(chapter) {
@@ -254,7 +253,7 @@ async function run() {
   ({ stage } = fh);
   const clockwork = stage.advance;
   stage.advance = (time, real) => { clockwork(time, real); clock.tick(real); };
-  eye = createEye({ stage, clock });
+  eye = createEye({ stage, clock, field: () => ({ terrain: game().state.terrain, people: active(game().state).map((u) => u.cell) }) });
   watchTheirs();
   if (fast !== null) {
     fh.stop();
@@ -268,19 +267,16 @@ async function run() {
   const list = chapters.map((c, i) => ({ ...c, id: `${id}-${i}` })).slice(Math.max(0, Number(asked.get('chapter') ?? 1) - 1));
   /** Works out a battle before its chapter, so nobody waits for it. */
   const prepare = (c) => { if (c?.mission && !c.scene) { c.ready ??= mind({ open: c }); c.ready.catch(() => {}); } };
-  let held = false;
   for (const [i, chapter] of list.entries()) {
     prepare(chapter);
     tell('chapter', { title: chapter.name?.[0] ?? chapter.title ?? '' });
     document.body.dataset.chapter = String(i + 1);
-    held = Boolean(chapter.last);
     const soon = list[i + 1];
     if (chapter.kind !== 'battle') prepare(soon);
     try { await KINDS[chapter.kind](chapter); } catch (error) { console.warn('Moving on:', error); fh.putDown(); await drop(); }
   }
   document.body.dataset.chapter = 'done';
   tell('ended');
-  void held;
 }
 
 /* ---------- Coming and going ---------- */
@@ -306,5 +302,3 @@ const began = performance.now();
   if (performance.now() - began > 120000) return tell('failed', { reason: 'It took too long to load.' });
   setTimeout(start, 100);
 })();
-
-void startNight; void spot; void cellAt; void DIRECTIONS; void MISSIONS;
